@@ -2,21 +2,55 @@ name: Build CrazyGames ZIP
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm install --legacy-peer-deps
-      - run: npx vite build
-      - name: Upload CrazyGames Dist ZIP
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build project
+        run: npm run build
+
+      - name: Compress GLB Models and MP3 Audio
+        run: |
+          npm install -g @gltf-transform/cli
+          echo "Size BEFORE compression:"
+          du -sh dist/
+
+          find dist -type f -name "*.glb" | while read -r f; do
+            echo "Compressing GLB: $f"
+            gltf-transform resize "$f" "$f" --width 512 --height 512
+            gltf-transform webp "$f" "$f" --quality 75
+          done
+
+          find dist -type f -name "*.mp3" | while read -r f; do
+            echo "Compressing MP3: $f"
+            ffmpeg -nostdin -y -i "$f" -b:a 64k "${f}.tmp.mp3" -loglevel error && mv "${f}.tmp.mp3" "$f"
+          done
+
+          echo "Size AFTER compression:"
+          du -sh dist/
+
+      - name: Zip dist folder
+        run: |
+          cd dist
+          zip -r ../desi-dangal-crazygames.zip .
+
+      - name: Upload ZIP Artifact
         uses: actions/upload-artifact@v4
         with:
           name: desi-dangal-crazygames
-          path: dist/
+          path: desi-dangal-crazygames.zip
