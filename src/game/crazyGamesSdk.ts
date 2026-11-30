@@ -31,6 +31,8 @@ export interface CrazyGamesDataApi {
 }
 
 export interface CrazyGamesGameApi {
+  loadingStart?: () => void;
+  loadingStop?: () => void;
   sdkGameLoadingStart?: () => void;
   sdkGameLoadingStop?: () => void;
   gameplayStart?: () => void;
@@ -85,8 +87,10 @@ export type MuteSettingListener = (muteAudio: boolean) => void;
 
 function resolveGlobalSdk(): CrazyGamesSdkV3 | null {
   try {
-    if (typeof window !== 'undefined' && window.CrazyGames?.SDK) {
-      return window.CrazyGames.SDK;
+    if (typeof window !== 'undefined') {
+      const sdk = (window as unknown as { CrazyGames?: { SDK?: CrazyGamesSdkV3 } }).CrazyGames
+        ?.SDK;
+      if (sdk) return sdk;
     }
   } catch {
     // Restricted global access
@@ -187,7 +191,7 @@ export class CrazyGamesSdkManager {
   }
 
   private bindSettingsListener(sdk: CrazyGamesSdkV3): void {
-    if (this.sdkSettingsBound) return;
+    if (this.sdkSettingsBound || this.environment === 'disabled') return;
     try {
       if (typeof sdk.game?.addSettingsChangeListener === 'function') {
         this.settingsListenerRef = (settings: CrazyGamesSettings) => {
@@ -239,15 +243,19 @@ export class CrazyGamesSdkManager {
   }
 
   /**
-   * Signals that startup asset preloading has begun.
+   * Signals that startup asset preloading has begun (`SDK.game.loadingStart()` in SDK v3).
    */
   public loadingStart(): void {
     if (this.loadingActive || this.loadingCompleted) return;
     this.loadingActive = true;
     try {
       const sdk = resolveGlobalSdk();
-      if (this.initialized && this.environment !== 'disabled') {
-        sdk?.game?.sdkGameLoadingStart?.();
+      if (this.initialized && this.environment !== 'disabled' && sdk?.game) {
+        if (typeof sdk.game.loadingStart === 'function') {
+          sdk.game.loadingStart();
+        } else {
+          sdk.game.sdkGameLoadingStart?.();
+        }
       }
     } catch {
       // Never crash outside CrazyGames
@@ -255,7 +263,8 @@ export class CrazyGamesSdkManager {
   }
 
   /**
-   * Signals that 100% of startup assets have finished loading and the Menu is interactive.
+   * Signals that 100% of startup assets have finished loading and the Menu is ready
+   * (`SDK.game.loadingStop()` in SDK v3).
    */
   public loadingStop(): void {
     if (this.loadingCompleted) return;
@@ -263,8 +272,12 @@ export class CrazyGamesSdkManager {
     this.loadingActive = false;
     try {
       const sdk = resolveGlobalSdk();
-      if (this.initialized && this.environment !== 'disabled') {
-        sdk?.game?.sdkGameLoadingStop?.();
+      if (this.initialized && this.environment !== 'disabled' && sdk?.game) {
+        if (typeof sdk.game.loadingStop === 'function') {
+          sdk.game.loadingStop();
+        } else {
+          sdk.game.sdkGameLoadingStop?.();
+        }
       }
     } catch {
       // Never crash outside CrazyGames
@@ -279,7 +292,7 @@ export class CrazyGamesSdkManager {
     this.gameplayActive = true;
     try {
       const sdk = resolveGlobalSdk();
-      if (this.environment !== 'disabled') {
+      if (this.initialized && this.environment !== 'disabled') {
         sdk?.game?.gameplayStart?.();
       }
     } catch {
@@ -295,7 +308,7 @@ export class CrazyGamesSdkManager {
     this.gameplayActive = false;
     try {
       const sdk = resolveGlobalSdk();
-      if (this.environment !== 'disabled') {
+      if (this.initialized && this.environment !== 'disabled') {
         sdk?.game?.gameplayStop?.();
       }
     } catch {
@@ -309,7 +322,7 @@ export class CrazyGamesSdkManager {
   public happytime(): void {
     try {
       const sdk = resolveGlobalSdk();
-      if (this.environment !== 'disabled') {
+      if (this.initialized && this.environment !== 'disabled') {
         sdk?.game?.happytime?.();
       }
     } catch {

@@ -143,8 +143,8 @@ test('CG_SDK wires v3 lifecycle hooks, muteAudio settings listener, rewarded ads
     },
     game: {
       settings: { muteAudio: true },
-      sdkGameLoadingStart: () => events.push('loadingStart'),
-      sdkGameLoadingStop: () => events.push('loadingStop'),
+      loadingStart: () => events.push('loadingStart'),
+      loadingStop: () => events.push('loadingStop'),
       gameplayStart: () => events.push('gameplayStart'),
       gameplayStop: () => events.push('gameplayStop'),
       happytime: () => events.push('happytime'),

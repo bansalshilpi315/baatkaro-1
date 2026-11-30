@@ -292,8 +292,8 @@ export default function App() {
       setCareerStats(loadCareerStats());
 
       const cgMute = CG_SDK.getMuteAudioSetting();
-      if (typeof cgMute === 'boolean') {
-        applyPortalMute(cgMute);
+      if (cgMute === true) {
+        applyPortalMute(true);
       }
       if (isAutostartRequested()) {
         CG_SDK.loadingStop();
