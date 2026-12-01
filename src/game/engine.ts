@@ -744,6 +744,8 @@ export class DesiShowdownEngine {
     window.visualViewport?.addEventListener('resize', this.handleViewportResize);
     document.addEventListener('fullscreenchange', this.handleViewportResize);
     document.addEventListener('webkitfullscreenchange', this.handleViewportResize);
+    document.addEventListener('mozfullscreenchange', this.handleViewportResize);
+    document.addEventListener('MSFullscreenChange', this.handleViewportResize);
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
@@ -753,6 +755,7 @@ export class DesiShowdownEngine {
   }
 
   private resizeRafId = 0;
+  private resizeSettleTimer = 0;
 
   private handleContextLost = (e: Event): void => {
     e.preventDefault();
@@ -767,6 +770,14 @@ export class DesiShowdownEngine {
       this.resizeRafId = 0;
       this.handleResize();
     });
+    if (this.resizeSettleTimer) {
+      window.clearTimeout(this.resizeSettleTimer);
+    }
+    // Mobile browsers often settle visualViewport/address-bar height ~150ms after orientationchange
+    this.resizeSettleTimer = window.setTimeout(() => {
+      this.resizeSettleTimer = 0;
+      this.handleResize();
+    }, 160);
   };
 
   private handleResize = (): void => {
@@ -775,6 +786,11 @@ export class DesiShowdownEngine {
     const rawH = this.container.clientHeight || window.innerHeight;
     const w = Math.max(Math.round(rawW), 1);
     const h = Math.max(Math.round(rawH), 1);
+    const pr =
+      this.isSoftwareGl || this.graphics === 'low'
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -3474,6 +3490,10 @@ export class DesiShowdownEngine {
     this.superAudioSync.cancel((id) => cancelAnimationFrame(id));
     cancelAnimationFrame(this.frameId);
     cancelAnimationFrame(this.resizeRafId);
+    if (this.resizeSettleTimer) {
+      window.clearTimeout(this.resizeSettleTimer);
+      this.resizeSettleTimer = 0;
+    }
     clearTimeout(this.frameId);
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.handleKeyDown);
@@ -3485,6 +3505,8 @@ export class DesiShowdownEngine {
     window.visualViewport?.removeEventListener('resize', this.handleViewportResize);
     document.removeEventListener('fullscreenchange', this.handleViewportResize);
     document.removeEventListener('webkitfullscreenchange', this.handleViewportResize);
+    document.removeEventListener('mozfullscreenchange', this.handleViewportResize);
+    document.removeEventListener('MSFullscreenChange', this.handleViewportResize);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
 
     audioEngine.stopSuperAudio();

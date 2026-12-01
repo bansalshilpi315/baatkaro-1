@@ -11,7 +11,8 @@
   html,
   body,
   #root {
-    width: 100dvw;
+    width: 100%;
+    height: 100vh;
     height: 100dvh;
     margin: 0;
     padding: 0;
@@ -21,6 +22,12 @@
     -webkit-user-select: none;
     user-select: none;
     background-color: #0e0c0a;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 }
 
@@ -409,21 +416,22 @@
 }
 
 /* =========================================================================
-   COMPACT MOBILE LANDSCAPE SCALING (@media max-height: 520px)
-   Ensures 100% visible fit on short landscape phones (e.g. 844x390, 667x375)
-   without clipping, while keeping Character Select lists cleanly scrollable.
+   COMPACT MOBILE LANDSCAPE SCALING (@media max-height: 520px / 500px)
+   Fluid clamp()/vmin/flex sizing so 667x375 through 932x430 mobile landscape
+   screens fit 100% cleanly with zero scrollbars and zero clipped buttons,
+   while preserving desktop layout untouched.
    ========================================================================= */
 @media (max-height: 520px) {
   /* Title Screen */
   .safe-pad-screen {
-    padding-top: max(0.375rem, env(safe-area-inset-top));
-    padding-right: max(0.625rem, env(safe-area-inset-right));
-    padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
-    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-top: max(0.35rem, env(safe-area-inset-top));
+    padding-right: max(0.6rem, env(safe-area-inset-right));
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+    padding-left: max(0.6rem, env(safe-area-inset-left));
   }
 
   .title-crest-svg {
-    max-width: 400px;
+    max-width: clamp(270px, 52vw, 420px);
     max-height: 36dvh;
   }
 
@@ -437,93 +445,187 @@
   }
 
   .title-cta-btn {
-    padding: 0.45rem 1.5rem;
-    font-size: 1.35rem;
+    padding: clamp(0.35rem, 1.3vmin, 0.55rem) clamp(1.1rem, 3.5vw, 1.75rem);
+    font-size: clamp(1rem, 4.4vmin, 1.4rem);
     border-width: 3px;
   }
 
   .title-util-btn {
-    width: 2rem;
-    height: 2rem;
+    width: clamp(1.85rem, 7.5vmin, 2.2rem);
+    height: clamp(1.85rem, 7.5vmin, 2.2rem);
   }
 
   .title-bottom-bar {
-    padding: 0.25rem 1rem;
+    padding: 0.2rem 0.85rem;
   }
 
   .title-bottom-bar button {
-    font-size: 0.875rem;
+    font-size: clamp(0.75rem, 3.2vmin, 0.9rem);
+  }
+
+  /* Auth Gate Screen — 2-column compact inputs so Guest button fits without scroll */
+  .auth-gate-card {
+    max-width: clamp(320px, 76vw, 520px);
+  }
+
+  .auth-gate-header {
+    padding: 0.45rem 0.85rem;
+  }
+
+  .auth-gate-title {
+    font-size: clamp(1.1rem, 4.5vmin, 1.35rem);
+  }
+
+  .auth-gate-body {
+    padding: 0.6rem 0.85rem;
+    gap: 0.45rem;
+  }
+
+  .auth-gate-body > :not(:first-child) {
+    margin-top: 0.45rem;
+  }
+
+  .auth-gate-tabs button {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    font-size: 0.78rem;
+  }
+
+  .auth-gate-form > :not(:first-child) {
+    margin-top: 0.45rem;
+  }
+
+  .auth-gate-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .auth-gate-fields > :not(:first-child) {
+    margin-top: 0;
+  }
+
+  .auth-gate-input {
+    margin-top: 0.15rem;
+    padding: 0.32rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .auth-gate-hint {
+    display: none;
+  }
+
+  .auth-gate-submit {
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    font-size: 0.95rem;
+  }
+
+  .auth-gate-divider {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .auth-gate-guest {
+    padding-top: 0.38rem;
+    padding-bottom: 0.38rem;
+    font-size: 0.88rem;
   }
 
   /* Select Screen */
   .safe-pad-select {
     padding-top: max(0.25rem, env(safe-area-inset-top));
-    padding-right: max(0.5rem, env(safe-area-inset-right));
+    padding-right: max(0.45rem, env(safe-area-inset-right));
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
-    padding-left: max(0.5rem, env(safe-area-inset-left));
+    padding-left: max(0.45rem, env(safe-area-inset-left));
+  }
+
+  .select-header {
+    gap: 0.3rem;
   }
 
   .select-header-badge {
-    padding: 0.2rem 0.5rem;
+    padding: 0.18rem 0.4rem;
+    gap: 0.35rem;
+  }
+
+  .select-mode-pill {
+    padding: 0.1rem 0.35rem;
+    font-size: clamp(0.6rem, 2.3vmin, 0.7rem);
   }
 
   .select-header-title {
-    font-size: 1.05rem;
+    font-size: clamp(0.82rem, 3.2vmin, 1.05rem);
     line-height: 1;
   }
 
+  .select-header-coins {
+    padding-left: 0.35rem;
+    font-size: clamp(0.65rem, 2.4vmin, 0.75rem);
+  }
+
+  .select-header-ad-btn {
+    padding: 0.12rem 0.35rem;
+    font-size: clamp(0.58rem, 2.2vmin, 0.68rem);
+  }
+
+  .select-header-actions {
+    gap: 0.25rem;
+  }
+
   .select-help-btn {
-    padding: 0.2rem 0.55rem;
-    font-size: 0.72rem;
+    padding: 0.18rem 0.42rem;
+    font-size: clamp(0.64rem, 2.4vmin, 0.74rem);
   }
 
   .select-util-btn {
-    width: 1.85rem;
-    height: 1.85rem;
+    width: clamp(1.65rem, 6.8vmin, 1.9rem);
+    height: clamp(1.65rem, 6.8vmin, 1.9rem);
+    padding: 0.2rem;
   }
 
   .select-middle {
-    padding-top: 0.2rem;
-    padding-bottom: 0.2rem;
-    gap: 0.375rem;
+    padding-top: 0.18rem;
+    padding-bottom: 0.18rem;
+    gap: clamp(0.25rem, 0.9vw, 0.45rem);
   }
 
   .select-strip {
-    width: 152px;
+    width: clamp(132px, 21vw, 174px);
     height: 100%;
     max-height: 100%;
     min-height: 0;
-    padding: 0.28rem 0.32rem;
+    padding: 0.25rem 0.28rem;
   }
 
   .select-strip-header {
-    margin-bottom: 0.22rem;
-    padding-bottom: 0.18rem;
+    margin-bottom: 0.18rem;
+    padding-bottom: 0.15rem;
   }
 
   .select-strip-list {
-    gap: 0.32rem;
+    gap: 0.26rem;
   }
 
   .select-fighter-btn {
-    min-height: 56px;
+    min-height: clamp(44px, 12.5vmin, 54px);
     flex-shrink: 0;
-    padding: 0.32rem 0.38rem;
-    gap: 0.42rem;
+    padding: 0.22rem 0.3rem;
+    gap: 0.34rem;
   }
 
   .select-fighter-avatar {
-    width: 2.35rem;
-    height: 2.35rem;
+    width: clamp(1.95rem, 8.2vmin, 2.35rem);
+    height: clamp(1.95rem, 8.2vmin, 2.35rem);
   }
 
   .select-fighter-name {
-    font-size: 0.85rem;
+    font-size: clamp(0.72rem, 2.8vmin, 0.85rem);
   }
 
   .select-fighter-special {
-    font-size: 0.62rem;
-    margin-top: 0.12rem;
+    font-size: clamp(0.54rem, 2.1vmin, 0.62rem);
+    margin-top: 0.08rem;
   }
 
   .select-strip-footer {
@@ -531,279 +633,300 @@
   }
 
   .select-center-col {
-    padding-top: 0.125rem;
-    padding-bottom: 0.125rem;
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
   }
 
   .select-vs-badge {
-    font-size: 1.25rem;
-    padding: 0.1rem 0.75rem;
+    font-size: clamp(1rem, 4.2vmin, 1.3rem);
+    padding: 0.08rem 0.65rem;
   }
 
   .select-nameplate {
-    padding: 0.2rem 0.5rem;
+    padding: 0.16rem 0.42rem;
   }
 
   .select-nameplate-title {
-    font-size: 0.875rem;
+    font-size: clamp(0.74rem, 3vmin, 0.9rem);
   }
 
   .select-nameplate-sub {
-    font-size: 0.575rem;
+    font-size: clamp(0.5rem, 2vmin, 0.58rem);
   }
 
   .select-footer {
     flex-wrap: nowrap;
-    padding: 0.22rem 0.45rem;
-    gap: 0.4rem;
+    padding: 0.18rem 0.38rem;
+    gap: clamp(0.25rem, 0.8vw, 0.45rem);
   }
 
   .select-stage-btn,
   .select-diff-btn {
-    padding: 0.14rem 0.36rem;
-    font-size: 0.68rem;
+    padding: 0.12rem clamp(0.26rem, 0.8vw, 0.4rem);
+    font-size: clamp(0.62rem, 2.4vmin, 0.72rem);
   }
 
   .select-fight-btn {
-    padding: 0.2rem 0.7rem;
-    font-size: 0.95rem;
+    padding: 0.18rem clamp(0.5rem, 1.8vw, 0.85rem);
+    font-size: clamp(0.8rem, 3.2vmin, 1rem);
     border-width: 2px;
   }
 
-  /* In-Fight HUD (Compact Mobile Landscape <= 520px height) */
+  /* In-Fight HUD (Fluid Compact Mobile Landscape <= 520px height) */
   .safe-pad-hud-top {
-    padding-top: max(0.35rem, env(safe-area-inset-top));
-    padding-right: max(0.6rem, env(safe-area-inset-right));
-    padding-left: max(0.6rem, env(safe-area-inset-left));
+    padding-top: max(0.3rem, env(safe-area-inset-top));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
+    padding-left: max(0.5rem, env(safe-area-inset-left));
   }
 
   .safe-pad-hud-controls {
-    padding-right: max(0.65rem, env(safe-area-inset-right));
-    padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
-    padding-left: max(0.65rem, env(safe-area-inset-left));
+    padding-right: max(0.55rem, env(safe-area-inset-right));
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+    padding-left: max(0.55rem, env(safe-area-inset-left));
   }
 
   .hud-portrait {
-    width: 2.8rem;
-    height: 2.8rem;
+    width: clamp(2.25rem, 10.5vmin, 2.9rem);
+    height: clamp(2.25rem, 10.5vmin, 2.9rem);
   }
 
   .hud-fighter-name {
-    font-size: 0.92rem;
+    font-size: clamp(0.78rem, 3.3vmin, 0.96rem);
     line-height: 1;
   }
 
   .hud-role-tag {
-    font-size: 0.62rem;
+    font-size: clamp(0.54rem, 2.2vmin, 0.64rem);
   }
 
   .hud-hp-bar {
-    height: 0.95rem;
+    height: clamp(0.78rem, 3.6vmin, 0.98rem);
   }
 
   .hud-round-dot {
-    width: 0.62rem;
-    height: 0.62rem;
+    width: clamp(0.52rem, 2.2vmin, 0.64rem);
+    height: clamp(0.52rem, 2.2vmin, 0.64rem);
   }
 
   .hud-shakti-bar {
-    height: 0.36rem;
+    height: clamp(0.3rem, 1.3vmin, 0.38rem);
   }
 
   .hud-shakti-ready-text {
-    font-size: 0.58rem;
+    font-size: clamp(0.52rem, 2.1vmin, 0.6rem);
   }
 
   .hud-timer-num {
-    font-size: 2rem;
+    font-size: clamp(1.65rem, 7.5vmin, 2.15rem);
     line-height: 0.95;
   }
 
   .hud-pause-btn {
-    width: 1.85rem;
-    height: 1.55rem;
-    margin-top: 0.15rem;
+    width: clamp(1.65rem, 6.5vmin, 1.95rem);
+    height: clamp(1.35rem, 5.2vmin, 1.6rem);
+    margin-top: 0.12rem;
   }
 
   .hud-util-btn {
-    width: 1.7rem;
-    height: 1.7rem;
+    width: clamp(1.5rem, 6.2vmin, 1.75rem);
+    height: clamp(1.5rem, 6.2vmin, 1.75rem);
   }
 
   .hud-combo-row {
-    margin-top: 0.15rem;
-    padding-left: 3.25rem;
-    padding-right: 3.25rem;
+    margin-top: 0.1rem;
+    padding-left: clamp(2.5rem, 8vw, 3.5rem);
+    padding-right: clamp(2.5rem, 8vw, 3.5rem);
   }
 
   .hud-combo-text {
-    font-size: 1.15rem;
+    font-size: clamp(0.95rem, 4vmin, 1.2rem);
     line-height: 1;
   }
 
   .hud-stick-base {
-    width: 6.5rem;
-    height: 6.5rem;
+    width: clamp(5.5rem, 24vmin, 6.75rem);
+    height: clamp(5.5rem, 24vmin, 6.75rem);
   }
 
   .hud-stick-knob {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: clamp(2.1rem, 9.5vmin, 2.6rem);
+    height: clamp(2.1rem, 9.5vmin, 2.6rem);
   }
 
+  /* Responsive 5-button ergonomic arc scaled smoothly via CSS custom unit */
   .hud-thumb-arc {
-    width: 11.4rem;
-    height: 7.45rem;
+    --arc-unit: clamp(0.82rem, 3.7vmin, 1rem);
+    width: calc(var(--arc-unit) * 11.4);
+    height: calc(var(--arc-unit) * 7.45);
   }
 
   .hud-arc-punch {
-    left: 1.2rem;
-    bottom: 0.55rem;
-    width: 3.15rem;
-    height: 3.15rem;
+    left: calc(var(--arc-unit) * 1.2);
+    bottom: calc(var(--arc-unit) * 0.55);
+    width: calc(var(--arc-unit) * 3.15);
+    height: calc(var(--arc-unit) * 3.15);
   }
 
   .hud-arc-kick {
-    left: 4.9rem;
+    left: calc(var(--arc-unit) * 4.9);
     bottom: 0;
-    width: 3.15rem;
-    height: 3.15rem;
+    width: calc(var(--arc-unit) * 3.15);
+    height: calc(var(--arc-unit) * 3.15);
   }
 
   .hud-arc-grab {
     left: 0;
-    bottom: 4.15rem;
-    width: 2.85rem;
-    height: 2.85rem;
+    bottom: calc(var(--arc-unit) * 4.15);
+    width: calc(var(--arc-unit) * 2.85);
+    height: calc(var(--arc-unit) * 2.85);
   }
 
   .hud-arc-signature {
-    left: 3.65rem;
-    bottom: 3.8rem;
-    width: 3.45rem;
-    height: 3.45rem;
+    left: calc(var(--arc-unit) * 3.65);
+    bottom: calc(var(--arc-unit) * 3.8);
+    width: calc(var(--arc-unit) * 3.45);
+    height: calc(var(--arc-unit) * 3.45);
   }
 
   .hud-arc-super {
-    left: 7.8rem;
-    bottom: 3.2rem;
-    width: 3.5rem;
-    height: 3.5rem;
+    left: calc(var(--arc-unit) * 7.8);
+    bottom: calc(var(--arc-unit) * 3.2);
+    width: calc(var(--arc-unit) * 3.5);
+    height: calc(var(--arc-unit) * 3.5);
   }
 
   .hud-arc-label {
-    font-size: 0.68rem;
+    font-size: clamp(0.58rem, 2.5vmin, 0.7rem);
   }
 
   .hud-arc-sig-label {
-    font-size: 0.56rem;
+    font-size: clamp(0.48rem, 2.1vmin, 0.58rem);
     line-height: 0.96;
   }
 
   .hud-arc-sig-cd {
-    font-size: 0.48rem;
+    font-size: clamp(0.44rem, 1.8vmin, 0.5rem);
   }
 
   .hud-arcade-banner {
-    font-size: 2.85rem;
+    font-size: clamp(2.1rem, 10vmin, 3rem);
     line-height: 1;
   }
 
   .hud-super-portrait {
-    width: 3rem;
-    height: 3rem;
+    width: clamp(2.5rem, 11vmin, 3.1rem);
+    height: clamp(2.5rem, 11vmin, 3.1rem);
   }
 
   .hud-super-title {
-    font-size: 1.85rem;
+    font-size: clamp(1.35rem, 6.2vmin, 1.9rem);
   }
 
   /* Victory Screen Compact Mobile Landscape */
   .victory-layout {
-    gap: 1.25rem;
-    padding: 0.5rem 1rem;
+    gap: clamp(0.65rem, 2.5vw, 1.35rem);
+    padding: 0.35rem clamp(0.5rem, 2vw, 1rem);
   }
 
   .victory-paper {
-    max-width: 23.5rem;
-    padding: 0.65rem 0.85rem;
+    flex: 1 1 0;
+    max-width: clamp(17.5rem, 54vw, 23.5rem);
+    padding: clamp(0.45rem, 1.8vmin, 0.65rem) clamp(0.6rem, 2vw, 0.85rem);
   }
 
   .victory-masthead {
-    font-size: 1.7rem;
+    font-size: clamp(1.1rem, 4.6vmin, 1.65rem);
     line-height: 1;
   }
 
   .victory-submeta {
-    font-size: 0.56rem;
+    font-size: clamp(0.48rem, 1.9vmin, 0.56rem);
   }
 
   .victory-headline {
-    font-size: 1.1rem;
+    font-size: clamp(0.88rem, 3.6vmin, 1.1rem);
     line-height: 1.12;
   }
 
   .victory-score {
-    font-size: 0.68rem;
+    font-size: clamp(0.58rem, 2.3vmin, 0.68rem);
   }
 
   .victory-quote {
-    font-size: 0.66rem;
-    line-height: 1.25;
+    font-size: clamp(0.58rem, 2.2vmin, 0.66rem);
+    line-height: 1.22;
   }
 
   .victory-portrait {
-    width: 3.6rem;
-    height: 3.6rem;
+    width: clamp(2.8rem, 12vmin, 3.6rem);
+    height: clamp(2.8rem, 12vmin, 3.6rem);
   }
 
   .victory-stamp {
-    font-size: 1.15rem;
-    padding: 0.15rem 0.55rem;
+    font-size: clamp(0.9rem, 3.8vmin, 1.15rem);
+    padding: 0.12rem 0.45rem;
   }
 
   .victory-action-col {
-    max-width: 15.5rem;
-    gap: 0.6rem;
+    flex: 0 1 auto;
+    max-width: clamp(12.25rem, 36vw, 15.5rem);
+    gap: clamp(0.4rem, 1.6vmin, 0.65rem);
   }
 
   .victory-winner-title {
-    font-size: 1.85rem;
+    font-size: clamp(1.35rem, 5.8vmin, 1.85rem);
     line-height: 0.98;
   }
 
   .victory-cta-btn {
-    padding-top: 0.55rem;
-    padding-bottom: 0.55rem;
-    font-size: 1.05rem;
+    padding-top: clamp(0.4rem, 1.6vmin, 0.55rem);
+    padding-bottom: clamp(0.4rem, 1.6vmin, 0.55rem);
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    font-size: clamp(0.85rem, 3.4vmin, 1.05rem);
   }
 
   /* Modals compact spacing */
   .safe-pad-modal {
-    padding-top: max(0.375rem, env(safe-area-inset-top));
-    padding-right: max(0.625rem, env(safe-area-inset-right));
-    padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
-    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-top: max(0.3rem, env(safe-area-inset-top));
+    padding-right: max(0.55rem, env(safe-area-inset-right));
+    padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+    padding-left: max(0.55rem, env(safe-area-inset-left));
   }
 
   .modal-compact-body {
-    padding: 0.75rem 1rem;
-    gap: 0.5rem;
+    padding: 0.6rem 0.85rem;
+    gap: 0.4rem;
   }
 
   .friend-room-card {
-    padding: 0.65rem 0.9rem;
+    padding: 0.55rem 0.8rem;
   }
 
   .friend-room-card [data-testid='host-room-code'] {
-    font-size: 2rem;
+    font-size: clamp(1.5rem, 6.5vmin, 2rem);
     line-height: 1.05;
   }
 
   .friend-room-card [data-testid='join-room-input'] {
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
-    font-size: 1.75rem;
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    font-size: clamp(1.35rem, 5.8vmin, 1.75rem);
+  }
+}
+
+/* Extra-tight guard for very narrow short landscape phones (e.g., 667x375) */
+@media (max-height: 500px) and (max-width: 720px) {
+  .select-header-title {
+    display: none;
+  }
+
+  .select-help-label-full {
+    display: none;
+  }
+
+  .select-help-label-short {
+    display: inline;
   }
 }
 

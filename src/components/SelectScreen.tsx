@@ -148,17 +148,17 @@ export function SelectScreen({
   const rightTag = isGuest ? '2P · YOU' : isHost ? '2P · FRIEND' : 'CPU';
 
   return (
-    <div className="safe-pad-select pointer-events-none fixed inset-0 z-30 flex h-[100dvh] w-[100dvw] flex-col justify-between overflow-hidden select-none touch-none sm:px-5 sm:py-3.5">
+    <div className="safe-pad-select pointer-events-none fixed inset-0 z-30 flex h-[100dvh] w-full flex-col justify-between overflow-hidden select-none touch-none sm:px-5 sm:py-3.5">
       {/* TOP BROADCAST HEADER */}
-      <header className="pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2">
-        <div className="select-header-badge flex min-w-0 items-center gap-2 border-2 border-[#facc15] bg-[#120d0a]/90 px-3 py-1.5 shadow-[4px_4px_0_#0f0a06]">
+      <header className="select-header pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-1.5 sm:gap-2">
+        <div className="select-header-badge flex min-w-0 items-center gap-1.5 border-2 border-[#facc15] bg-[#120d0a]/90 px-2.5 py-1.5 shadow-[4px_4px_0_#0f0a06] sm:gap-2 sm:px-3">
           <span
             data-testid="select-mode-indicator"
-            className={`flex shrink-0 items-center gap-1.5 px-2 py-0.5 font-display text-xs font-extrabold tracking-widest ${
+            className={`select-mode-pill flex shrink-0 items-center gap-1 px-1.5 py-0.5 font-display text-xs font-extrabold tracking-widest sm:gap-1.5 sm:px-2 ${
               isOnline ? 'bg-[#16a34a] text-white' : 'bg-[#dc2626] text-white'
             }`}
           >
-            <span className="inline-block h-2 w-2 rounded-full bg-white" aria-hidden="true" />
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-white sm:h-2 sm:w-2" aria-hidden="true" />
             {isOnline ? `ONLINE 2P · #${roomCode}` : 'VS CPU'}
           </span>
           <h1 className="select-header-title truncate font-display text-xl font-extrabold uppercase italic tracking-wider text-[#facc15] sm:text-2xl">
@@ -166,9 +166,9 @@ export function SelectScreen({
           </h1>
           <span
             data-testid="select-coins-badge"
-            className="hidden items-center gap-1 border-l border-white/20 pl-2.5 font-mono-num text-xs font-extrabold text-[#facc15] sm:inline-flex"
+            className="select-header-coins inline-flex shrink-0 items-center gap-1 border-l border-white/20 pl-2 font-mono-num text-xs font-extrabold text-[#facc15] sm:pl-2.5"
           >
-            <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+            <Coins className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{playerProfile.coins.toLocaleString()}</span>
           </span>
           {!isOnline && (
@@ -178,7 +178,7 @@ export function SelectScreen({
               disabled={freeCoinsAdBusy}
               onClick={() => void onWatchFreeCoinsAd()}
               title="Watch a short ad for +50 Free Coins"
-              className="hidden cursor-pointer items-center gap-1 border border-[#38bdf8] bg-[#0c4a6e]/90 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e0f2fe] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50 sm:inline-flex"
+              className="select-header-ad-btn inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border border-[#38bdf8] bg-[#0c4a6e]/90 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e0f2fe] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50 sm:px-2"
             >
               <Tv className="h-3 w-3 shrink-0 text-[#fde047]" aria-hidden="true" />
               <span>{freeCoinsAdBusy ? 'AD...' : '+50 COINS'}</span>
@@ -189,13 +189,13 @@ export function SelectScreen({
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="select-header-actions flex shrink-0 items-center gap-1 sm:gap-1.5">
           {/* Prominent FRIEND ROOM Button */}
           <button
             type="button"
             data-testid="friend-room-btn"
             onClick={onOpenFriendRoom}
-            className={`select-help-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-2 px-3 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider shadow-[3px_3px_0_#0f0a06] transition-colors sm:text-base ${
+            className={`select-help-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-2 px-2.5 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider shadow-[3px_3px_0_#0f0a06] transition-colors sm:px-3 sm:text-base ${
               isOnline
                 ? 'border-[#4ade80] bg-[#14532d]/92 text-[#bbf7d0] hover:bg-[#16a34a] hover:text-white'
                 : 'border-[#fef08a] bg-[#dc2626] text-white hover:bg-[#ef4444]'
@@ -212,11 +212,11 @@ export function SelectScreen({
           <button
             type="button"
             onClick={onOpenHowToPlay}
-            className="select-help-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-2 border-[#facc15] bg-[#14100d]/92 px-3 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[#facc15] shadow-[3px_3px_0_#0f0a06] hover:bg-[#facc15] hover:text-[#0f0a06] sm:text-base"
+            className="select-help-btn flex cursor-pointer items-center gap-1 whitespace-nowrap shrink-0 border-2 border-[#facc15] bg-[#14100d]/92 px-2.5 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[#facc15] shadow-[3px_3px_0_#0f0a06] hover:bg-[#facc15] hover:text-[#0f0a06] sm:gap-1.5 sm:px-3 sm:text-base"
           >
-            <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">HOW TO PLAY</span>
-            <span className="sm:hidden">HELP</span>
+            <HelpCircle className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+            <span className="select-help-label-full hidden md:inline">HOW TO PLAY</span>
+            <span className="select-help-label-short md:hidden">HELP</span>
           </button>
 
           <button
@@ -225,7 +225,7 @@ export function SelectScreen({
             aria-label="Settings"
             title="Settings & Test Supers"
             onClick={onOpenSettings}
-            className="select-help-btn flex cursor-pointer items-center justify-center shrink-0 border-2 border-[#facc15] bg-[#14100d]/92 p-1.5 text-[#facc15] shadow-[3px_3px_0_#0f0a06] transition-colors hover:bg-[#facc15] hover:text-[#0f0a06] sm:p-2"
+            className="select-util-btn flex cursor-pointer items-center justify-center shrink-0 border-2 border-[#facc15] bg-[#14100d]/92 p-1.5 text-[#facc15] shadow-[3px_3px_0_#0f0a06] transition-colors hover:bg-[#facc15] hover:text-[#0f0a06] sm:h-9 sm:w-9 sm:p-2"
           >
             <Settings className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
           </button>
@@ -237,7 +237,7 @@ export function SelectScreen({
             aria-pressed={globalMuted}
             title={globalMuted ? 'Audio Muted (Click to Unmute)' : 'Mute All Audio (M)'}
             onClick={onToggleGlobalMute}
-            className={`select-help-btn flex cursor-pointer items-center justify-center shrink-0 border-2 p-1.5 shadow-[3px_3px_0_#0f0a06] transition-colors sm:p-2 ${
+            className={`select-util-btn flex cursor-pointer items-center justify-center shrink-0 border-2 p-1.5 shadow-[3px_3px_0_#0f0a06] transition-colors sm:h-9 sm:w-9 sm:p-2 ${
               globalMuted
                 ? 'border-[#ef4444]/85 bg-[#14100d]/92 text-[#f87171]'
                 : 'border-[#facc15] bg-[#14100d]/92 text-[#facc15] hover:bg-[#facc15] hover:text-[#0f0a06]'
