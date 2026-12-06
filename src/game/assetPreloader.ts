@@ -20,9 +20,7 @@ import {
   preloadFatherGlbHead,
   preloadKrishGlbHead,
   preloadSamyakGlbHead,
-  preloadSheruGlbHead,
   preloadUtkarshGlbHead,
-  SHERU_GLB_HEAD_URL,
 } from './characters/fatherGlbHead';
 import { preloadRealFaceTextures } from './characters/photoFaceLoader';
 
@@ -31,7 +29,6 @@ export const PRELOAD_MAX_RETRIES = 3;
 export const PRELOAD_RETRY_BACKOFF_MS = 300;
 
 export const PRELOAD_GLB_URLS: readonly string[] = [
-  SHERU_GLB_HEAD_URL,
   './models/father_head.glb',
   './models/samyak_head.glb',
   './models/adi_head.glb',
@@ -257,7 +254,6 @@ export async function preloadStartupAssets(
     const createTexLoader = () => new THREE.TextureLoader(mgr);
 
     const glbTasks = [
-      trackTask(preloadSheruGlbHead(createGltfLoader, maxRetries, retryBackoffMs)),
       trackTask(preloadFatherGlbHead(createGltfLoader, maxRetries, retryBackoffMs)),
       trackTask(preloadSamyakGlbHead(createGltfLoader, maxRetries, retryBackoffMs)),
       trackTask(preloadAdiGlbHead(createGltfLoader, maxRetries, retryBackoffMs)),

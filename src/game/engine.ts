@@ -18,7 +18,6 @@ import {
   preloadKrishGlbHead,
   preloadRealFaceTextures,
   preloadSamyakGlbHead,
-  preloadSheruGlbHead,
   type FighterRig,
 } from './characters';
 import { getActiveStrikeTrailInfo } from './characters/kinematics';
@@ -729,7 +728,6 @@ export class DesiShowdownEngine {
       preloadSamyakGlbHead();
       preloadAdiGlbHead();
       preloadKrishGlbHead();
-      preloadSheruGlbHead();
     }
 
     this.prewarmSuperShaders();

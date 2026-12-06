@@ -14,19 +14,19 @@ import {
   withPreloadRetry,
 } from './assetPreloader';
 
-test('startup preloader manifest and retry constants cover all 29 assets (incl. sheru_head.glb & /logo.png) with 3 retries', () => {
+test('startup preloader manifest and retry constants cover all 28 assets (5 head GLBs, 10 portraits, /logo.png, 12 audio) with 3 retries', () => {
   assert.equal(SPLASH_STAGE1_MIN_MS, 2000);
   assert.equal(PRELOAD_MAX_RETRIES, 3);
   assert.equal(PRELOAD_RETRY_BACKOFF_MS, 300);
-  assert.equal(STARTUP_ASSET_MANIFEST.glbModels.length, 6);
+  assert.equal(STARTUP_ASSET_MANIFEST.glbModels.length, 5);
   assert.equal(STARTUP_ASSET_MANIFEST.portraits.length, 10);
   assert.equal(STARTUP_ASSET_MANIFEST.brandAssets.length, 1);
   assert.equal(STARTUP_ASSET_MANIFEST.audioFiles.length, 12);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 29);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 28);
   assert.ok(STARTUP_ASSET_MANIFEST.brandAssets.includes('./logo.png'));
   assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/bgm.mp3'));
   assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/supers/utkarsh.mp3'));
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/sheru_head.glb'));
+  assert.equal(PRELOAD_GLB_URLS.includes('./models/sheru_head.glb'), false);
   assert.ok(PRELOAD_GLB_URLS.includes('./models/father_head.glb'));
   assert.ok(PRELOAD_GLB_URLS.includes('./models/samyak_head.glb'));
   assert.ok(PRELOAD_GLB_URLS.includes('./models/adi_head.glb'));
@@ -35,8 +35,8 @@ test('startup preloader manifest and retry constants cover all 29 assets (incl. 
   assert.equal(PRELOAD_PORTRAIT_URLS.length, 10);
   assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/utkarsh.png'));
   assert.equal(
-    formatPreloadStatusLabel(12, 29),
-    'Loading 3D Models, Portraits & Audio (12 / 29)...',
+    formatPreloadStatusLabel(12, 28),
+    'Loading 3D Models, Portraits & Audio (12 / 28)...',
   );
 });
 

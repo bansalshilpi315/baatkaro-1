@@ -6,7 +6,6 @@ export const SAMYAK_GLB_HEAD_URL = './models/samyak_head.glb';
 export const ADI_GLB_HEAD_URL = './models/adi_head.glb';
 export const KRISH_GLB_HEAD_URL = './models/krish_head.glb';
 export const UTKARSH_GLB_HEAD_URL = './models/utkarsh_head.glb';
-export const SHERU_GLB_HEAD_URL = './models/sheru_head.glb';
 
 /**
  * Easy one-line tweak constants for aligning Principal Man's TRELLIS GLB head
@@ -66,18 +65,6 @@ export const UTKARSH_GLB_HEAD_CONFIG = {
   rotationY: 0,
 };
 
-/**
- * Easy one-line tweak constants for aligning Sheru's custom 3D `.glb` head
- * (`./models/sheru_head.glb`) cleanly on his procedural white-suit collar/neck anchor.
- */
-export const SHERU_GLB_HEAD_CONFIG = {
-  scaleMultiplier: 1.0,
-  offsetX: 0.0,
-  offsetY: 0.0,
-  offsetZ: 0.0,
-  rotationY: 0,
-};
-
 export interface GlbHeadConfig {
   scaleMultiplier: number;
   offsetX?: number;
@@ -98,7 +85,6 @@ export type FatherGlbHeadConfig = GlbHeadConfig;
 export type SamyakGlbHeadConfig = GlbHeadConfig;
 export type KrishGlbHeadConfig = AdiGlbHeadConfig;
 export type UtkarshGlbHeadConfig = AdiGlbHeadConfig;
-export type SheruGlbHeadConfig = AdiGlbHeadConfig;
 
 /**
  * Target local head height inside Principal Man's `rig.head` (which has `scale = 1.42`).
@@ -159,18 +145,6 @@ export const UTKARSH_TARGET_HEAD_HEIGHT = 0.378;
  */
 export const UTKARSH_NECK_PIVOT_Y = -0.228;
 
-/**
- * Target local head+mane height inside Sheru's `rig.head` (`scale = 1.0`).
- * Scaled to fit Sheru's broad white-suit shoulders and majestic lion mane cleanly.
- */
-export const SHERU_TARGET_HEAD_HEIGHT = 0.78;
-
-/**
- * Bottom-neck/mane pivot Y in `rig.head` local space seating `./models/sheru_head.glb`
- * cleanly onto Sheru's white suit collar and gold Cuban chains with zero floating or clipping.
- */
-export const SHERU_NECK_PIVOT_Y = -0.14;
-
 interface GlbHeadCache {
   status: 'idle' | 'loading' | 'loaded' | 'failed';
   templateScene: THREE.Group | null;
@@ -192,7 +166,6 @@ const samyakGlbCache: GlbHeadCache = createGlbHeadCache();
 const adiGlbCache: GlbHeadCache = createGlbHeadCache();
 const krishGlbCache: GlbHeadCache = createGlbHeadCache();
 const utkarshGlbCache: GlbHeadCache = createGlbHeadCache();
-const sheruGlbCache: GlbHeadCache = createGlbHeadCache();
 
 let sharedGltfLoader: GLTFLoader | null = null;
 
@@ -1002,159 +975,6 @@ export function attachUtkarshGlbHead(
   utkarshGlbCache.listeners.add(mountClonedHead);
 }
 
-/**
- * Clones and normalizes Sheru's `./models/sheru_head.glb` head-only 3D model via exact `THREE.Box3` math
- * (matching `krish_head.glb`):
- * 1. Wraps `templateScene.clone(true)` inside `glbRoot = new THREE.Group()`.
- * 2. Computes `rawBox = new THREE.Box3().setFromObject(glbRoot)`, `rawSize`, `rawCenter`.
- * 3. Uniformly scales height to `(targetHeadHeight / Math.max(rawSize.y, 0.001)) * config.scaleMultiplier`.
- * 4. Seats `rawBox.min.y` flush on `neckJointY + config.offsetY`, centers X/Z onto `offsetX`/`offsetZ`,
- *    and applies `glbRoot.rotation.y = config.rotationY` so it faces forward cleanly.
- * 5. Calibrates every mesh material (`metalness = 0.0`, `roughness = 0.72`, `DoubleSide`, `SRGBColorSpace`).
- */
-export function buildFittedSheruGlbHead(
-  templateScene: THREE.Object3D,
-  config: SheruGlbHeadConfig = SHERU_GLB_HEAD_CONFIG,
-  targetHeadHeight = SHERU_TARGET_HEAD_HEIGHT,
-  neckJointY = SHERU_NECK_PIVOT_Y,
-  flashMaterials?: THREE.MeshStandardMaterial[],
-): { glbRoot: THREE.Group; materials: THREE.Material[] } {
-  const cloned = templateScene.clone(true);
-  stripEmbeddedLightsAndCameras(cloned);
-
-  const glbRoot = new THREE.Group();
-  glbRoot.name = 'sheru_glb_head_root';
-  glbRoot.add(cloned);
-  glbRoot.updateMatrixWorld(true);
-
-  const rawBox = new THREE.Box3().setFromObject(glbRoot);
-  const rawSize = new THREE.Vector3();
-  const rawCenter = new THREE.Vector3();
-  rawBox.getSize(rawSize);
-  rawBox.getCenter(rawCenter);
-
-  const safeHeight = Math.max(rawSize.y, 0.001);
-  const baseScale = (targetHeadHeight / safeHeight) * config.scaleMultiplier;
-
-  cloned.position.set(
-    cloned.position.x - rawCenter.x,
-    cloned.position.y - rawBox.min.y,
-    cloned.position.z - rawCenter.z,
-  );
-
-  const materials: THREE.Material[] = [];
-  cloned.traverse((obj) => {
-    if (!(obj as THREE.Mesh).isMesh) return;
-    const mesh = obj as THREE.Mesh;
-    mesh.frustumCulled = false;
-    mesh.castShadow = true;
-    mesh.receiveShadow = false;
-
-    const calibrateMaterial = (orig: THREE.Material): THREE.Material => {
-      const mat = orig.clone();
-      const std = mat as THREE.MeshStandardMaterial;
-      if (std.map) {
-        std.map.colorSpace = THREE.SRGBColorSpace;
-        std.map.needsUpdate = true;
-      }
-      if (typeof std.metalness === 'number') {
-        std.metalness = 0.0;
-      }
-      if (typeof std.roughness === 'number') {
-        std.roughness = 0.72;
-      }
-      std.side = THREE.DoubleSide;
-      if ('envMapIntensity' in std) {
-        std.envMapIntensity = 0.22;
-      }
-      if (std.emissive && std.emissive.isColor) {
-        std.emissive.setHex(0xffffff);
-        if (std.map) {
-          std.emissiveMap = std.map;
-        }
-        std.emissiveIntensity = 0.08;
-        std.userData.baseEmissiveIntensity = 0.08;
-        if (flashMaterials) {
-          flashMaterials.push(std);
-        }
-      }
-      std.needsUpdate = true;
-      materials.push(mat);
-      return mat;
-    };
-
-    if (Array.isArray(mesh.material)) {
-      mesh.material = mesh.material.map(calibrateMaterial);
-    } else if (mesh.material) {
-      mesh.material = calibrateMaterial(mesh.material);
-    }
-  });
-
-  glbRoot.scale.setScalar(baseScale);
-  glbRoot.position.set(config.offsetX, neckJointY + config.offsetY, config.offsetZ);
-  glbRoot.rotation.y = config.rotationY;
-  glbRoot.updateMatrixWorld(true);
-
-  return { glbRoot, materials };
-}
-
-/**
- * Preloads and caches `./models/sheru_head.glb` ONCE at module level via `GLTFLoader`.
- */
-export function preloadSheruGlbHead(
-  loaderFactory?: () => Pick<GLTFLoader, 'load'>,
-  maxRetries = 0,
-  retryBackoffMs = 300,
-): Promise<boolean> {
-  return preloadCachedGlbHead(
-    SHERU_GLB_HEAD_URL,
-    sheruGlbCache,
-    loaderFactory,
-    maxRetries,
-    retryBackoffMs,
-  );
-}
-
-/**
- * Attaches a cloned, normalized `./models/sheru_head.glb` head inside Sheru's animated `rig.head`
- * while keeping `fallbackHeadGroup` visible during loading or if `./models/sheru_head.glb` is absent.
- */
-export function attachSheruGlbHead(
-  headGroup: THREE.Group,
-  fallbackHeadGroup: THREE.Group,
-  flashMaterials: THREE.MeshStandardMaterial[],
-  isDisposed: () => boolean,
-  loaderFactory?: () => Pick<GLTFLoader, 'load'>,
-): void {
-  fallbackHeadGroup.visible = true;
-  preloadSheruGlbHead(loaderFactory);
-
-  const mountClonedHead = (template: THREE.Group) => {
-    if (isDisposed()) return;
-    const { glbRoot } = buildFittedSheruGlbHead(
-      template,
-      SHERU_GLB_HEAD_CONFIG,
-      SHERU_TARGET_HEAD_HEIGHT,
-      SHERU_NECK_PIVOT_Y,
-      flashMaterials,
-    );
-    headGroup.add(glbRoot);
-    fallbackHeadGroup.visible = false;
-  };
-
-  if (sheruGlbCache.status === 'loaded' && sheruGlbCache.templateScene) {
-    mountClonedHead(sheruGlbCache.templateScene);
-    return;
-  }
-
-  if (sheruGlbCache.status === 'failed') {
-    fallbackHeadGroup.visible = true;
-    return;
-  }
-
-  sheruGlbCache.listeners.add(mountClonedHead);
-}
-
 export function getFatherGlbHeadStatus(): GlbHeadCache['status'] {
   return fatherGlbCache.status;
 }
@@ -1173,10 +993,6 @@ export function getKrishGlbHeadStatus(): GlbHeadCache['status'] {
 
 export function getUtkarshGlbHeadStatus(): GlbHeadCache['status'] {
   return utkarshGlbCache.status;
-}
-
-export function getSheruGlbHeadStatus(): GlbHeadCache['status'] {
-  return sheruGlbCache.status;
 }
 
 export function clearFatherGlbHeadCacheForTests(): void {
@@ -1212,11 +1028,4 @@ export function clearUtkarshGlbHeadCacheForTests(): void {
   utkarshGlbCache.templateScene = null;
   utkarshGlbCache.listeners.clear();
   utkarshGlbCache.waiters.clear();
-}
-
-export function clearSheruGlbHeadCacheForTests(): void {
-  sheruGlbCache.status = 'idle';
-  sheruGlbCache.templateScene = null;
-  sheruGlbCache.listeners.clear();
-  sheruGlbCache.waiters.clear();
 }

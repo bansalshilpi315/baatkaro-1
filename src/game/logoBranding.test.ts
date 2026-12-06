@@ -64,7 +64,7 @@ test('startup asset preloader includes ./logo.png in manifest and totals 29 prel
   assert.equal(PRELOAD_LOGO_URL, './logo.png');
   assert.deepEqual([...PRELOAD_BRAND_URLS], ['./logo.png']);
   assert.deepEqual([...STARTUP_ASSET_MANIFEST.brandAssets], ['./logo.png']);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 29);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 28);
 });
 
 test('in-game branding surfaces wire GameLogoBadge (./logo.png) into LoadingScreen, TitleScreen, SettingsModal, and VictoryScreen', () => {
