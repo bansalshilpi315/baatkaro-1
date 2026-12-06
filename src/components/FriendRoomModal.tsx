@@ -96,7 +96,7 @@ export function FriendRoomModal({
       aria-modal="true"
       aria-labelledby="friend-room-modal-title"
       data-testid="friend-room-modal"
-      className="safe-pad-modal fixed inset-0 z-50 flex items-center justify-center bg-black/78 px-4 py-3 backdrop-blur-sm select-none"
+      className="safe-pad-modal fixed inset-0 z-[60] flex items-center justify-center bg-black/78 px-4 py-3 backdrop-blur-sm"
     >
       <div className="friend-room-card relative max-h-[94dvh] w-full max-w-md overflow-y-auto touch-pan-y border-2 border-[#facc15] bg-[#120d0a]/96 p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.88),6px_6px_0_#0a0705] sm:p-5">
         {/* Header */}

@@ -731,7 +731,7 @@ export class DesiAudioEngine {
   }
 
   /**
-   * Global master mute toggle (Poki / CrazyGames QA requirement):
+   * Global master mute toggle:
    * Immediately silences/restores ALL active BGM, Web Audio contexts, SFX,
    * custom MP3 voice-lines, and any HTML5 media elements WITHOUT resetting BGM track position.
    */

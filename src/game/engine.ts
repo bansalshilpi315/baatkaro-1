@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { audioEngine } from './audio';
+import { isFormFieldTarget } from '../utils/formTarget';
 import {
   CAMERA_PAN_MAX_X,
   CAMERA_PAN_MIN_X,
@@ -98,6 +99,12 @@ import type {
   StageId,
   SuperBannerInfo,
 } from './types';
+import { hasHeldCombatDirection, mapCombatKeyCode } from './deviceMode';
+import {
+  computeTutorialCpuInput,
+  type TutorialStepId,
+  type TutorialTelemetrySignal,
+} from './tutorialState';
 
 export interface EngineCallbacks {
   onHudUpdate: (hud: HudSnapshot) => void;
@@ -106,6 +113,7 @@ export interface EngineCallbacks {
   onHeadline: (headline: string) => void;
   onMatchFinish: (result: MatchResultSnapshot) => void;
   onSuperPreviewStateChange?: (isPlaying: boolean) => void;
+  onTutorialSignal?: (signal: TutorialTelemetrySignal) => void;
   deferAssetPreload?: boolean;
 }
 
@@ -330,6 +338,8 @@ export class DesiShowdownEngine {
   // Input state (keyboard + touch combined)
   private keysHeld = new Set<string>();
   private oneShotQueue = {
+    left: false,
+    right: false,
     up: false,
     punch: false,
     kick: false,
@@ -338,6 +348,8 @@ export class DesiShowdownEngine {
     superMove: false,
   };
   private touchMove = { left: false, right: false, up: false, down: false };
+  private tutorialActive = false;
+  private tutorialStep: TutorialStepId = 'complete';
 
   // Pooled InstancedMesh particles
   private particleMesh: THREE.InstancedMesh;
@@ -800,6 +812,8 @@ export class DesiShowdownEngine {
     this.keysHeld.clear();
     this.touchMove = { left: false, right: false, up: false, down: false };
     this.oneShotQueue = {
+      left: false,
+      right: false,
       up: false,
       punch: false,
       kick: false,
@@ -810,45 +824,38 @@ export class DesiShowdownEngine {
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    if (isFormFieldTarget(e.target)) return;
     if (this.currentScreen !== 'playing') return;
-    const code = e.code;
-    if (
-      code === 'KeyA' ||
-      code === 'KeyD' ||
-      code === 'KeyW' ||
-      code === 'KeyS' ||
-      code === 'ArrowLeft' ||
-      code === 'ArrowRight' ||
-      code === 'ArrowUp' ||
-      code === 'ArrowDown' ||
-      code === 'Space'
-    ) {
+    const token = e.code || e.key;
+    const mapped = mapCombatKeyCode(e.code, e.key);
+    if (mapped) {
       e.preventDefault();
     }
 
-    if (!this.keysHeld.has(code)) {
+    if (!this.keysHeld.has(token)) {
       if (
-        code === 'KeyJ' ||
-        code === 'KeyK' ||
-        code === 'KeyI' ||
-        code === 'KeyE' ||
-        code === 'KeyB' ||
-        code === 'KeyL'
+        mapped === 'punch' ||
+        mapped === 'kick' ||
+        mapped === 'grab' ||
+        mapped === 'special' ||
+        mapped === 'superMove'
       ) {
         audioEngine.unlock();
       }
-      if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') this.oneShotQueue.up = true;
-      if (code === 'KeyJ') this.oneShotQueue.punch = true;
-      if (code === 'KeyK') this.oneShotQueue.kick = true;
-      if (code === 'KeyI') this.oneShotQueue.grab = true;
-      if (code === 'KeyE' || code === 'KeyB') this.oneShotQueue.special = true;
-      if (code === 'KeyL') this.oneShotQueue.superMove = true;
+      if (mapped === 'left') this.oneShotQueue.left = true;
+      if (mapped === 'right') this.oneShotQueue.right = true;
+      if (mapped === 'up') this.oneShotQueue.up = true;
+      if (mapped === 'punch') this.oneShotQueue.punch = true;
+      if (mapped === 'kick') this.oneShotQueue.kick = true;
+      if (mapped === 'grab') this.oneShotQueue.grab = true;
+      if (mapped === 'special') this.oneShotQueue.special = true;
+      if (mapped === 'superMove') this.oneShotQueue.superMove = true;
     }
-    this.keysHeld.add(code);
+    this.keysHeld.add(token);
   };
 
   private handleKeyUp = (e: KeyboardEvent): void => {
-    this.keysHeld.delete(e.code);
+    this.keysHeld.delete(e.code || e.key);
   };
 
   // Touch controls API called from HUD
@@ -862,6 +869,14 @@ export class DesiShowdownEngine {
   public triggerTouchAction(action: 'punch' | 'kick' | 'grab' | 'special' | 'superMove'): void {
     audioEngine.unlock();
     this.oneShotQueue[action] = true;
+  }
+
+  public setTutorialMode(active: boolean, step: TutorialStepId = 'move'): void {
+    this.tutorialActive = active;
+    this.tutorialStep = active ? step : 'complete';
+    if (active && step === 'super' && this.matchState.fighters[0].shakti < 100) {
+      this.matchState.fighters[0].shakti = 100;
+    }
   }
 
   public setOnlineMode(role: OnlineRole, sendPacket?: (pkt: FriendRoomPacket) => void): void {
@@ -935,6 +950,7 @@ export class DesiShowdownEngine {
       screen === 'title' ||
       screen === 'notice' ||
       screen === 'loading' ||
+      screen === 'device_select' ||
       screen === 'auth'
     ) {
       // Explicitly exited to menu: reset Super VFX, preview flags, mid-fight dialogues, callouts, and stop active Super audio
@@ -2030,11 +2046,14 @@ export class DesiShowdownEngine {
   private samplePlayerInput(): FighterInput {
     const input = createEmptyInput();
     input.left =
-      this.keysHeld.has('KeyA') || this.keysHeld.has('ArrowLeft') || this.touchMove.left;
+      hasHeldCombatDirection(this.keysHeld, 'left') ||
+      this.touchMove.left ||
+      this.oneShotQueue.left;
     input.right =
-      this.keysHeld.has('KeyD') || this.keysHeld.has('ArrowRight') || this.touchMove.right;
-    input.down =
-      this.keysHeld.has('KeyS') || this.keysHeld.has('ArrowDown') || this.touchMove.down;
+      hasHeldCombatDirection(this.keysHeld, 'right') ||
+      this.touchMove.right ||
+      this.oneShotQueue.right;
+    input.down = hasHeldCombatDirection(this.keysHeld, 'down') || this.touchMove.down;
 
     input.up = this.oneShotQueue.up;
     input.punch = this.oneShotQueue.punch;
@@ -2043,6 +2062,8 @@ export class DesiShowdownEngine {
     input.special = this.oneShotQueue.special;
     input.superMove = this.oneShotQueue.superMove;
 
+    this.oneShotQueue.left = false;
+    this.oneShotQueue.right = false;
     this.oneShotQueue.up = false;
     this.oneShotQueue.punch = false;
     this.oneShotQueue.kick = false;
@@ -3021,19 +3042,74 @@ export class DesiShowdownEngine {
             p2Input = consumeRemoteInput(this.remoteP2Input);
           } else {
             p1Input = this.samplePlayerInput();
-            p2Input = computeCpuInput(
-              this.matchState,
-              this.difficulty,
-              dt,
-              Math.random,
-              this.stageId,
-            );
+            p2Input = this.tutorialActive
+              ? computeTutorialCpuInput(this.matchState)
+              : computeCpuInput(
+                  this.matchState,
+                  this.difficulty,
+                  dt,
+                  Math.random,
+                  this.stageId,
+                );
+          }
+
+          if (this.tutorialActive && !isSuperPreview && !isHostOnline) {
+            if (this.tutorialStep === 'super' && this.matchState.fighters[0].shakti < 100) {
+              this.matchState.fighters[0].shakti = 100;
+            }
           }
 
           this.pendingBroadcastDialogues.length = 0;
           const events = stepMatch(this.matchState, [p1Input, p2Input], dt);
           if (events.length > 0) {
             this.handleCombatEvents(events, false);
+          }
+
+          if (
+            this.tutorialActive &&
+            !isSuperPreview &&
+            !isHostOnline &&
+            this.matchState.phase === 'fighting'
+          ) {
+            const p1 = this.matchState.fighters[0];
+            const p2 = this.matchState.fighters[1];
+            const minP1Hp = Math.ceil(p1.maxHp * 0.35);
+            const minP2Hp = Math.ceil(p2.maxHp * 0.25);
+            if (p1.hp < minP1Hp) p1.hp = minP1Hp;
+            if (p2.hp < minP2Hp) p2.hp = minP2Hp;
+            if (this.matchState.roundTime < 35) {
+              this.matchState.roundTime = 35;
+            }
+
+            const emit = this.callbacks.onTutorialSignal;
+            if (emit) {
+              if (p1Input.left) emit('move_left');
+              if (p1Input.right) emit('move_right');
+              if (
+                p1Input.up ||
+                events.some((ev) => ev.attackerSlot === 0 && ev.type === 'jump')
+              ) {
+                emit('jump');
+              }
+              for (const ev of events) {
+                if (ev.attackerSlot !== 0) continue;
+                if (ev.type === 'hit' || ev.type === 'heavy_hit' || ev.type === 'block') {
+                  if (p1.action === 'punch') {
+                    emit('land_punch');
+                  } else if (p1.action === 'kick' || p1.action === 'sweep') {
+                    emit('land_kick');
+                  }
+                } else if (
+                  ev.type === 'special' ||
+                  ev.type === 'grab' ||
+                  ev.type === 'grab_throw'
+                ) {
+                  emit('use_special_or_grab');
+                } else if (ev.type === 'super') {
+                  emit('use_super');
+                }
+              }
+            }
           }
 
           if (isSuperPreview) {

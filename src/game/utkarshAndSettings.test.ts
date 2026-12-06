@@ -338,7 +338,7 @@ test('PART 2: Krish 3D body has ZERO procedural neck mesh and GLB neck seats cle
   );
 });
 
-test('PART 3: Settings Modal Bug Report Copy Email & About Developer metadata match exact CrazyGames-compliant specifications', () => {
+test('PART 3: Settings Modal Bug Report Copy Email & About Developer metadata match exact specifications', () => {
   assert.equal(DEVELOPER_BUG_EMAIL, 'bansalansh315@gmail.com');
   assert.equal(DEVELOPER_NAME, 'Ansh Bansal');
   assert.equal(DEVELOPER_ROLE_BADGE, 'CREATOR & LEAD DEVELOPER');

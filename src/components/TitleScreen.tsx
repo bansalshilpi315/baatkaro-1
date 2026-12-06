@@ -38,6 +38,14 @@ export function TitleScreen({
     if (modalOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Enter' || e.code === 'Space') {
+        const active = document.activeElement as HTMLElement | null;
+        if (
+          active &&
+          active.tagName === 'BUTTON' &&
+          active.dataset.start !== 'true'
+        ) {
+          return;
+        }
         e.preventDefault();
         onStart();
       }
@@ -186,6 +194,7 @@ export function TitleScreen({
           <button
             type="button"
             data-start="true"
+            data-tv-autofocus="true"
             onClick={onStart}
             className="title-cta-btn cta-pulse pointer-events-auto cursor-pointer whitespace-nowrap shrink-0 border-4 border-[#0f0a06] bg-[#facc15] px-8 py-3.5 font-display text-2xl font-extrabold uppercase italic tracking-wider text-[#0f0a06] shadow-[6px_6px_0_#dc2626] hover:bg-[#fde047] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-10 sm:text-3xl"
           >

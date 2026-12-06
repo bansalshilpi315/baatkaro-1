@@ -11,7 +11,7 @@ import {
 
 const ROOT_DIR = process.cwd();
 
-test('index.html declares all official ./logo.png favicons, Apple Touch Icon, manifest, theme-color, social share tags, and CrazyGames SDK v3 script', () => {
+test('index.html declares all official ./logo.png favicons, Apple Touch Icon, manifest, theme-color, social share tags, and zero CrazyGames SDK script', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
 
   assert.ok(html.includes('<link rel="icon" type="image/png" sizes="32x32" href="./logo.png" />'));
@@ -27,9 +27,8 @@ test('index.html declares all official ./logo.png favicons, Apple Touch Icon, ma
   assert.ok(html.includes('<meta property="og:image" content="./logo.png" />'));
   assert.ok(html.includes('<meta name="twitter:card" content="summary" />'));
   assert.ok(html.includes('<meta name="twitter:image" content="./logo.png" />'));
-  assert.ok(
-    html.includes('<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>'),
-  );
+  assert.equal(html.includes('crazygames-sdk-v3.js'), false);
+  assert.equal(/crazygames/i.test(html), false);
 });
 
 test('public/manifest.json defines valid PWA configuration with relative ./logo.png icons for 192x192 and 512x512', () => {

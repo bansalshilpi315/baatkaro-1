@@ -1,0 +1,204 @@
+import type { PlayerProfile } from './playerAccount';
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../utils/safeStorage';
+
+export type DeviceMode = 'tv' | 'pc' | 'mobile';
+
+export const DEVICE_STORAGE_KEY = 'desi_dangal_device';
+export const TUTORIAL_DONE_STORAGE_KEY = 'desi_dangal_tutorial_done';
+
+export type CombatKeyAction =
+  | 'left'
+  | 'right'
+  | 'down'
+  | 'up'
+  | 'punch'
+  | 'kick'
+  | 'grab'
+  | 'special'
+  | 'superMove';
+
+export function isValidDeviceMode(value: unknown): value is DeviceMode {
+  return value === 'tv' || value === 'pc' || value === 'mobile';
+}
+
+export function loadDeviceMode(): DeviceMode | null {
+  const raw = safeGetItem(DEVICE_STORAGE_KEY);
+  return isValidDeviceMode(raw) ? raw : null;
+}
+
+export function saveDeviceMode(mode: DeviceMode): void {
+  safeSetItem(DEVICE_STORAGE_KEY, mode);
+}
+
+export function clearDeviceMode(): void {
+  safeRemoveItem(DEVICE_STORAGE_KEY);
+}
+
+export function loadTutorialDone(): boolean {
+  return safeGetItem(TUTORIAL_DONE_STORAGE_KEY) === 'true';
+}
+
+export function saveTutorialDone(done: boolean): void {
+  if (done) {
+    safeSetItem(TUTORIAL_DONE_STORAGE_KEY, 'true');
+  } else {
+    safeRemoveItem(TUTORIAL_DONE_STORAGE_KEY);
+  }
+}
+
+/**
+ * Touch joystick and circular arcade touch buttons are shown ONLY in Mobile mode.
+ * On TV and PC / Laptop, the arena stays completely unobstructed.
+ */
+export function shouldShowTouchControls(mode: DeviceMode | null): boolean {
+  return mode === 'mobile';
+}
+
+export function getDeviceLabel(mode: DeviceMode | null): string {
+  if (mode === 'tv') return 'TV (Remote)';
+  if (mode === 'mobile') return 'Mobile (Touch)';
+  return 'PC / Laptop';
+}
+
+export function getDisplayNameForDevice(
+  profile: Pick<PlayerProfile, 'mode' | 'displayName'>,
+  deviceMode: DeviceMode | null,
+): string {
+  if (deviceMode === 'tv' && profile.mode === 'guest') {
+    return 'TV Guest';
+  }
+  return profile.displayName;
+}
+
+/**
+ * Unified combat key mapper supporting:
+ * - PC / Laptop keyboard controls (A/D/W/S/Space/Arrows + J/K/I/E/B/L)
+ * - Smart TV / Android TV remote number-pad & D-pad controls:
+ *   4 / ArrowLeft: Move Left
+ *   6 / ArrowRight: Move Right
+ *   2 / ArrowUp: Jump
+ *   5 / Enter: Punch
+ *   8: Kick
+ *   7: Grab
+ *   9: Special Move
+ *   0: Superpower
+ */
+export function mapCombatKeyCode(code: string, key?: string): CombatKeyAction | null {
+  switch (code) {
+    case 'KeyA':
+    case 'ArrowLeft':
+    case 'Digit4':
+    case 'Numpad4':
+      return 'left';
+
+    case 'KeyD':
+    case 'ArrowRight':
+    case 'Digit6':
+    case 'Numpad6':
+      return 'right';
+
+    case 'KeyS':
+    case 'ArrowDown':
+      return 'down';
+
+    case 'KeyW':
+    case 'ArrowUp':
+    case 'Space':
+    case 'Digit2':
+    case 'Numpad2':
+      return 'up';
+
+    case 'KeyJ':
+    case 'Digit5':
+    case 'Numpad5':
+    case 'Enter':
+    case 'NumpadEnter':
+      return 'punch';
+
+    case 'KeyK':
+    case 'Digit8':
+    case 'Numpad8':
+      return 'kick';
+
+    case 'KeyI':
+    case 'Digit7':
+    case 'Numpad7':
+      return 'grab';
+
+    case 'KeyE':
+    case 'KeyB':
+    case 'Digit9':
+    case 'Numpad9':
+      return 'special';
+
+    case 'KeyL':
+    case 'Digit0':
+    case 'Numpad0':
+      return 'superMove';
+  }
+
+  // Fallback on event.key for Smart TV / Android TV remotes that omit event.code
+  switch (key) {
+    case '4':
+    case 'ArrowLeft':
+    case 'a':
+    case 'A':
+      return 'left';
+    case '6':
+    case 'ArrowRight':
+    case 'd':
+    case 'D':
+      return 'right';
+    case 'ArrowDown':
+    case 's':
+    case 'S':
+      return 'down';
+    case '2':
+    case 'ArrowUp':
+    case 'w':
+    case 'W':
+    case ' ':
+      return 'up';
+    case '5':
+    case 'Enter':
+    case 'Select':
+    case 'j':
+    case 'J':
+      return 'punch';
+    case '8':
+    case 'k':
+    case 'K':
+      return 'kick';
+    case '7':
+    case 'i':
+    case 'I':
+      return 'grab';
+    case '9':
+    case 'e':
+    case 'E':
+    case 'b':
+    case 'B':
+      return 'special';
+    case '0':
+    case 'l':
+    case 'L':
+      return 'superMove';
+    default:
+      return null;
+  }
+}
+
+export function isHeldMovementCode(code: string, key?: string): boolean {
+  const action = mapCombatKeyCode(code, key);
+  return action === 'left' || action === 'right' || action === 'down';
+}
+
+export function hasHeldCombatDirection(
+  keysHeld: ReadonlySet<string>,
+  dir: 'left' | 'right' | 'down',
+): boolean {
+  for (const token of keysHeld) {
+    if (mapCombatKeyCode(token, token) === dir) return true;
+  }
+  return false;
+}

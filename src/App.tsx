@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AuthGateScreen } from './components/AuthGateScreen';
+import { DeviceSelectScreen } from './components/DeviceSelectScreen';
 import { FightHud } from './components/FightHud';
+import { FightTutorialOverlay } from './components/FightTutorialOverlay';
 import { FriendRoomModal } from './components/FriendRoomModal';
 import { AboutModal, HowToPlayModal } from './components/InfoModals';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -22,8 +24,22 @@ import {
   type CareerStats,
 } from './game/careerStats';
 import { preloadRealFaceTextures, STAGE_LIST } from './game/characters';
-import { CG_SDK } from './game/crazyGamesSdk';
+import {
+  getDeviceLabel,
+  loadDeviceMode,
+  loadTutorialDone,
+  saveDeviceMode,
+  saveTutorialDone,
+  type DeviceMode,
+} from './game/deviceMode';
 import { DesiShowdownEngine } from './game/engine';
+import {
+  advanceTutorialState,
+  createInitialTutorialState,
+  getTutorialStepCopy,
+  type TutorialState,
+  type TutorialTelemetrySignal,
+} from './game/tutorialState';
 import {
   applyMatchOutcomeToProfile,
   createPlayerAccount,
@@ -53,6 +69,7 @@ import type {
   MatchResultSnapshot,
   StageId,
 } from './game/types';
+import { isFormFieldTarget } from './utils/formTarget';
 import { tryAutoMobileFullscreen, useFullscreen } from './utils/fullscreen';
 import {
   loadAudioPrefs,
@@ -60,6 +77,7 @@ import {
   saveAudioPrefs,
   saveSelectionPrefs,
 } from './utils/safeStorage';
+import { useTvSpatialNav } from './utils/tvRemoteNav';
 
 const INITIAL_HUD: HudSnapshot = {
   p1Hp: 155,
@@ -200,13 +218,13 @@ export default function App() {
   const [disconnectNotice, setDisconnectNotice] = useState<string | null>(null);
   const [previewFighterId, setPreviewFighterId] = useState<FighterId>(initialBootData.initialP1);
   const [previewSuperPlaying, setPreviewSuperPlaying] = useState(false);
-  const [adOverlayActive, setAdOverlayActive] = useState(false);
   const [freeCoinsAdBusy, setFreeCoinsAdBusy] = useState(false);
   const [adToast, setAdToast] = useState<{
     tone: 'success' | 'error';
     text: string;
   } | null>(null);
   const adToastTimerRef = useRef<number | null>(null);
+  const localAdBusyRef = useRef(false);
   const {
     isFullscreen,
     isSupported: fullscreenSupported,
@@ -220,6 +238,14 @@ export default function App() {
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile>(
     () => initialBootData.initialProfile,
   );
+  const [deviceMode, setDeviceMode] = useState<DeviceMode | null>(() => loadDeviceMode());
+  const [deviceSelectReturnScreen, setDeviceSelectReturnScreen] = useState<GameScreen | null>(null);
+  const [tutorialDone, setTutorialDone] = useState<boolean>(() => loadTutorialDone());
+  const [tutorialState, setTutorialState] = useState<TutorialState>(() =>
+    createInitialTutorialState(false),
+  );
+  const [tutorialCompleteToast, setTutorialCompleteToast] = useState(false);
+  const tutorialToastTimerRef = useRef<number | null>(null);
 
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<DesiShowdownEngine | null>(null);
@@ -234,6 +260,9 @@ export default function App() {
   const difficultyRef = useRef(difficulty);
   const onlineRoleRef = useRef<OnlineRole>('offline');
   const playerProfileRef = useRef<PlayerProfile>(playerProfile);
+  const deviceModeRef = useRef<DeviceMode | null>(deviceMode);
+  const tutorialDoneRef = useRef<boolean>(tutorialDone);
+  const tutorialStateRef = useRef<TutorialState>(tutorialState);
 
   const activeOnlineRole: OnlineRole =
     friendRoomState.status === 'connected' ? friendRoomState.role : 'offline';
@@ -248,6 +277,9 @@ export default function App() {
   difficultyRef.current = difficulty;
   onlineRoleRef.current = activeOnlineRole;
   playerProfileRef.current = playerProfile;
+  deviceModeRef.current = deviceMode;
+  tutorialDoneRef.current = tutorialDone;
+  tutorialStateRef.current = tutorialState;
 
   const portraitBlockedRef = useRef(false);
 
@@ -260,93 +292,24 @@ export default function App() {
     audioEngine.setGlobalMuted(prefs.globalMuted, false);
   }, [initialBootData]);
 
-  // Initialize CrazyGames SDK v3, hydrate SaveStore data, and sync portal muteAudio settings
-  useEffect(() => {
-    let active = true;
-
-    const applyPortalMute = (shouldMute: boolean) => {
-      if (!active) return;
-      globalMutedRef.current = shouldMute;
-      setGlobalMuted(shouldMute);
-      saveAudioPrefs({
-        globalMuted: shouldMute,
-        sfxMuted: mutedRef.current,
-        musicMuted: musicMutedRef.current,
-      });
-      const allowMusic =
-        !shouldMute &&
-        screenRef.current !== 'paused' &&
-        screenRef.current !== 'notice' &&
-        screenRef.current !== 'loading';
-      audioEngine.setGlobalMuted(shouldMute, allowMusic);
-    };
-
-    const unsubscribeMute = CG_SDK.onMuteAudioSettingChange(applyPortalMute);
-
-    void CG_SDK.init().then(() => {
-      if (!active) return;
-      // Re-hydrate persisted profile, career stats, and audio prefs from SaveStore (SDK.data + localStorage)
-      const hydratedProfile = loadActivePlayerProfile();
-      playerProfileRef.current = hydratedProfile;
-      setPlayerProfile(hydratedProfile);
-      setCareerStats(loadCareerStats());
-
-      const cgMute = CG_SDK.getMuteAudioSetting();
-      if (cgMute === true) {
-        applyPortalMute(true);
-      }
-      if (isAutostartRequested()) {
-        CG_SDK.loadingStop();
-      }
-    });
-
-    return () => {
-      active = false;
-      unsubscribeMute();
-    };
-  }, []);
-
-  // Persist selected fighter, opponent, stage, and difficulty via unified SaveStore
+  // Persist selected fighter, opponent, stage, and difficulty via localStorage SaveStore
   useEffect(() => {
     saveSelectionPrefs({ p1Id, p2Id, stageId, difficulty });
   }, [p1Id, p2Id, stageId, difficulty]);
 
-  // Synchronize CrazyGames v3 gameplayStart / gameplayStop lifecycle accurately
-  useEffect(() => {
-    const isInteractiveCombat =
-      (screen === 'playing' || screen === 'super_preview') &&
-      !settingsOpen &&
-      !accountModalOpen &&
-      !howToPlayOpen &&
-      !aboutOpen &&
-      !satireNoticeOpen &&
-      !adOverlayActive;
-
-    if (isInteractiveCombat) {
-      CG_SDK.gameplayStart();
-    } else {
-      CG_SDK.gameplayStop();
-    }
-  }, [
-    screen,
-    settingsOpen,
-    accountModalOpen,
-    howToPlayOpen,
-    aboutOpen,
-    satireNoticeOpen,
-    adOverlayActive,
-  ]);
-
-  // Cleanup toast timer on unmount
+  // Cleanup toast timers on unmount
   useEffect(() => {
     return () => {
       if (adToastTimerRef.current !== null) {
         window.clearTimeout(adToastTimerRef.current);
       }
+      if (tutorialToastTimerRef.current !== null) {
+        window.clearTimeout(tutorialToastTimerRef.current);
+      }
     };
   }, []);
 
-  // Mirror game state to document.body.dataset.state
+  // Mirror game state & active device mode to document.body.dataset
   useEffect(() => {
     const mapped =
       screen === 'playing'
@@ -358,7 +321,8 @@ export default function App() {
             : 'title';
     document.body.dataset.state = mapped;
     document.body.dataset.screen = screen;
-  }, [screen]);
+    document.body.dataset.device = deviceMode ?? '';
+  }, [screen, deviceMode]);
 
   // Mount Three.js engine ONCE inside isolated sibling container
   useEffect(() => {
@@ -405,16 +369,36 @@ export default function App() {
         playerProfileRef.current = progression.profile;
         setPlayerProfile(progression.profile);
 
-        CG_SDK.gameplayStop();
-        if (accountOutcome === 'win') {
-          CG_SDK.happytime();
-        }
-
         setMatchResult(result);
         setScreen('victory');
       },
       onSuperPreviewStateChange: (isPlaying) => {
         setPreviewSuperPlaying(isPlaying);
+      },
+      onTutorialSignal: (signal: TutorialTelemetrySignal) => {
+        const cur = tutorialStateRef.current;
+        if (!cur.active || cur.step === 'complete') return;
+        const next = advanceTutorialState(cur, signal);
+        if (next === cur) return;
+        tutorialStateRef.current = next;
+        setTutorialState(next);
+        engineRef.current?.setTutorialMode(next.active, next.step);
+        if (!next.active && next.step === 'complete') {
+          saveTutorialDone(true);
+          tutorialDoneRef.current = true;
+          setTutorialDone(true);
+          audioEngine.playUnlockFanfare();
+          setTutorialCompleteToast(true);
+          if (tutorialToastTimerRef.current !== null) {
+            window.clearTimeout(tutorialToastTimerRef.current);
+          }
+          tutorialToastTimerRef.current = window.setTimeout(() => {
+            setTutorialCompleteToast(false);
+            tutorialToastTimerRef.current = null;
+          }, 2400);
+        } else if (next.step !== cur.step) {
+          audioEngine.playUiClick();
+        }
       },
       deferAssetPreload: !isAutostartRequested(),
     });
@@ -586,7 +570,7 @@ export default function App() {
     };
   }, []);
 
-  // Poki & CrazyGames QA: Automatic Tab-Switch & Window-Blur Pause
+  // Automatic Tab-Switch & Window-Blur Pause
   // Immediately pauses active combat + ALL playing audio on tab hide/minimize/blur,
   // and keeps the match safely paused behind the PAUSED overlay until the player clicks RESUME.
   useEffect(() => {
@@ -629,11 +613,10 @@ export default function App() {
     };
   }, []);
 
-  // Global Esc / P pause, M global mute shortcuts, and CrazyGames iframe Arrow/Space scroll prevention
+  // Global Esc / P pause, M global mute shortcuts, and Arrow/Space scroll prevention
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      if (isFormFieldTarget(e.target)) {
         return;
       }
       if (
@@ -645,12 +628,15 @@ export default function App() {
       ) {
         e.preventDefault();
       }
-      if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (
+        e.code === 'KeyP' ||
+        (screenRef.current === 'playing' &&
+          (e.code === 'Escape' || e.code === 'Backspace' || e.key === 'GoBack' || e.keyCode === 461))
+      ) {
         if (screenRef.current === 'playing') {
           e.preventDefault();
           audioEngine.playUiClick();
           audioEngine.pauseAllAudio();
-          CG_SDK.gameplayStop();
           setAutoPaused(false);
           engineRef.current?.setScreen('paused');
           setScreen('paused');
@@ -661,7 +647,6 @@ export default function App() {
           audioEngine.playUiClick();
           engineRef.current?.setScreen('playing');
           setScreen('playing');
-          CG_SDK.gameplayStart();
         }
       } else if (e.code === 'KeyM') {
         e.preventDefault();
@@ -684,15 +669,23 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Unlock Web Audio, trigger mobile fullscreen (if gesture required), & start /audio/bgm.mp3 on first post-boot landscape gesture
+  // Unlock Web Audio, trigger mobile fullscreen (outside auth inputs), & start ./audio/bgm.mp3 on first post-boot landscape gesture
   useEffect(() => {
-    const handleFirstGesture = () => {
+    const handleFirstGesture = (e: Event) => {
+      if (isFormFieldTarget(e.target)) return;
       if (screenRef.current === 'loading' || portraitBlockedRef.current) return;
-      void tryAutoMobileFullscreen();
       audioEngine.unlock();
-      window.removeEventListener('pointerdown', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
-      window.removeEventListener('touchstart', handleFirstGesture);
+      if (
+        screenRef.current !== 'auth' &&
+        screenRef.current !== 'device_select'
+      ) {
+        if (deviceModeRef.current === 'mobile') {
+          void tryAutoMobileFullscreen();
+        }
+        window.removeEventListener('pointerdown', handleFirstGesture);
+        window.removeEventListener('keydown', handleFirstGesture);
+        window.removeEventListener('touchstart', handleFirstGesture);
+      }
     };
     window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
     window.addEventListener('keydown', handleFirstGesture, { passive: true });
@@ -707,27 +700,90 @@ export default function App() {
   const handlePortraitBlockedChange = useCallback((blocked: boolean) => {
     portraitBlockedRef.current = blocked;
     audioEngine.setPortraitBlocked(blocked);
-    if (!blocked && screenRef.current !== 'loading') {
+    if (
+      !blocked &&
+      deviceModeRef.current === 'mobile' &&
+      screenRef.current !== 'loading' &&
+      screenRef.current !== 'auth' &&
+      screenRef.current !== 'device_select'
+    ) {
       void tryAutoMobileFullscreen();
     }
   }, []);
 
   const handleLoadingComplete = useCallback(() => {
-    const nextScreen: GameScreen =
-      playerProfileRef.current.mode === 'account' ? 'title' : 'auth';
+    const savedDevice = deviceModeRef.current;
+    let nextScreen: GameScreen;
+    if (!savedDevice) {
+      nextScreen = 'device_select';
+    } else if (savedDevice === 'tv') {
+      // TV skips Sign In / Sign Up completely and plays immediately as TV Guest (or active profile)
+      nextScreen = 'title';
+    } else {
+      nextScreen = playerProfileRef.current.mode === 'account' ? 'title' : 'auth';
+    }
     audioEngine.setBootReady(true);
     engineRef.current?.setScreen(nextScreen);
     setScreen(nextScreen);
-    CG_SDK.loadingStop();
     if (!portraitBlockedRef.current) {
-      void tryAutoMobileFullscreen();
+      if (savedDevice === 'mobile' && nextScreen !== 'auth' && nextScreen !== 'device_select') {
+        void tryAutoMobileFullscreen();
+      }
       // Start continuous gapless ./audio/bgm.mp3 immediately if AudioContext is already unlocked
       audioEngine.tryAutoStartMusic();
     }
   }, []);
 
+  const handleSelectDevice = useCallback(
+    (mode: DeviceMode) => {
+      audioEngine.unlock();
+      audioEngine.playUiClick();
+      saveDeviceMode(mode);
+      deviceModeRef.current = mode;
+      setDeviceMode(mode);
+
+      if (mode === 'mobile' && !portraitBlockedRef.current) {
+        void tryAutoMobileFullscreen();
+      }
+
+      if (deviceSelectReturnScreen) {
+        const returnTo = deviceSelectReturnScreen;
+        setDeviceSelectReturnScreen(null);
+        engineRef.current?.setScreen(returnTo);
+        setScreen(returnTo);
+        setAdToast({ text: `Switched to ${getDeviceLabel(mode)}`, tone: 'success' });
+        if (adToastTimerRef.current !== null) {
+          window.clearTimeout(adToastTimerRef.current);
+        }
+        adToastTimerRef.current = window.setTimeout(() => {
+          setAdToast(null);
+          adToastTimerRef.current = null;
+        }, 2400);
+        return;
+      }
+
+      // First-launch onboarding routing per selected device
+      if (mode === 'tv') {
+        // TV skips Sign In / Sign Up completely — auto-login as TV Guest
+        if (playerProfileRef.current.mode !== 'guest') {
+          const guest = logoutToGuest();
+          playerProfileRef.current = guest;
+          setPlayerProfile(guest);
+        }
+        engineRef.current?.setScreen('title');
+        setScreen('title');
+      } else {
+        const nextScreen: GameScreen =
+          playerProfileRef.current.mode === 'account' ? 'title' : 'auth';
+        engineRef.current?.setScreen(nextScreen);
+        setScreen(nextScreen);
+      }
+    },
+    [deviceSelectReturnScreen],
+  );
+
   const handleGateGuest = useCallback(() => {
-    if (!portraitBlockedRef.current) {
+    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
       void tryAutoMobileFullscreen();
     }
     audioEngine.unlock();
@@ -742,7 +798,7 @@ export default function App() {
   }, []);
 
   const handleOpenSelect = useCallback(() => {
-    if (!portraitBlockedRef.current) {
+    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
       void tryAutoMobileFullscreen();
     }
     audioEngine.unlock();
@@ -825,13 +881,10 @@ export default function App() {
   }, []);
 
   const pauseForAd = useCallback(() => {
-    CG_SDK.gameplayStop();
-    setAdOverlayActive(true);
     audioEngine.pauseAllAudio();
   }, []);
 
   const restoreAfterAd = useCallback(() => {
-    setAdOverlayActive(false);
     const shouldResumeMusic =
       !globalMutedRef.current &&
       !musicMutedRef.current &&
@@ -840,12 +893,40 @@ export default function App() {
     audioEngine.resumeAllAudio(shouldResumeMusic);
   }, []);
 
+  const runLocalRewardedCountdown = useCallback(
+    async (
+      onRewardGranted: () => void,
+      onSimulatedTick?: (secondsLeft: number) => void,
+    ): Promise<boolean> => {
+      if (localAdBusyRef.current) return false;
+      localAdBusyRef.current = true;
+      pauseForAd();
+
+      return new Promise<boolean>((resolve) => {
+        let secondsLeft = 2;
+        onSimulatedTick?.(secondsLeft);
+        const timer = window.setInterval(() => {
+          secondsLeft -= 1;
+          if (secondsLeft > 0) {
+            onSimulatedTick?.(secondsLeft);
+            return;
+          }
+          window.clearInterval(timer);
+          localAdBusyRef.current = false;
+          restoreAfterAd();
+          onRewardGranted();
+          resolve(true);
+        }, 1000);
+      });
+    },
+    [pauseForAd, restoreAfterAd],
+  );
+
   const handleUnlockFighter = useCallback((id: FighterId): boolean => {
     audioEngine.unlock();
     const res = unlockFighterWithCoins(playerProfileRef.current, id);
     if (res.ok) {
       audioEngine.playUnlockFanfare();
-      CG_SDK.happytime();
       playerProfileRef.current = res.profile;
       setPlayerProfile(res.profile);
       return true;
@@ -863,42 +944,31 @@ export default function App() {
       const grantHolder: {
         value: { watched: number; required: number; unlockedNow: boolean } | null;
       } = { value: null };
-      let errorMsg: string | undefined;
 
-      const outcome = await CG_SDK.requestRewardedAd({
-        onAdStarted: pauseForAd,
-        onAdFinished: restoreAfterAd,
-        onSimulatedTick,
-        onRewardGranted: () => {
-          const res = recordRewardedAdWatch(playerProfileRef.current, id);
-          playerProfileRef.current = res.profile;
-          setPlayerProfile(res.profile);
-          grantHolder.value = {
-            watched: res.watched,
-            required: res.required,
-            unlockedNow: res.unlockedNow,
-          };
-          if (res.unlockedNow) {
-            audioEngine.playUnlockFanfare();
-            CG_SDK.happytime();
-          } else {
-            audioEngine.playUiClick();
-          }
-        },
-        onAdError: (toastText) => {
-          errorMsg = toastText;
-          showAdToast(toastText, 'error');
-        },
-      });
+      const ok = await runLocalRewardedCountdown(() => {
+        const res = recordRewardedAdWatch(playerProfileRef.current, id);
+        playerProfileRef.current = res.profile;
+        setPlayerProfile(res.profile);
+        grantHolder.value = {
+          watched: res.watched,
+          required: res.required,
+          unlockedNow: res.unlockedNow,
+        };
+        if (res.unlockedNow) {
+          audioEngine.playUnlockFanfare();
+        } else {
+          audioEngine.playUiClick();
+        }
+      }, onSimulatedTick);
 
       const granted = grantHolder.value;
-      if (!outcome.ok || !granted) {
+      if (!ok || !granted) {
         return {
           ok: false,
           watched: before.watched,
           required: before.required,
           unlockedNow: false,
-          errorMessage: errorMsg ?? 'Ad not available right now, try again!',
+          errorMessage: 'Rewarded preview busy, try again!',
         };
       }
 
@@ -909,7 +979,7 @@ export default function App() {
         unlockedNow: granted.unlockedNow,
       };
     },
-    [pauseForAd, restoreAfterAd, showAdToast],
+    [runLocalRewardedCountdown],
   );
 
   const handleWatchFreeCoinsAd = useCallback(async (): Promise<boolean> => {
@@ -917,24 +987,17 @@ export default function App() {
     audioEngine.unlock();
     setFreeCoinsAdBusy(true);
 
-    const outcome = await CG_SDK.requestRewardedAd({
-      onAdStarted: pauseForAd,
-      onAdFinished: restoreAfterAd,
-      onRewardGranted: () => {
-        const res = grantRewardedCoins(playerProfileRef.current, FREE_COINS_AD_REWARD);
-        playerProfileRef.current = res.profile;
-        setPlayerProfile(res.profile);
-        audioEngine.playUnlockFanfare();
-        showAdToast(`+${res.coinsGranted} Free Coins Added!`, 'success');
-      },
-      onAdError: (toastText) => {
-        showAdToast(toastText, 'error');
-      },
+    const ok = await runLocalRewardedCountdown(() => {
+      const res = grantRewardedCoins(playerProfileRef.current, FREE_COINS_AD_REWARD);
+      playerProfileRef.current = res.profile;
+      setPlayerProfile(res.profile);
+      audioEngine.playUnlockFanfare();
+      showAdToast(`+${res.coinsGranted} Free Coins Added!`, 'success');
     });
 
     setFreeCoinsAdBusy(false);
-    return outcome.ok;
-  }, [freeCoinsAdBusy, pauseForAd, restoreAfterAd, showAdToast]);
+    return ok;
+  }, [freeCoinsAdBusy, runLocalRewardedCountdown, showAdToast]);
 
   const handleUnlockStage = useCallback((stageNumber: number) => {
     audioEngine.unlock();
@@ -1030,6 +1093,10 @@ export default function App() {
     setCallouts([]);
 
     if (onlineRoleRef.current === 'host') {
+      const inactiveTut = createInitialTutorialState(false);
+      tutorialStateRef.current = inactiveTut;
+      setTutorialState(inactiveTut);
+      engineRef.current?.setTutorialMode(false);
       const seed = Math.floor(Math.random() * 1000000);
       friendRoomRef.current?.send({
         type: 'START_MATCH',
@@ -1047,7 +1114,13 @@ export default function App() {
       ) {
         return;
       }
-      engineRef.current?.startMatch(p1Id, p2Id, stageId, difficulty, false);
+      const shouldRunTutorial = !tutorialDoneRef.current;
+      const nextTut = createInitialTutorialState(shouldRunTutorial);
+      tutorialStateRef.current = nextTut;
+      setTutorialState(nextTut);
+      setTutorialCompleteToast(false);
+      engineRef.current?.setTutorialMode(shouldRunTutorial, nextTut.step);
+      engineRef.current?.startMatch(p1Id, p2Id, stageId, difficulty, shouldRunTutorial);
     }
     setScreen('playing');
   }, [p1Id, p2Id, stageId, difficulty]);
@@ -1099,11 +1172,63 @@ export default function App() {
     setHowToPlayOpen(false);
     setFriendRoomModalOpen(false);
     setCallouts([]);
+    const inactiveTut = createInitialTutorialState(false);
+    tutorialStateRef.current = inactiveTut;
+    setTutorialState(inactiveTut);
+    engineRef.current?.setTutorialMode(false);
     setPreviewFighterId(p1Id);
     setPreviewSuperPlaying(false);
     engineRef.current?.startSuperPreview(p1Id, stageId);
     setScreen('super_preview');
   }, [p1Id, stageId]);
+
+  const handleSkipTutorial = useCallback(() => {
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    saveTutorialDone(true);
+    tutorialDoneRef.current = true;
+    setTutorialDone(true);
+    const doneState = createInitialTutorialState(false);
+    tutorialStateRef.current = doneState;
+    setTutorialState(doneState);
+    setTutorialCompleteToast(false);
+    engineRef.current?.setTutorialMode(false);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  }, []);
+
+  const handleOpenSwitchDevice = useCallback(() => {
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    setSettingsOpen(false);
+    setDeviceSelectReturnScreen(screenRef.current === 'select' ? 'select' : 'title');
+    engineRef.current?.setScreen('device_select');
+    setScreen('device_select');
+  }, []);
+
+  const handleReplayTutorial = useCallback(() => {
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    saveTutorialDone(false);
+    tutorialDoneRef.current = false;
+    setTutorialDone(false);
+    setSettingsOpen(false);
+    setHowToPlayOpen(false);
+    setAboutOpen(false);
+    setFriendRoomModalOpen(false);
+    setMatchResult(null);
+    setCallouts([]);
+
+    const safeP1: FighterId = playerProfileRef.current.unlockedFighters.includes(p1IdRef.current)
+      ? p1IdRef.current
+      : 'sheru';
+    const nextTut = createInitialTutorialState(true);
+    tutorialStateRef.current = nextTut;
+    setTutorialState(nextTut);
+    setTutorialCompleteToast(false);
+    engineRef.current?.setTutorialMode(true, nextTut.step);
+    engineRef.current?.startMatch(safeP1, p2IdRef.current, stageIdRef.current, difficultyRef.current, true);
+    setScreen('playing');
+  }, []);
 
   const handlePreviewSwitchFighter = useCallback((id: FighterId) => {
     audioEngine.unlock();
@@ -1241,11 +1366,15 @@ export default function App() {
 
   const handleQuitToSelect = useCallback(() => {
     setAutoPaused(false);
+    const inactiveTut = createInitialTutorialState(false);
+    tutorialStateRef.current = inactiveTut;
+    setTutorialState(inactiveTut);
+    setTutorialCompleteToast(false);
+    engineRef.current?.setTutorialMode(false);
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();
     audioEngine.resumeAllAudio(!globalMutedRef.current && !musicMutedRef.current);
     audioEngine.playUiClick();
-    CG_SDK.gameplayStop();
     if (onlineRoleRef.current !== 'offline') {
       friendRoomRef.current?.send({ type: 'BACK_TO_SELECT' });
     }
@@ -1255,24 +1384,12 @@ export default function App() {
   }, [p1Id, p2Id, stageId, difficulty]);
 
   const handleVictoryRematch = useCallback(() => {
-    void CG_SDK.requestMidgameAd({
-      onAdStarted: pauseForAd,
-      onAdFinished: restoreAfterAd,
-      onAdError: restoreAfterAd,
-    }).finally(() => {
-      handleStartFight();
-    });
-  }, [pauseForAd, restoreAfterAd, handleStartFight]);
+    handleStartFight();
+  }, [handleStartFight]);
 
   const handleVictoryBackToSelect = useCallback(() => {
-    void CG_SDK.requestMidgameAd({
-      onAdStarted: pauseForAd,
-      onAdFinished: restoreAfterAd,
-      onAdError: restoreAfterAd,
-    }).finally(() => {
-      handleQuitToSelect();
-    });
-  }, [pauseForAd, restoreAfterAd, handleQuitToSelect]);
+    handleQuitToSelect();
+  }, [handleQuitToSelect]);
 
   const handleSkipIntro = useCallback(() => {
     audioEngine.playUiClick();
@@ -1296,24 +1413,146 @@ export default function App() {
     [],
   );
 
+  const anyModalOpen =
+    howToPlayOpen ||
+    aboutOpen ||
+    satireNoticeOpen ||
+    accountModalOpen ||
+    settingsOpen ||
+    friendRoomModalOpen ||
+    Boolean(disconnectNotice);
+
+  const handleMenuBack = useCallback(() => {
+    if (disconnectNotice) {
+      handleReturnToVsCpu();
+      return;
+    }
+    if (friendRoomModalOpen) {
+      audioEngine.playUiClick();
+      setFriendRoomModalOpen(false);
+      return;
+    }
+    if (accountModalOpen) {
+      audioEngine.playUiClick();
+      setAccountModalOpen(false);
+      return;
+    }
+    if (settingsOpen) {
+      audioEngine.playUiClick();
+      setSettingsOpen(false);
+      return;
+    }
+    if (howToPlayOpen) {
+      audioEngine.playUiClick();
+      setHowToPlayOpen(false);
+      return;
+    }
+    if (aboutOpen) {
+      audioEngine.playUiClick();
+      setAboutOpen(false);
+      return;
+    }
+    if (satireNoticeOpen) {
+      audioEngine.playUiClick();
+      setSatireNoticeOpen(false);
+      return;
+    }
+    if (screenRef.current === 'device_select' && deviceSelectReturnScreen) {
+      audioEngine.playUiClick();
+      const target = deviceSelectReturnScreen;
+      setDeviceSelectReturnScreen(null);
+      engineRef.current?.setScreen(target);
+      setScreen(target);
+      return;
+    }
+    if (screenRef.current === 'select') {
+      audioEngine.playUiClick();
+      engineRef.current?.setScreen('title');
+      setScreen('title');
+      return;
+    }
+    if (screenRef.current === 'super_preview') {
+      handlePreviewSelectAndBack();
+      return;
+    }
+    if (screenRef.current === 'paused') {
+      handleResume();
+      return;
+    }
+    if (screenRef.current === 'victory') {
+      handleVictoryBackToSelect();
+    }
+  }, [
+    aboutOpen,
+    accountModalOpen,
+    deviceSelectReturnScreen,
+    disconnectNotice,
+    friendRoomModalOpen,
+    handlePreviewSelectAndBack,
+    handleResume,
+    handleReturnToVsCpu,
+    handleVictoryBackToSelect,
+    howToPlayOpen,
+    satireNoticeOpen,
+    settingsOpen,
+  ]);
+
+  useTvSpatialNav({
+    enabled: (screen !== 'playing' && screen !== 'loading') || anyModalOpen,
+    deviceMode,
+    forceAutoFocus: screen === 'device_select',
+    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${accountModalOpen}-${friendRoomModalOpen}-${Boolean(disconnectNotice)}`,
+    onBack: handleMenuBack,
+  });
+
+  const activeTutorialHighlight =
+    screen === 'playing' &&
+    tutorialState.active &&
+    hud.phase === 'fighting' &&
+    !hud.isSuperCinematic
+      ? getTutorialStepCopy(tutorialState.step, deviceMode).mobileHighlight
+      : null;
+
   return (
     <main
-      onContextMenu={(e) => e.preventDefault()}
-      className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden select-none touch-none bg-[#0e0c0a]"
+      onContextMenu={(e) => {
+        if (isFormFieldTarget(e.target)) return;
+        e.preventDefault();
+      }}
+      className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden bg-[#0e0c0a]"
     >
       {/* Isolated WebGL Three.js Canvas Mount */}
       <div
         ref={canvasMountRef}
         onContextMenu={(e) => e.preventDefault()}
         data-testid="arena-canvas-mount"
-        className="fixed inset-0 z-0 h-[100dvh] w-[100dvw]"
+        className="fixed inset-0 z-0 h-[100dvh] w-[100dvw] select-none touch-none"
       />
 
       {/* Screen Overlays */}
       {screen === 'loading' && <LoadingScreen onComplete={handleLoadingComplete} />}
 
+      {screen === 'device_select' && (
+        <DeviceSelectScreen
+          currentDevice={deviceMode}
+          onSelectDevice={handleSelectDevice}
+          onCancel={
+            deviceSelectReturnScreen
+              ? () => {
+                  audioEngine.playUiClick();
+                  const target = deviceSelectReturnScreen;
+                  setDeviceSelectReturnScreen(null);
+                  engineRef.current?.setScreen(target);
+                  setScreen(target);
+                }
+              : undefined
+          }
+        />
+      )}
+
       {screen === 'auth' && (
         <AuthGateScreen
+          deviceMode={deviceMode}
           onSignIn={handleLogin}
           onSignUp={handleCreateAccount}
           onSignInAsGuest={handleGateGuest}
@@ -1418,6 +1657,8 @@ export default function App() {
           globalMuted={globalMuted}
           onlineRole={activeOnlineRole}
           roomCode={friendRoomState.roomCode}
+          deviceMode={deviceMode}
+          tutorialHighlight={activeTutorialHighlight}
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
           onPause={handlePause}
@@ -1426,6 +1667,16 @@ export default function App() {
           onSkipIntro={handleSkipIntro}
           onTouchDirection={handleTouchDirection}
           onTouchAction={handleTouchAction}
+        />
+      )}
+
+      {screen === 'playing' && (
+        <FightTutorialOverlay
+          tutorial={tutorialState}
+          deviceMode={deviceMode}
+          completionToastVisible={tutorialCompleteToast}
+          hiddenForCutscene={hud.phase !== 'fighting' || hud.isSuperCinematic}
+          onSkip={handleSkipTutorial}
         />
       )}
 
@@ -1501,11 +1752,14 @@ export default function App() {
       {settingsOpen && (screen === 'title' || screen === 'select') && (
         <SettingsModal
           profile={playerProfile}
+          deviceMode={deviceMode}
           muted={globalMuted || muted}
           musicMuted={globalMuted || musicMuted}
           onToggleMute={handleToggleMute}
           onToggleMusic={handleToggleMusic}
           onStartSuperPreview={handleStartSuperPreview}
+          onSwitchDevice={handleOpenSwitchDevice}
+          onReplayTutorial={handleReplayTutorial}
           onOpenAccount={() => {
             audioEngine.playUiClick();
             setSettingsOpen(false);
@@ -1541,7 +1795,7 @@ export default function App() {
       {howToPlayOpen && <HowToPlayModal onClose={() => setHowToPlayOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
 
-      {/* Non-Intrusive CrazyGames Rewarded Ad / Coin Toast */}
+      {/* Non-Intrusive Reward / Coin Status Toast */}
       {adToast && (
         <div
           role="status"
@@ -1558,7 +1812,10 @@ export default function App() {
       )}
 
       {/* Mobile Portrait Orientation Guard */}
-      <PortraitGuard onPortraitBlockedChange={handlePortraitBlockedChange} />
+      <PortraitGuard
+        deviceMode={deviceMode}
+        onPortraitBlockedChange={handlePortraitBlockedChange}
+      />
     </main>
   );
 }

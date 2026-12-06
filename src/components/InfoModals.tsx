@@ -48,8 +48,8 @@ export function HowToPlayModal({ onClose }: ModalProps) {
         </div>
 
         <div className="space-y-4 p-5 text-sm text-[#e7e5e4]">
-          {/* Keyboard & Touch Grid */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* Keyboard, TV Remote & Touch Grid */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="border border-white/15 bg-[#1d1713] p-3.5">
               <h3 className="font-display text-lg font-extrabold uppercase tracking-wider text-[#facc15]">
                 PC Keyboard Controls
@@ -80,29 +80,61 @@ export function HowToPlayModal({ onClose }: ModalProps) {
                   <span className="font-mono-num font-bold text-[#fb923c]">L</span>
                 </li>
                 <li className="flex justify-between">
-                  <span className="text-[#d6d3d1]">Pause Match</span>
-                  <span className="font-mono-num font-bold text-white">ESC / P</span>
+                  <span className="text-[#d6d3d1]">Pause / Mute</span>
+                  <span className="font-mono-num font-bold text-white">ESC / M</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="border border-[#facc15]/40 bg-[#1d1713] p-3.5">
+              <h3 className="font-display text-lg font-extrabold uppercase tracking-wider text-[#facc15]">
+                TV Remote Controls
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs">
+                <li className="flex justify-between">
+                  <span className="text-[#d6d3d1]">Move Left / Right</span>
+                  <span className="font-mono-num font-bold text-white">4 / 6 or ← / →</span>
                 </li>
                 <li className="flex justify-between">
-                  <span className="text-[#d6d3d1]">Mute All Audio</span>
-                  <span className="font-mono-num font-bold text-white">M</span>
+                  <span className="text-[#d6d3d1]">Jump</span>
+                  <span className="font-mono-num font-bold text-white">2 or ↑</span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-[#d6d3d1]">Punch</span>
+                  <span className="font-mono-num font-bold text-[#facc15]">5 or OK / Enter</span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-[#d6d3d1]">Kick · Grab</span>
+                  <span className="font-mono-num font-bold text-[#38bdf8]">[8] · [7]</span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-[#d6d3d1]">Special Move</span>
+                  <span className="font-mono-num font-bold text-[#fde047]">9</span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-[#d6d3d1]">Super Power</span>
+                  <span className="font-mono-num font-bold text-[#fb923c]">0</span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-[#d6d3d1]">Menus / Back</span>
+                  <span className="font-mono-num font-bold text-white">D-Pad + OK / Back</span>
                 </li>
               </ul>
             </div>
 
             <div className="border border-white/15 bg-[#1d1713] p-3.5">
               <h3 className="font-display text-lg font-extrabold uppercase tracking-wider text-[#facc15]">
-                Mobile &amp; Touch Controls
+                Mobile &amp; Touch
               </h3>
               <ul className="mt-2 space-y-2 text-xs leading-relaxed text-[#d6d3d1]">
                 <li>
-                  <strong className="text-white">Left Virtual Stick:</strong> Slide left/right to walk, pull back away from your opponent to block, push up to jump, or down to crouch.
+                  <strong className="text-white">Left Virtual Stick:</strong> Slide left/right to walk, pull back to block, push up to jump, or down to crouch.
                 </li>
                 <li>
-                  <strong className="text-white">Right Arcade Buttons:</strong> Tap the circular <strong className="text-[#facc15]">PUNCH</strong>, <strong className="text-[#38bdf8]">KICK</strong>, <strong className="text-[#34d399]">GRAB</strong>, and <strong className="text-[#fb923c]">SUPER</strong> buttons.
+                  <strong className="text-white">Right Arcade Buttons:</strong> Tap <strong className="text-[#facc15]">PUNCH</strong>, <strong className="text-[#38bdf8]">KICK</strong>, <strong className="text-[#34d399]">GRAB</strong>, and <strong className="text-[#fb923c]">SUPER</strong>.
                 </li>
                 <li>
-                  <strong className="text-white">Signature Move Ring:</strong> Tap the glowing character signature button whenever its radial cooldown ring fills up.
+                  <strong className="text-white">Signature Ring:</strong> Tap the purple signature button whenever its radial ring fills.
                 </li>
               </ul>
             </div>

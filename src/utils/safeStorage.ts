@@ -1,14 +1,11 @@
 /**
- * Unified `SaveStore` & sandbox-safe storage wrapper for CrazyGames QA compliance.
+ * Unified `SaveStore` & safe `localStorage` wrapper.
  *
- * - Prefers `window.CrazyGames.SDK.data.getItem / setItem / removeItem` whenever
- *   available inside CrazyGames's iframe sandbox.
- * - Safely mirrors every write to `try/catch window.localStorage` and an
- *   automatic in-memory fallback so private browsing or restricted iframes
- *   never throw SecurityError / QuotaExceededError.
+ * - Persists directly to standard `window.localStorage` inside `try/catch`
+ *   with an automatic in-memory fallback so private browsing or restricted
+ *   environments never throw SecurityError / QuotaExceededError.
  */
 
-import { CG_SDK, type CrazyGamesDataApi } from '../game/crazyGamesSdk';
 import type { Difficulty, FighterId, StageId } from '../game/types';
 
 export interface SafeStorageLike {
@@ -25,17 +22,9 @@ function resolveBrowserStorage(): Storage | null {
       return window.localStorage;
     }
   } catch {
-    // Restricted iframe sandbox or private browsing blocked localStorage access
+    // Restricted storage or private browsing blocked localStorage access
   }
   return null;
-}
-
-function resolveCrazyGamesData(): CrazyGamesDataApi | null {
-  try {
-    return CG_SDK.getDataApi();
-  } catch {
-    return null;
-  }
 }
 
 export function safeGetItem(
@@ -60,43 +49,13 @@ export function safeGetItem(
       : null;
   }
 
-  // 1. Primary: CrazyGames SDK.data cloud/sandbox storage
-  const cgData = resolveCrazyGamesData();
-  if (cgData) {
-    try {
-      const cgValue = cgData.getItem(key);
-      if (cgValue !== null && cgValue !== undefined) {
-        memoryFallback[key] = cgValue;
-        const local = resolveBrowserStorage();
-        if (local) {
-          try {
-            local.setItem(key, cgValue);
-          } catch {
-            // Mirror best-effort only
-          }
-        }
-        return cgValue;
-      }
-    } catch {
-      // Fall back safely to localStorage / memory
-    }
-  }
-
-  // 2. Mirror: Browser localStorage
+  // 1. Standard browser localStorage
   const local = resolveBrowserStorage();
   if (local) {
     try {
       const localValue = local.getItem(key);
       if (localValue !== null) {
         memoryFallback[key] = localValue;
-        // Hydrate CrazyGames SDK.data if local had an existing save
-        if (cgData) {
-          try {
-            cgData.setItem(key, localValue);
-          } catch {
-            // Ignore write errors
-          }
-        }
         return localValue;
       }
     } catch {
@@ -104,7 +63,7 @@ export function safeGetItem(
     }
   }
 
-  // 3. Safe in-memory fallback
+  // 2. Safe in-memory fallback
   return Object.prototype.hasOwnProperty.call(memoryFallback, key)
     ? memoryFallback[key]
     : null;
@@ -127,31 +86,17 @@ export function safeSetItem(
     }
   }
 
-  let wroteAny = false;
-
-  // 1. Write to CrazyGames SDK.data
-  const cgData = resolveCrazyGamesData();
-  if (cgData) {
-    try {
-      cgData.setItem(key, value);
-      wroteAny = true;
-    } catch {
-      // Continue mirroring to localStorage
-    }
-  }
-
-  // 2. Mirror safely to localStorage
   const local = resolveBrowserStorage();
   if (local) {
     try {
       local.setItem(key, value);
-      wroteAny = true;
+      return true;
     } catch {
-      // Keep value safely in memoryFallback / SDK.data
+      // Keep value safely in memoryFallback
     }
   }
 
-  return wroteAny;
+  return false;
 }
 
 export function safeRemoveItem(
@@ -171,15 +116,6 @@ export function safeRemoveItem(
     return;
   }
 
-  const cgData = resolveCrazyGamesData();
-  if (cgData) {
-    try {
-      cgData.removeItem(key);
-    } catch {
-      // Ignore restricted SDK.data errors
-    }
-  }
-
   const local = resolveBrowserStorage();
   if (local) {
     try {
@@ -191,7 +127,7 @@ export function safeRemoveItem(
 }
 
 /**
- * Unified CrazyGames-ready storage facade (`SaveStore`) wrapping `SDK.data` + `localStorage`.
+ * Unified localStorage-backed storage facade (`SaveStore`) with safe fallback.
  */
 export const SaveStore = {
   getItem: safeGetItem,

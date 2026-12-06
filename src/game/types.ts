@@ -30,6 +30,7 @@ export type GraphicsQuality = 'high' | 'low';
 export type GameScreen =
   | 'notice'
   | 'loading'
+  | 'device_select'
   | 'auth'
   | 'title'
   | 'select'

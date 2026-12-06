@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, Pause, Volume2, VolumeX } from 'lucide-react';
 import { FIGHTER_CONFIGS } from '../game/characters';
+import { isFormFieldTarget } from '../utils/formTarget';
 import type { OnlineRole } from '../game/friendRoomProtocol';
 import type { FighterId, FloatingCallout, HudSnapshot, StageId } from '../game/types';
 import {
@@ -17,6 +18,8 @@ import {
 } from '../game/virtualJoystick';
 import { FighterPortrait } from './FighterPortrait';
 import { FullscreenButton } from './FullscreenButton';
+import { shouldShowTouchControls, type DeviceMode } from '../game/deviceMode';
+import type { TutorialMobileHighlight } from '../game/tutorialState';
 
 interface FightHudProps {
   p1Id: FighterId;
@@ -27,6 +30,8 @@ interface FightHudProps {
   globalMuted: boolean;
   onlineRole?: OnlineRole;
   roomCode?: string;
+  deviceMode?: DeviceMode | null;
+  tutorialHighlight?: TutorialMobileHighlight;
   isFullscreen: boolean;
   fullscreenSupported: boolean;
   onPause: () => void;
@@ -110,6 +115,8 @@ export function FightHud({
   globalMuted,
   onlineRole = 'offline',
   roomCode = '',
+  deviceMode = null,
+  tutorialHighlight = null,
   isFullscreen,
   fullscreenSupported,
   onPause,
@@ -119,6 +126,7 @@ export function FightHud({
   onTouchDirection,
   onTouchAction,
 }: FightHudProps) {
+  const showTouchControls = shouldShowTouchControls(deviceMode);
   const p1Cfg = FIGHTER_CONFIGS[p1Id];
   const p2Cfg = FIGHTER_CONFIGS[p2Id];
   const isGuest = onlineRole === 'guest';
@@ -235,7 +243,7 @@ export function FightHud({
   );
 
   const handleZonePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (controlsHidden) return;
+    if (controlsHidden || isFormFieldTarget(e.target)) return;
     // Ignore additional fingers on the left half while one finger already owns the stick
     if (activePointerId.current !== null) return;
     e.preventDefault();
@@ -260,6 +268,7 @@ export function FightHud({
   };
 
   const handleZonePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isFormFieldTarget(e.target)) return;
     if (activePointerId.current !== e.pointerId) return;
     e.preventDefault();
     updateStickFromPoint(e.clientX, e.clientY);
@@ -700,216 +709,257 @@ export function FightHud({
       )}
 
       {/* =================================================================
-          DYNAMIC FLOATING LEFT-HALF VIRTUAL JOYSTICK TOUCH CAPTURE ZONE
-          Covers entire left half (left: 0, width: 50%, top: 72px to bottom: 0)
+          MOBILE-ONLY TOUCH CONTROLS (HIDDEN ON TV & PC MODES)
           ================================================================= */}
-      <div
-        data-testid="joystick-touch-zone"
-        aria-label="Left Half Virtual Joystick Touch Zone"
-        onPointerDown={handleZonePointerDown}
-        onPointerMove={handleZonePointerMove}
-        onPointerUp={handleZonePointerRelease}
-        onPointerCancel={handleZonePointerRelease}
-        onLostPointerCapture={handleZonePointerRelease}
-        className={`fixed bottom-0 left-0 z-20 w-1/2 touch-none select-none ${
-          controlsHidden ? 'pointer-events-none' : 'pointer-events-auto'
-        }`}
-        style={{ top: `${JOYSTICK_TOP_EXCLUSION_PX}px` }}
-      />
+      {showTouchControls && (
+        <>
+          <div
+            data-testid="joystick-touch-zone"
+            aria-label="Left Half Virtual Joystick Touch Zone"
+            onPointerDown={handleZonePointerDown}
+            onPointerMove={handleZonePointerMove}
+            onPointerUp={handleZonePointerRelease}
+            onPointerCancel={handleZonePointerRelease}
+            onLostPointerCapture={handleZonePointerRelease}
+            className={`fixed bottom-0 left-0 z-20 w-1/2 touch-none select-none ${
+              controlsHidden ? 'pointer-events-none' : 'pointer-events-auto'
+            }`}
+            style={{ top: `${JOYSTICK_TOP_EXCLUSION_PX}px` }}
+          />
 
-      {/* Visual Floating Joystick Outer Ring + Glowing Golden-Orange Thumb Orb */}
-      <div
-        aria-label="Virtual Movement Joystick"
-        data-testid="virtual-joystick"
-        data-active={stickActive ? 'true' : 'false'}
-        className="hud-stick-base pointer-events-none fixed z-20 flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/30 bg-black/45 shadow-[inset_0_0_24px_rgba(0,0,0,0.65),0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-sm sm:h-32 sm:w-32"
-        style={{
-          left: stickActive ? `${stickAnchor.x}px` : `${JOYSTICK_IDLE_LEFT_PX}px`,
-          top: stickActive ? `${stickAnchor.y}px` : undefined,
-          bottom: stickActive ? undefined : `${JOYSTICK_IDLE_BOTTOM_PX}px`,
-          transform: stickActive ? 'translate(-50%, -50%)' : 'translate(-50%, 50%)',
-          opacity: controlsHidden
-            ? 0
-            : stickActive
-              ? JOYSTICK_ACTIVE_OPACITY
-              : JOYSTICK_IDLE_OPACITY,
-          transition: stickActive ? 'none' : 'opacity 0.2s ease',
-        }}
-      >
-        {/* Subtle inner guide ring & directional pips */}
-        <div className="pointer-events-none absolute inset-4 rounded-full border border-white/15" />
-        <span className="pointer-events-none absolute top-2 h-1.5 w-1.5 rounded-full bg-white/40" />
-        <span className="pointer-events-none absolute bottom-2 h-1.5 w-1.5 rounded-full bg-white/40" />
-        <span className="pointer-events-none absolute left-2 h-1.5 w-1.5 rounded-full bg-white/40" />
-        <span className="pointer-events-none absolute right-2 h-1.5 w-1.5 rounded-full bg-white/40" />
-
-        {/* Glowing Golden-Orange Thumbstick Orb */}
-        <div
-          data-testid="virtual-joystick-knob"
-          className="hud-stick-knob pointer-events-none h-11 w-11 rounded-full border-2 border-[#fef3c7]/90 bg-gradient-to-br from-[#fef08a] via-[#f59e0b] to-[#ea580c] shadow-[0_0_20px_rgba(245,158,11,0.85),inset_0_2px_4px_rgba(255,255,255,0.65)] sm:h-12 sm:w-12"
-          style={{
-            transform: `translate(${knobPos.x}px, ${knobPos.y}px)`,
-          }}
-        />
-      </div>
-
-      {/* =================================================================
-          BOTTOM RIGHT ERGONOMIC TRANSLUCENT ACTION BUTTONS (AUTO-HIDE ON CUTSCENES)
-          ================================================================= */}
-      <div
-        data-testid="touch-controls-layer"
-        data-hidden={controlsHidden ? 'true' : 'false'}
-        className={`safe-pad-hud-controls relative z-20 mt-auto flex w-full items-end justify-end pb-3 transition-all duration-200 sm:pb-4 ${
-          controlsHidden
-            ? 'pointer-events-none translate-y-4 opacity-0'
-            : 'pointer-events-none translate-y-0 opacity-100'
-        }`}
-      >
-        {/* Bottom-Right: 5 Translucent Circular Arcade Buttons in an Ergonomic Thumb Arc */}
-        <div
-          data-testid="touch-action-arc"
-          className={`hud-thumb-arc ${controlsHidden ? 'pointer-events-none' : 'pointer-events-auto'}`}
-        >
-          {/* PUNCH — Warm Amber-Gold Tint */}
-          <button
-            type="button"
-            data-testid="btn-punch"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onTouchAction('punch');
+          {/* Visual Floating Joystick Outer Ring + Glowing Golden-Orange Thumb Orb */}
+          <div
+            aria-label="Virtual Movement Joystick"
+            data-testid="virtual-joystick"
+            data-active={stickActive ? 'true' : 'false'}
+            data-tutorial-highlight={tutorialHighlight === 'joystick' ? 'true' : 'false'}
+            className={`hud-stick-base pointer-events-none fixed z-20 flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/30 bg-black/45 shadow-[inset_0_0_24px_rgba(0,0,0,0.65),0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-sm sm:h-32 sm:w-32 ${
+              tutorialHighlight === 'joystick' ? 'tutorial-pulse-ring' : ''
+            }`}
+            style={{
+              left: stickActive ? `${stickAnchor.x}px` : `${JOYSTICK_IDLE_LEFT_PX}px`,
+              top: stickActive ? `${stickAnchor.y}px` : undefined,
+              bottom: stickActive ? undefined : `${JOYSTICK_IDLE_BOTTOM_PX}px`,
+              transform: stickActive ? 'translate(-50%, -50%)' : 'translate(-50%, 50%)',
+              opacity: controlsHidden
+                ? 0
+                : stickActive || tutorialHighlight === 'joystick'
+                  ? JOYSTICK_ACTIVE_OPACITY
+                  : JOYSTICK_IDLE_OPACITY,
+              transition: stickActive ? 'none' : 'opacity 0.2s ease',
             }}
-            className="hud-arc-btn hud-arc-punch cursor-pointer border-amber-300/80 bg-amber-500/35 text-amber-50 shadow-[0_0_16px_rgba(245,158,11,0.35),inset_0_1px_4px_rgba(255,255,255,0.35)] hover:bg-amber-500/45"
           >
-            <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              PUNCH
-            </span>
-          </button>
+            {/* Subtle inner guide ring & directional pips */}
+            <div className="pointer-events-none absolute inset-4 rounded-full border border-white/15" />
+            <span className="pointer-events-none absolute top-2 h-1.5 w-1.5 rounded-full bg-white/40" />
+            <span className="pointer-events-none absolute bottom-2 h-1.5 w-1.5 rounded-full bg-white/40" />
+            <span className="pointer-events-none absolute left-2 h-1.5 w-1.5 rounded-full bg-white/40" />
+            <span className="pointer-events-none absolute right-2 h-1.5 w-1.5 rounded-full bg-white/40" />
 
-          {/* KICK — Sky-Blue Tint */}
-          <button
-            type="button"
-            data-testid="btn-kick"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onTouchAction('kick');
-            }}
-            className="hud-arc-btn hud-arc-kick cursor-pointer border-sky-300/80 bg-sky-500/35 text-sky-50 shadow-[0_0_16px_rgba(56,189,248,0.35),inset_0_1px_4px_rgba(255,255,255,0.35)] hover:bg-sky-500/45"
+            {/* Glowing Golden-Orange Thumbstick Orb */}
+            <div
+              data-testid="virtual-joystick-knob"
+              className="hud-stick-knob pointer-events-none h-11 w-11 rounded-full border-2 border-[#fef3c7]/90 bg-gradient-to-br from-[#fef08a] via-[#f59e0b] to-[#ea580c] shadow-[0_0_20px_rgba(245,158,11,0.85),inset_0_2px_4px_rgba(255,255,255,0.65)] sm:h-12 sm:w-12"
+              style={{
+                transform: `translate(${knobPos.x}px, ${knobPos.y}px)`,
+              }}
+            />
+          </div>
+
+          {/* BOTTOM RIGHT ERGONOMIC TRANSLUCENT ACTION BUTTONS (AUTO-HIDE ON CUTSCENES) */}
+          <div
+            data-testid="touch-controls-layer"
+            data-hidden={controlsHidden ? 'true' : 'false'}
+            className={`safe-pad-hud-controls relative z-20 mt-auto flex w-full items-end justify-end pb-3 transition-all duration-200 sm:pb-4 ${
+              controlsHidden
+                ? 'pointer-events-none translate-y-4 opacity-0'
+                : 'pointer-events-none translate-y-0 opacity-100'
+            }`}
           >
-            <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              KICK
-            </span>
-          </button>
-
-          {/* GRAB — Fresh Green Tint */}
-          <button
-            type="button"
-            data-testid="btn-grab"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onTouchAction('grab');
-            }}
-            className="hud-arc-btn hud-arc-grab cursor-pointer border-emerald-300/80 bg-emerald-500/35 text-emerald-50 shadow-[0_0_16px_rgba(16,185,129,0.35),inset_0_1px_4px_rgba(255,255,255,0.35)] hover:bg-emerald-500/45"
-          >
-            <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              GRAB
-            </span>
-          </button>
-
-          {/* SIGNATURE MOVE (5th Button) — Vibrant Purple/Violet Tint + Dynamic 2-Line Move Name + 3.5s Radial Cooldown Ring */}
-          {(() => {
-            const maxCd = Math.max(0.5, localSpecialMaxCd || 3.5);
-            const cdRemaining = Math.max(0, localSpecialCd);
-            const sigReady = cdRemaining <= 0.01;
-            const fillRatio = sigReady ? 1 : Math.max(0, Math.min(1, 1 - cdRemaining / maxCd));
-            const ringRadius = 29;
-            const ringCirc = 2 * Math.PI * ringRadius;
-            const dashOffset = ringCirc * (1 - fillRatio);
-            const words = localCfg.special.shortLabel.split(' ');
-            const line1 = words[0] ?? localCfg.special.shortLabel;
-            const line2 = words.slice(1).join(' ');
-            return (
+            {/* Bottom-Right: 5 Translucent Circular Arcade Buttons in an Ergonomic Thumb Arc */}
+            <div
+              data-testid="touch-action-arc"
+              className={`hud-thumb-arc ${controlsHidden ? 'pointer-events-none' : 'pointer-events-auto'}`}
+            >
+              {/* PUNCH — Warm Amber-Gold Tint */}
               <button
                 type="button"
-                data-testid="btn-signature"
-                data-ready={sigReady ? 'true' : 'false'}
-                aria-label={`${localCfg.special.shortLabel}${sigReady ? ' ready' : ` cooling down ${cdRemaining.toFixed(1)} seconds`}`}
-                disabled={!sigReady}
+                data-testid="btn-punch"
+                data-tutorial-highlight={tutorialHighlight === 'punch' ? 'true' : 'false'}
                 onPointerDown={(e) => {
                   e.preventDefault();
-                  if (sigReady) onTouchAction('special');
+                  onTouchAction('punch');
                 }}
-                className={`hud-arc-btn hud-arc-signature relative overflow-hidden ${
-                  sigReady
-                    ? 'cursor-pointer border-violet-300/90 bg-purple-600/45 text-purple-50 shadow-[0_0_20px_rgba(168,85,247,0.68),inset_0_1px_5px_rgba(255,255,255,0.4)] hover:bg-purple-500/55'
-                    : 'cursor-not-allowed border-purple-400/35 bg-purple-950/60 text-purple-200/60'
+                className={`hud-arc-btn hud-arc-punch cursor-pointer border-amber-300/80 bg-amber-500/35 text-amber-50 shadow-[0_0_16px_rgba(245,158,11,0.35),inset_0_1px_4px_rgba(255,255,255,0.35)] hover:bg-amber-500/45 ${
+                  tutorialHighlight === 'punch' ? 'tutorial-pulse-ring' : ''
                 }`}
               >
-                {/* 3.5-Second Radial Cooldown Progress Ring */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 64 64"
-                  className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
-                >
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r={ringRadius}
-                    fill="none"
-                    stroke="rgba(216, 180, 254, 0.22)"
-                    strokeWidth="3.5"
-                  />
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r={ringRadius}
-                    fill="none"
-                    stroke={sigReady ? '#e9d5ff' : '#a855f7'}
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCirc}
-                    strokeDashoffset={dashOffset}
-                  />
-                </svg>
-
-                <span className="hud-arc-sig-label relative z-10 flex flex-col items-center justify-center px-1 text-center font-display text-[11px] font-extrabold uppercase leading-[0.98] tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                  <span>{line1}</span>
-                  {line2 && <span>{line2}</span>}
+                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                  PUNCH
                 </span>
-                {!sigReady && (
-                  <span className="hud-arc-sig-cd relative z-10 mt-0.5 font-mono-num text-[9px] font-bold leading-none text-purple-200">
-                    {cdRemaining.toFixed(1)}s
+              </button>
+
+              {/* KICK — Sky-Blue Tint */}
+              <button
+                type="button"
+                data-testid="btn-kick"
+                data-tutorial-highlight={tutorialHighlight === 'kick' ? 'true' : 'false'}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  onTouchAction('kick');
+                }}
+                className={`hud-arc-btn hud-arc-kick cursor-pointer border-sky-300/80 bg-sky-500/35 text-sky-50 shadow-[0_0_16px_rgba(56,189,248,0.35),inset_0_1px_4px_rgba(255,255,255,0.35)] hover:bg-sky-500/45 ${
+                  tutorialHighlight === 'kick' ? 'tutorial-pulse-ring' : ''
+                }`}
+              >
+                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                  KICK
+                </span>
+              </button>
+
+              {/* GRAB — Fresh Green Tint */}
+              <button
+                type="button"
+                data-testid="btn-grab"
+                data-tutorial-highlight={tutorialHighlight === 'special_grab' ? 'true' : 'false'}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  onTouchAction('grab');
+                }}
+                className={`hud-arc-btn hud-arc-grab cursor-pointer border-emerald-300/80 bg-emerald-500/35 text-emerald-50 shadow-[0_0_16px_rgba(16,185,129,0.35),inset_0_1px_4px_rgba(255,255,255,0.35)] hover:bg-emerald-500/45 ${
+                  tutorialHighlight === 'special_grab' ? 'tutorial-pulse-ring' : ''
+                }`}
+              >
+                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                  GRAB
+                </span>
+              </button>
+
+              {/* SIGNATURE MOVE (5th Button) — Vibrant Purple/Violet Tint + Dynamic 2-Line Move Name + 3.5s Radial Cooldown Ring */}
+              {(() => {
+                const maxCd = Math.max(0.5, localSpecialMaxCd || 3.5);
+                const cdRemaining = Math.max(0, localSpecialCd);
+                const sigReady = cdRemaining <= 0.01;
+                const fillRatio = sigReady ? 1 : Math.max(0, Math.min(1, 1 - cdRemaining / maxCd));
+                const ringRadius = 29;
+                const ringCirc = 2 * Math.PI * ringRadius;
+                const dashOffset = ringCirc * (1 - fillRatio);
+                const words = localCfg.special.shortLabel.split(' ');
+                const line1 = words[0] ?? localCfg.special.shortLabel;
+                const line2 = words.slice(1).join(' ');
+                return (
+                  <button
+                    type="button"
+                    data-testid="btn-signature"
+                    data-ready={sigReady ? 'true' : 'false'}
+                    data-tutorial-highlight={tutorialHighlight === 'special_grab' ? 'true' : 'false'}
+                    aria-label={`${localCfg.special.shortLabel}${sigReady ? ' ready' : ` cooling down ${cdRemaining.toFixed(1)} seconds`}`}
+                    disabled={!sigReady}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      if (sigReady) onTouchAction('special');
+                    }}
+                    className={`hud-arc-btn hud-arc-signature relative overflow-hidden ${
+                      sigReady
+                        ? 'cursor-pointer border-violet-300/90 bg-purple-600/45 text-purple-50 shadow-[0_0_20px_rgba(168,85,247,0.68),inset_0_1px_5px_rgba(255,255,255,0.4)] hover:bg-purple-500/55'
+                        : 'cursor-not-allowed border-purple-400/35 bg-purple-950/60 text-purple-200/60'
+                    } ${tutorialHighlight === 'special_grab' && sigReady ? 'tutorial-pulse-ring' : ''}`}
+                  >
+                    {/* 3.5-Second Radial Cooldown Progress Ring */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 64 64"
+                      className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+                    >
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r={ringRadius}
+                        fill="none"
+                        stroke="rgba(216, 180, 254, 0.22)"
+                        strokeWidth="3.5"
+                      />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r={ringRadius}
+                        fill="none"
+                        stroke={sigReady ? '#e9d5ff' : '#a855f7'}
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCirc}
+                        strokeDashoffset={dashOffset}
+                      />
+                    </svg>
+
+                    <span className="hud-arc-sig-label relative z-10 flex flex-col items-center justify-center px-1 text-center font-display text-[11px] font-extrabold uppercase leading-[0.98] tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                      <span>{line1}</span>
+                      {line2 && <span>{line2}</span>}
+                    </span>
+                    {!sigReady && (
+                      <span className="hud-arc-sig-cd relative z-10 mt-0.5 font-mono-num text-[9px] font-bold leading-none text-purple-200">
+                        {cdRemaining.toFixed(1)}s
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
+
+              {/* SUPER — Muted Translucent Grey While Charging; Bright Glowing Gold at 100% Shakti */}
+              <button
+                type="button"
+                data-testid="btn-super"
+                data-tutorial-highlight={tutorialHighlight === 'super' ? 'true' : 'false'}
+                disabled={!localSuperReady}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  if (localSuperReady) onTouchAction('superMove');
+                }}
+                className={`hud-arc-btn hud-arc-super ${
+                  localSuperReady
+                    ? 'shakti-ready-pulse cursor-pointer border-[#fef9c3] bg-gradient-to-br from-[#fef08a]/92 via-[#facc15]/88 to-[#ea580c]/90 text-[#1c1004] shadow-[0_0_24px_rgba(250,204,21,0.95),inset_0_2px_5px_rgba(255,255,255,0.65)]'
+                    : 'cursor-not-allowed border-zinc-400/45 bg-zinc-800/45 text-zinc-300/80'
+                } ${tutorialHighlight === 'super' ? 'tutorial-pulse-ring' : ''}`}
+              >
+                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider">
+                  SUPER
+                </span>
+                {!localSuperReady && (
+                  <span className="font-mono-num text-[10px] font-bold opacity-80">
+                    {localShakti}%
                   </span>
                 )}
               </button>
-            );
-          })()}
+            </div>
+          </div>
+        </>
+      )}
 
-          {/* SUPER — Muted Translucent Grey While Charging; Bright Glowing Gold at 100% Shakti */}
-          <button
-            type="button"
-            data-testid="btn-super"
-            disabled={!localSuperReady}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              if (localSuperReady) onTouchAction('superMove');
-            }}
-            className={`hud-arc-btn hud-arc-super ${
-              localSuperReady
-                ? 'shakti-ready-pulse cursor-pointer border-[#fef9c3] bg-gradient-to-br from-[#fef08a]/92 via-[#facc15]/88 to-[#ea580c]/90 text-[#1c1004] shadow-[0_0_24px_rgba(250,204,21,0.95),inset_0_2px_5px_rgba(255,255,255,0.65)]'
-                : 'cursor-not-allowed border-zinc-400/45 bg-zinc-800/45 text-zinc-300/80'
-            }`}
-          >
-            <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider">
-              SUPER
-            </span>
-            {!localSuperReady && (
-              <span className="font-mono-num text-[10px] font-bold opacity-80">
-                {localShakti}%
-              </span>
-            )}
-          </button>
+      {/* =================================================================
+          TV REMOTE MINI LEGEND BAR (SHOWN IN TV MODE DURING ACTIVE FIGHT)
+          ================================================================= */}
+      {deviceMode === 'tv' && !controlsHidden && (
+        <div
+          data-testid="tv-remote-legend"
+          className="tv-legend-bar pointer-events-none fixed inset-x-0 bottom-3 z-25 flex justify-center px-4"
+        >
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border border-[#facc15]/55 bg-[#0e0a07]/82 px-4 py-1.5 font-mono-num text-xs font-bold tracking-wide text-[#fef08a] shadow-[0_6px_20px_rgba(0,0,0,0.65)] backdrop-blur-xs">
+            <span>[4/6] Move</span>
+            <span className="text-white/35" aria-hidden="true">•</span>
+            <span>[2] Jump</span>
+            <span className="text-white/35" aria-hidden="true">•</span>
+            <span>[5] Punch</span>
+            <span className="text-white/35" aria-hidden="true">•</span>
+            <span>[8] Kick</span>
+            <span className="text-white/35" aria-hidden="true">•</span>
+            <span>[7] Grab</span>
+            <span className="text-white/35" aria-hidden="true">•</span>
+            <span>[9] Special</span>
+            <span className="text-white/35" aria-hidden="true">•</span>
+            <span className="text-[#facc15]">[0] Super</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

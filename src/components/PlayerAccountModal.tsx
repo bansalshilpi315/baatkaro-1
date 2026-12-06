@@ -115,7 +115,7 @@ export function PlayerAccountModal({
       aria-modal="true"
       aria-labelledby="player-account-title"
       data-testid="player-account-modal"
-      className="safe-pad-modal fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-black/82 px-3"
+      className="safe-pad-modal fixed inset-0 z-[60] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-black/82 px-3"
     >
       <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto touch-pan-y border-3 border-[#facc15] bg-[#14100d] text-white shadow-[8px_8px_0_#dc2626]">
         {/* Header */}

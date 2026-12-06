@@ -1,14 +1,29 @@
 import { useEffect, useState } from 'react';
+import { isFormFieldTarget } from '../utils/formTarget';
+
+import type { DeviceMode } from '../game/deviceMode';
 
 interface PortraitGuardProps {
+  deviceMode?: DeviceMode | null;
   onPortraitBlockedChange?: (blocked: boolean) => void;
 }
 
-export function PortraitGuard({ onPortraitBlockedChange }: PortraitGuardProps) {
+export function PortraitGuard({
+  deviceMode = null,
+  onPortraitBlockedChange,
+}: PortraitGuardProps) {
   const [isPortraitMobile, setIsPortraitMobile] = useState(false);
 
   useEffect(() => {
     const check = () => {
+      if (deviceMode === 'tv' || deviceMode === 'pc') {
+        setIsPortraitMobile(false);
+        onPortraitBlockedChange?.(false);
+        return;
+      }
+      if (typeof document !== 'undefined' && isFormFieldTarget(document.activeElement)) {
+        return;
+      }
       const w = window.visualViewport?.width ?? window.innerWidth;
       const h = window.visualViewport?.height ?? window.innerHeight;
       const isNarrowOrTouch =
@@ -28,7 +43,7 @@ export function PortraitGuard({ onPortraitBlockedChange }: PortraitGuardProps) {
       window.removeEventListener('orientationchange', check);
       window.visualViewport?.removeEventListener('resize', check);
     };
-  }, [onPortraitBlockedChange]);
+  }, [deviceMode, onPortraitBlockedChange]);
 
   if (!isPortraitMobile) return null;
 

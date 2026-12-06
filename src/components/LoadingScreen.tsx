@@ -5,7 +5,6 @@ import {
   TOTAL_STARTUP_PRELOAD_ASSETS,
   preloadStartupAssets,
 } from '../game/assetPreloader';
-import { CG_SDK } from '../game/crazyGamesSdk';
 import { GameLogoBadge } from './GameLogoBadge';
 
 interface LoadingScreenProps {
@@ -31,11 +30,6 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
     let fadeTimer = 0;
     let finishTimer = 0;
 
-    // 0. Initialize CrazyGames SDK v3 & signal loadingStart immediately
-    const sdkInitPromise = CG_SDK.init().finally(() => {
-      CG_SDK.loadingStart();
-    });
-
     // 1. Strict 2.0-second DESI DANGAL ARENA splash timer + Stage 2 transition
     const splashPromise = new Promise<void>((resolve) => {
       splashTimer = window.setTimeout(() => {
@@ -60,8 +54,8 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       },
     });
 
-    // Strictly gate dismissal behind SDK init, splash completion, AND 100% asset completion
-    void Promise.all([sdkInitPromise, splashPromise, assetsPromise]).then(() => {
+    // Strictly gate dismissal behind splash completion AND 100% asset completion
+    void Promise.all([splashPromise, assetsPromise]).then(() => {
       if (cancelled) return;
       setAssetProgress(100);
       setDisplayProgress(100);

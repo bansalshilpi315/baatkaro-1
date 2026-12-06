@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CG_SDK } from '../game/crazyGamesSdk';
 
 export interface VendorFullscreenDocument {
   fullscreenEnabled?: boolean;
@@ -58,14 +57,9 @@ export function resetFullscreenStateForTests(): void {
 
 /**
  * Pure helper: determines whether Fullscreen API (standard or vendor-prefixed) is available.
- * Inside CrazyGames desktop iframe hosting, CrazyGames provides its own portal fullscreen
- * wrapper so we defer desktop fullscreen cleanly while keeping mobile touch fullscreen safe.
  */
 export function checkFullscreenSupport(doc: VendorFullscreenDocument | undefined): boolean {
   if (!doc || !doc.documentElement) return false;
-  if (CG_SDK.isCrazyGamesHosted() && !isMobileOrTouchDevice()) {
-    return false;
-  }
   try {
     const anyExplicitlyEnabled =
       doc.fullscreenEnabled === true ||

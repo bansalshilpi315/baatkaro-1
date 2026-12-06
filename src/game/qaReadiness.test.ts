@@ -34,7 +34,7 @@ function createThrowingStorage(): Storage {
   };
 }
 
-describe('Poki & CrazyGames QA Readiness', () => {
+describe('Standalone Arcade QA Readiness', () => {
   describe('1. Incognito-Safe Storage Wrapper', () => {
     it('falls back seamlessly to in-memory storage when localStorage throws', () => {
       clearSafeStorageFallbackForTests();
