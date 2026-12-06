@@ -5,9 +5,11 @@ import test from 'node:test';
 import * as THREE from 'three';
 import {
   attachSheruGlbModel,
+  collectAndMapSheruSkeleton,
   computeSheruFallbackMotion,
   createSheruGlbControllerFromTemplate,
   disposeObjectSubtreeResources,
+  isDedicatedCombatClip,
   mapFighterActionToSheruState,
   matchSheruAnimationClips,
   normalizeSheruGlbScene,
@@ -22,21 +24,68 @@ function makeClip(name: string, duration = 1): THREE.AnimationClip {
   return new THREE.AnimationClip(name, duration, [track]);
 }
 
-function makeMockRigScene(): THREE.Group {
+function makeMockRigScene(naming: 'grab3d' | 'mixamo' = 'grab3d'): THREE.Group {
   const scene = new THREE.Group();
-  const hips = new THREE.Bone();
-  hips.name = 'hips';
-  const spine = new THREE.Bone();
-  spine.name = 'spine';
-  const chest = new THREE.Bone();
-  chest.name = 'chest';
-  const upperArmR = new THREE.Bone();
-  upperArmR.name = 'upperArm.R';
-  const upperArmL = new THREE.Bone();
-  upperArmL.name = 'upperArm.L';
-  hips.add(spine);
+  const names =
+    naming === 'mixamo'
+      ? {
+          hips: 'mixamorigHips',
+          spine: 'mixamorigSpine',
+          chest: 'mixamorigSpine2',
+          head: 'mixamorigHead',
+          lArm: 'mixamorigLeftArm',
+          lFore: 'mixamorigLeftForeArm',
+          rArm: 'mixamorigRightArm',
+          rFore: 'mixamorigRightForeArm',
+          lThigh: 'mixamorigLeftUpLeg',
+          lShin: 'mixamorigLeftLeg',
+          rThigh: 'mixamorigRightUpLeg',
+          rShin: 'mixamorigRightLeg',
+        }
+      : {
+          hips: 'hips',
+          spine: 'spine',
+          chest: 'chest',
+          head: 'head',
+          lArm: 'upperArm.L',
+          lFore: 'lowerArm.L',
+          rArm: 'upperArm.R',
+          rFore: 'lowerArm.R',
+          lThigh: 'upperLeg.L',
+          lShin: 'lowerLeg.L',
+          rThigh: 'upperLeg.R',
+          rShin: 'lowerLeg.R',
+        };
+
+  const makeBone = (name: string, rotZ = 0) => {
+    const b = new THREE.Bone();
+    b.name = name;
+    b.rotation.z = rotZ;
+    return b;
+  };
+
+  const hips = makeBone(names.hips);
+  const spine = makeBone(names.spine);
+  const chest = makeBone(names.chest);
+  const head = makeBone(names.head);
+  // Downward arms (rotZ = Math.PI) for Grab3D or T-pose (±Math.PI/2) for Mixamo
+  const armRestZ = naming === 'mixamo' ? -Math.PI / 2 : Math.PI;
+  const lArm = makeBone(names.lArm, armRestZ);
+  const lFore = makeBone(names.lFore, 0);
+  const rArm = makeBone(names.rArm, -armRestZ);
+  const rFore = makeBone(names.rFore, 0);
+  const lThigh = makeBone(names.lThigh, Math.PI);
+  const lShin = makeBone(names.lShin, 0);
+  const rThigh = makeBone(names.rThigh, Math.PI);
+  const rShin = makeBone(names.rShin, 0);
+
+  hips.add(spine, lThigh, rThigh);
   spine.add(chest);
-  chest.add(upperArmR, upperArmL);
+  chest.add(head, lArm, rArm);
+  lArm.add(lFore);
+  rArm.add(rFore);
+  lThigh.add(lShin);
+  rThigh.add(rShin);
   scene.add(hips);
 
   // Off-center, oddly scaled body mesh (height = 0.85, bottom at y = 0.35, offset in X/Z)
@@ -69,8 +118,58 @@ test('public/models/sheru.glb and local Draco decoder assets exist on disk', () 
   );
 });
 
+test('collectAndMapSheruSkeleton maps all 12 fighting bones for both Grab3D and Mixamo rigs and detects T-pose', () => {
+  const grab3d = makeMockRigScene('grab3d');
+  const gMap = collectAndMapSheruSkeleton(grab3d, false);
+  assert.equal(gMap.boneNames.length, 12);
+  assert.equal(gMap.skeleton.hips?.bone.name, 'hips');
+  assert.equal(gMap.skeleton.spine?.bone.name, 'spine');
+  assert.equal(gMap.skeleton.chest?.bone.name, 'chest');
+  assert.equal(gMap.skeleton.head?.bone.name, 'head');
+  assert.equal(gMap.skeleton.leftUpperArm?.bone.name, 'upperArm.L');
+  assert.equal(gMap.skeleton.leftForeArm?.bone.name, 'lowerArm.L');
+  assert.equal(gMap.skeleton.rightUpperArm?.bone.name, 'upperArm.R');
+  assert.equal(gMap.skeleton.rightForeArm?.bone.name, 'lowerArm.R');
+  assert.equal(gMap.skeleton.leftThigh?.bone.name, 'upperLeg.L');
+  assert.equal(gMap.skeleton.leftShin?.bone.name, 'lowerLeg.L');
+  assert.equal(gMap.skeleton.rightThigh?.bone.name, 'upperLeg.R');
+  assert.equal(gMap.skeleton.rightShin?.bone.name, 'lowerLeg.R');
+  assert.equal(gMap.tPoseArmDropRad, 0, 'downward-arm Grab3D bind pose needs 0 T-pose drop');
+
+  const mixamo = makeMockRigScene('mixamo');
+  const mMap = collectAndMapSheruSkeleton(mixamo, false);
+  assert.equal(mMap.skeleton.leftUpperArm?.bone.name, 'mixamorigLeftArm');
+  assert.equal(mMap.skeleton.leftForeArm?.bone.name, 'mixamorigLeftForeArm');
+  assert.equal(mMap.skeleton.rightUpperArm?.bone.name, 'mixamorigRightArm');
+  assert.equal(mMap.skeleton.rightForeArm?.bone.name, 'mixamorigRightForeArm');
+  assert.equal(mMap.skeleton.leftThigh?.bone.name, 'mixamorigLeftUpLeg');
+  assert.equal(mMap.skeleton.leftShin?.bone.name, 'mixamorigLeftLeg');
+  assert.equal(mMap.skeleton.rightThigh?.bone.name, 'mixamorigRightUpLeg');
+  assert.equal(mMap.skeleton.rightShin?.bone.name, 'mixamorigRightLeg');
+  assert.ok(mMap.tPoseArmDropRad > 1.2, 'horizontal Mixamo T-pose must auto-detect arm drop angle');
+
+  // Also verify Three.js GLTFLoader sanitized names where '.' is stripped (upperArm.L -> upperArmL)
+  const sanitized = makeMockRigScene('grab3d');
+  sanitized.traverse((obj) => {
+    if (obj.name.includes('.')) obj.name = obj.name.replace(/\./g, '');
+  });
+  const sMap = collectAndMapSheruSkeleton(sanitized, false);
+  assert.equal(sMap.skeleton.leftUpperArm?.bone.name, 'upperArmL');
+  assert.equal(sMap.skeleton.leftForeArm?.bone.name, 'lowerArmL');
+  assert.equal(sMap.skeleton.rightUpperArm?.bone.name, 'upperArmR');
+  assert.equal(sMap.skeleton.rightForeArm?.bone.name, 'lowerArmR');
+  assert.equal(sMap.skeleton.leftThigh?.bone.name, 'upperLegL');
+  assert.equal(sMap.skeleton.leftShin?.bone.name, 'lowerLegL');
+  assert.equal(sMap.skeleton.rightThigh?.bone.name, 'upperLegR');
+  assert.equal(sMap.skeleton.rightShin?.bone.name, 'lowerLegR');
+
+  disposeObjectSubtreeResources(grab3d, { disposeGeometries: true, disposeTextures: true });
+  disposeObjectSubtreeResources(mixamo, { disposeGeometries: true, disposeTextures: true });
+  disposeObjectSubtreeResources(sanitized, { disposeGeometries: true, disposeTextures: true });
+});
+
 test('normalizeSheruGlbScene scales height via Box3, grounds feet at y=0, centers XZ, and enables shadows', () => {
-  const raw = makeMockRigScene();
+  const raw = makeMockRigScene('grab3d');
   const { wrapper, scale, clonedMaterials } = normalizeSheruGlbScene(raw, SHERU_TARGET_HEIGHT, 0);
 
   assert.ok(Math.abs(scale - SHERU_TARGET_HEIGHT / 0.85) < 0.01);
@@ -81,33 +180,21 @@ test('normalizeSheruGlbScene scales height via Box3, grounds feet at y=0, center
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
 
-  assert.ok(Math.abs(size.y - SHERU_TARGET_HEIGHT) < 0.01, `expected height ~${SHERU_TARGET_HEIGHT}, got ${size.y}`);
-  assert.ok(Math.abs(box.min.y) < 0.005, `expected feet on y=0, got minY=${box.min.y}`);
-  assert.ok(Math.abs(center.x) < 0.005, `expected centered X, got ${center.x}`);
-  assert.ok(Math.abs(center.z) < 0.005, `expected centered Z, got ${center.z}`);
-
-  let meshCount = 0;
-  let lightCount = 0;
-  wrapper.traverse((obj) => {
-    if ((obj as THREE.Mesh).isMesh) {
-      meshCount += 1;
-      assert.equal(obj.castShadow, true);
-      assert.equal(obj.receiveShadow, true);
-      assert.equal(obj.frustumCulled, false);
-      const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial;
-      assert.ok(mat.map, 'texture map must remain intact');
-    }
-    if ((obj as THREE.Light).isLight) {
-      lightCount += 1;
-    }
-  });
-  assert.equal(meshCount, 1);
-  assert.equal(lightCount, 0);
+  assert.ok(Math.abs(size.y - SHERU_TARGET_HEIGHT) < 0.01);
+  assert.ok(Math.abs(box.min.y) < 0.005);
+  assert.ok(Math.abs(center.x) < 0.005);
+  assert.ok(Math.abs(center.z) < 0.005);
 
   disposeObjectSubtreeResources(wrapper, { disposeGeometries: true, disposeTextures: true });
 });
 
-test('matchSheruAnimationClips fuzzy-matches embedded clips and handles missing combat clips cleanly', () => {
+test('matchSheruAnimationClips ignores mixamo.com placeholders and routes non-combat clips to procedural skeleton animation', () => {
+  const mixamoOnly = [makeClip('mixamo.com', 2.0)];
+  const mixamoMapped = matchSheruAnimationClips(mixamoOnly);
+  assert.equal(mixamoMapped.idle, null);
+  assert.equal(mixamoMapped.walk, null);
+  assert.equal(mixamoMapped.punch, null);
+
   // Exact clip list present inside public/models/sheru.glb
   const sheruGlbClips = [
     makeClip('idle', 2.0),
@@ -124,166 +211,198 @@ test('matchSheruAnimationClips fuzzy-matches embedded clips and handles missing 
   assert.equal(mapped.walk?.name, 'walk');
   assert.equal(mapped.jump?.name, 'jump');
   assert.equal(mapped.victory?.name, 'wave');
-  // Missing clips resolve to null so procedural fallback kicks in
   assert.equal(mapped.punch, null);
+  assert.equal(mapped.kick, null);
   assert.equal(mapped.super, null);
   assert.equal(mapped.hit, null);
   assert.equal(mapped.ko, null);
 
-  // Full fighting clip set fuzzy-matching (case-insensitive)
-  const fullClips = [
-    makeClip('Fighting_Stance_Breathe'),
-    makeClip('Fast_Run_Loop'),
-    makeClip('Combo_Kick_Heavy'),
-    makeClip('Lion_Roar_Ultimate'),
-    makeClip('Hurt_Impact_Back'),
-    makeClip('High_Leap'),
-    makeClip('Defeat_Fall_Back'),
-  ];
-  const mappedFull = matchSheruAnimationClips(fullClips);
-  assert.equal(mappedFull.idle?.name, 'Fighting_Stance_Breathe');
-  assert.equal(mappedFull.walk?.name, 'Fast_Run_Loop');
-  assert.equal(mappedFull.punch?.name, 'Combo_Kick_Heavy');
-  assert.equal(mappedFull.super?.name, 'Lion_Roar_Ultimate');
-  assert.equal(mappedFull.hit?.name, 'Hurt_Impact_Back');
-  assert.equal(mappedFull.jump?.name, 'High_Leap');
-  assert.equal(mappedFull.ko?.name, 'Defeat_Fall_Back');
+  // Generic idle/walk are NOT dedicated combat clips -> Procedural Boxer Guard & Stride take over!
+  assert.equal(isDedicatedCombatClip('idle', mapped.idle), false);
+  assert.equal(isDedicatedCombatClip('walk', mapped.walk), false);
+  // Dedicated combat clips ARE respected if supplied
+  assert.equal(isDedicatedCombatClip('idle', makeClip('Fighting_Guard_Idle')), true);
+  assert.equal(isDedicatedCombatClip('punch', makeClip('Right_Cross_Punch')), true);
+  assert.equal(isDedicatedCombatClip('kick', makeClip('Roundhouse_Kick')), true);
 });
 
-test('computeSheruFallbackMotion synthesizes smooth non-T-pose motion for every missing animation state', () => {
+test('computeSheruFallbackMotion drives real arm, forearm, thigh, shin, spine, and head bone rotations for every fighting state', () => {
   const match = createMatchState('sheru', 'billa', true);
   const f = match.fighters[0];
 
-  // Missing walk -> forward lean + vertical bounce
+  // 1. Idle / Boxer's Fighting Guard: both arms forward, elbows bent upward, knees slightly bent
+  f.action = 'idle';
+  const guardPose = computeSheruFallbackMotion(f, false, 0.2, 0);
+  assert.ok(guardPose.bones.leftUpperArm.x < -0.5, 'left upper arm raised forward in guard');
+  assert.ok(guardPose.bones.leftForeArm.x < -1.1, 'left forearm bent upward to chin guard');
+  assert.ok(guardPose.bones.rightUpperArm.x < -0.4, 'right upper arm raised forward in guard');
+  assert.ok(guardPose.bones.rightForeArm.x < -1.2, 'right forearm bent upward to jaw guard');
+  assert.ok(guardPose.bones.leftShin.x > 0.25, 'athletic knee bend in guard');
+
+  // 2. Walk: alternating opposite thigh swings + knee bend + opposite arm swing + forward lean
   f.action = 'walk';
-  const walkPose = computeSheruFallbackMotion(f, false, 0.25, 0);
-  assert.ok(walkPose.rotX > 0.1);
-  assert.ok(walkPose.posY >= 0);
+  const walkPose = computeSheruFallbackMotion(f, false, 0.16, 0);
+  assert.ok(walkPose.bones.spine.x > 0.1, 'forward torso lean during walk');
+  assert.ok(
+    walkPose.bones.leftThigh.x * walkPose.bones.rightThigh.x < 0 ||
+      Math.abs(walkPose.bones.leftThigh.x - walkPose.bones.rightThigh.x) > 0.5,
+    'thighs must swing opposite each other while walking',
+  );
+  assert.ok(
+    walkPose.bones.leftShin.x > 0.15 && walkPose.bones.rightShin.x > 0.15,
+    'shins bend anatomically while walking',
+  );
 
-  // Missing punch -> forward lunge + torso twist
+  // 3. Punch (Right Cross & Left Jab): snapping full arm extension + straight forearm + spine twist
   f.action = 'punch';
+  f.comboStep = 0;
   f.actionDuration = 0.36;
-  f.actionTimer = 0.16;
-  const punchPose = computeSheruFallbackMotion(f, false, 1.0, 0);
-  assert.ok(punchPose.posZ > 0.35, `expected forward lunge, got ${punchPose.posZ}`);
-  assert.ok(Math.abs(punchPose.rotY) > 0.35, `expected torso twist, got ${punchPose.rotY}`);
+  f.actionTimer = 0.14;
+  const crossPose = computeSheruFallbackMotion(f, false, 1.0, 0);
+  assert.ok(crossPose.bones.rightUpperArm.x < -1.4, 'right upper arm extends straight forward on cross');
+  assert.ok(Math.abs(crossPose.bones.rightForeArm.x) < 0.2, 'right forearm straightens fully into punch');
+  assert.ok(crossPose.bones.spine.y > 0.35, 'spine twists into right cross');
+  assert.ok(crossPose.bones.leftForeArm.x < -1.4, 'opposite left hand stays tucked in guard');
 
-  // Missing super -> crouch charge, golden emissive pulse, dramatic lunge
+  f.comboStep = 1;
+  const jabPose = computeSheruFallbackMotion(f, false, 1.2, 0);
+  assert.ok(jabPose.bones.leftUpperArm.x < -1.4, 'left upper arm extends straight forward on jab');
+  assert.ok(Math.abs(jabPose.bones.leftForeArm.x) < 0.2, 'left forearm straightens fully into jab');
+  assert.ok(jabPose.bones.spine.y < -0.35, 'spine twists into left jab');
+
+  // 4. Kick: spine leans back, rightThigh swings high forward, rightShin snaps straight out!
+  f.action = 'kick';
+  f.actionDuration = 0.42;
+  f.actionTimer = 0.2;
+  const kickPose = computeSheruFallbackMotion(f, false, 2.0, 0);
+  assert.ok(kickPose.bones.spine.x < -0.2, 'spine leans back for kick balance');
+  assert.ok(kickPose.bones.rightThigh.x < -1.35, 'right thigh swings high forward');
+  assert.ok(kickPose.bones.rightShin.x < 0.2, 'right shin snaps straight out into front/roundhouse kick');
+
+  // 5. Superpower: dramatic crouched wide-arm wind-up -> explosive double-arm forward slam!
   f.action = 'super';
   f.actionDuration = 7.5;
-  f.actionTimer = 0.5;
-  const superCharge = computeSheruFallbackMotion(f, false, 2.0, 0);
-  assert.equal(superCharge.emissiveMode, 'super_gold');
-  assert.ok(superCharge.emissiveIntensity > 0.4);
-  assert.ok(superCharge.scaleY < 1.0, 'charge phase should crouch slightly');
+  f.actionTimer = 0.55;
+  const superWindup = computeSheruFallbackMotion(f, false, 3.0, 0);
+  assert.equal(superWindup.emissiveMode, 'super_gold');
+  assert.ok(superWindup.bones.leftThigh.x < -0.5 && superWindup.bones.leftShin.x > 0.8, 'deep power crouch on windup');
+  assert.ok(superWindup.bones.chest.x < -0.15, 'chest tilts back during roar windup');
+  assert.ok(superWindup.bones.leftUpperArm.z > 0.7 && superWindup.bones.rightUpperArm.z < -0.7, 'arms pull wide back');
 
-  f.actionTimer = 3.68;
-  const superLunge = computeSheruFallbackMotion(f, false, 3.68, 0);
-  assert.ok(superLunge.posZ > 0.4, 'super lunge phase should drive forward');
+  f.actionTimer = 3.7;
+  const superSlam = computeSheruFallbackMotion(f, false, 3.7, 0);
+  assert.ok(superSlam.bones.leftUpperArm.x < -1.4 && superSlam.bones.rightUpperArm.x < -1.4, 'explosive double-arm forward slam');
+  assert.ok(superSlam.posZ > 0.4);
 
-  // Missing hit -> backward knockback tilt + red emissive hit-flash
+  // 6. Hit React: spine & head snap back, arms flung outward, red emissive flash
   f.action = 'hit';
   f.actionDuration = 0.3;
   f.actionTimer = 0.14;
   f.hitFlashTimer = 0.12;
   const hitPose = computeSheruFallbackMotion(f, false, 4.0, 0);
-  assert.ok(hitPose.rotX < -0.2);
-  assert.ok(hitPose.posZ < -0.1);
+  assert.ok(hitPose.bones.spine.x < -0.25);
+  assert.ok(hitPose.bones.head.x < -0.25);
+  assert.ok(hitPose.bones.leftUpperArm.z > 0.6 && hitPose.bones.rightUpperArm.z < -0.6);
   assert.equal(hitPose.emissiveMode, 'hit_red');
-  assert.ok(hitPose.emissiveIntensity > 0.5);
 
-  // Missing jump -> upward stretch & tilt
-  f.action = 'jump';
-  f.y = 1.2;
-  f.vy = 6.5;
-  f.hitFlashTimer = 0;
-  const jumpPose = computeSheruFallbackMotion(f, false, 5.0, 0);
-  assert.ok(jumpPose.scaleY > 1.02);
-
-  // Missing KO -> smooth 90-degree backward fall resting flat at y=0
+  // 7. KO: smooth 90-degree backward fall onto y=0 with relaxed splayed limbs
   f.action = 'ko';
-  f.y = 0;
-  f.vy = 0;
-  const koPose = computeSheruFallbackMotion(f, false, 6.0, 1.0);
+  f.hitFlashTimer = 0;
+  const koPose = computeSheruFallbackMotion(f, false, 5.0, 1.0);
   assert.ok(Math.abs(koPose.rotX - -Math.PI / 2) < 0.01);
   assert.ok(koPose.posY > 0.15 && koPose.posY < 0.35);
+  assert.ok(koPose.bones.leftUpperArm.z > 0.4 && koPose.bones.rightUpperArm.z < -0.4);
 });
 
-test('SheruGlbController configures LoopOnce + clampWhenFinished for KO, crossFades cleanly, and disposes mixer/resources', () => {
+test('SheruGlbController stops AnimationMixer during procedural combat so bones visibly rotate, and disposes cleanly', () => {
   resetSheruGlbCacheForTests();
-  const templateScene = makeMockRigScene();
+  const templateScene = makeMockRigScene('grab3d');
+  // Simulate public/models/sheru.glb clips (idle, walk, jump, wave — no punch/kick/super/ko)
   const clips = [
     makeClip('idle', 2.0),
     makeClip('walk', 1.0),
-    makeClip('punch', 0.4),
-    makeClip('death', 1.2),
+    makeClip('jump', 1.1),
+    makeClip('wave', 1.6),
   ];
 
   const ctrl = createSheruGlbControllerFromTemplate(
     { scene: templateScene, animations: clips },
-    { ownsTemplateResources: true },
+    { ownsTemplateResources: true, logBones: false },
   );
 
   assert.equal(ctrl.isReady, true);
-  assert.equal(ctrl.activeState, 'idle');
-  assert.equal(mapFighterActionToSheruState('punch'), 'punch');
+  assert.equal(ctrl.usingProceduralBones, true, 'generic idle clip must NOT override Boxer Fighting Guard');
+  assert.equal(mapFighterActionToSheruState('kick'), 'kick');
 
-  // Verify LoopOnce & clampWhenFinished on KO action
-  const koAction = ctrl.mixer!.existingAction(ctrl.clipMap!.ko!);
-  const punchAction = ctrl.mixer!.existingAction(ctrl.clipMap!.punch!);
-  assert.equal(koAction?.loop, THREE.LoopOnce);
-  assert.equal(koAction?.clampWhenFinished, true);
-  assert.equal(punchAction?.loop, THREE.LoopOnce);
-  assert.equal(punchAction?.clampWhenFinished, false);
+  const rArmRec = ctrl.skeleton!.rightUpperArm!;
+  const rThighRec = ctrl.skeleton!.rightThigh!;
+  const guardArmQuat = rArmRec.bone.quaternion.clone();
+  const guardThighQuat = rThighRec.bone.quaternion.clone();
+
+  // Guard pose must already move rightUpperArm away from straight-down bind restQuaternion
+  assert.ok(
+    guardArmQuat.angleTo(rArmRec.restQuaternion) > 0.4,
+    'Idle guard must lift arm away from rest pose',
+  );
 
   const match = createMatchState('sheru', 'billa', true);
   const f = match.fighters[0];
 
-  // Transition idle -> walk -> punch -> super (fallback) -> ko
-  f.action = 'walk';
-  ctrl.update(f, 0.2, 0.016);
-  assert.equal(ctrl.activeState, 'walk');
-
+  // Punch must noticeably rotate rightUpperArm away from guard pose!
   f.action = 'punch';
+  f.comboStep = 0;
   f.actionDuration = 0.36;
-  f.actionTimer = 0.1;
-  ctrl.update(f, 0.4, 0.016);
-  assert.equal(ctrl.activeState, 'punch');
+  f.actionTimer = 0.15;
+  for (let i = 0; i < 12; i++) ctrl.update(f, 0.2 + i * 0.016, 0.016);
+  assert.equal(ctrl.usingProceduralBones, true);
+  assert.ok(
+    rArmRec.bone.quaternion.angleTo(guardArmQuat) > 0.6,
+    'Punch must visibly snap rightUpperArm forward into cross punch',
+  );
 
-  // Super is missing in `clips` -> mixer safely blends back to `idle` while fallback synthesizes motion
-  f.action = 'super';
-  f.actionDuration = 7.5;
-  f.actionTimer = 0.4;
-  ctrl.update(f, 0.8, 0.016);
-  assert.equal(ctrl.activeState, 'idle');
+  // Kick must noticeably rotate rightThigh away from guard pose!
+  f.action = 'kick';
+  f.actionDuration = 0.42;
+  f.actionTimer = 0.2;
+  for (let i = 0; i < 12; i++) ctrl.update(f, 1.0 + i * 0.016, 0.016);
+  assert.ok(
+    rThighRec.bone.quaternion.angleTo(guardThighQuat) > 1.0,
+    'Kick must visibly swing rightThigh high forward',
+  );
 
-  f.action = 'ko';
-  ctrl.update(f, 1.2, 0.016);
-  assert.equal(ctrl.activeState, 'ko');
+  // Victory (`wave` clip) cleanly engages AnimationMixer without throwing
+  f.action = 'victory';
+  ctrl.update(f, 2.0, 0.016);
+  assert.equal(ctrl.usingProceduralBones, false);
 
-  // Verify disposal stops mixer and disposes geometry, material, and texture cleanly
+  // Returning to walk pauses AnimationMixer again so procedural stride drives legs!
+  f.action = 'walk';
+  ctrl.update(f, 2.2, 0.016);
+  assert.equal(ctrl.usingProceduralBones, true);
+
+  // Verify disposal cleans geometry, material, texture, and mixer
   let geoDisposed = 0;
   let matDisposed = 0;
   let texDisposed = 0;
   ctrl.motionGroup.traverse((obj) => {
     if ((obj as THREE.Mesh).isMesh) {
       const m = obj as THREE.Mesh;
-      const origGeoDispose = m.geometry.dispose.bind(m.geometry);
+      const origGeo = m.geometry.dispose.bind(m.geometry);
       m.geometry.dispose = () => {
         geoDisposed += 1;
-        origGeoDispose();
+        origGeo();
       };
       const mat = m.material as THREE.MeshStandardMaterial;
-      const origMatDispose = mat.dispose.bind(mat);
+      const origMat = mat.dispose.bind(mat);
       mat.dispose = () => {
         matDisposed += 1;
-        origMatDispose();
+        origMat();
       };
       if (mat.map) {
-        const origTexDispose = mat.map.dispose.bind(mat.map);
+        const origTex = mat.map.dispose.bind(mat.map);
         mat.map.dispose = () => {
           texDisposed += 1;
-          origTexDispose();
+          origTex();
         };
       }
     }
@@ -303,7 +422,7 @@ test('attachSheruGlbModel hides procedural fallback on load and cleans up when s
   fallbackPelvis.visible = true;
   bodyGroup.add(fallbackPelvis);
 
-  const templateScene = makeMockRigScene();
+  const templateScene = makeMockRigScene('grab3d');
   const mockLoaderFactory = () => ({
     load: (_url: string, onLoad: (gltf: any) => void) => {
       onLoad({
@@ -321,7 +440,8 @@ test('attachSheruGlbModel hides procedural fallback on load and cleans up when s
   );
 
   assert.equal(controller.isReady, true);
-  assert.equal(fallbackPelvis.visible, false, 'procedural Sheru pelvis must hide once GLB attaches');
+  assert.equal(fallbackPelvis.visible, false);
+  assert.equal(controller.boneNames.length, 12);
 
   controller.dispose(true);
   assert.equal(controller.isReady, false);

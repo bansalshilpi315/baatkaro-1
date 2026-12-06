@@ -37,6 +37,7 @@ export type SheruAnimState =
   | 'idle'
   | 'walk'
   | 'punch'
+  | 'kick'
   | 'super'
   | 'hit'
   | 'jump'
@@ -44,6 +45,76 @@ export type SheruAnimState =
   | 'victory';
 
 export type SheruClipMap = Record<SheruAnimState, THREE.AnimationClip | null>;
+
+export type SheruBoneKey =
+  | 'hips'
+  | 'spine'
+  | 'chest'
+  | 'head'
+  | 'leftUpperArm'
+  | 'leftForeArm'
+  | 'rightUpperArm'
+  | 'rightForeArm'
+  | 'leftThigh'
+  | 'leftShin'
+  | 'rightThigh'
+  | 'rightShin';
+
+export const SHERU_BONE_KEYS: readonly SheruBoneKey[] = [
+  'hips',
+  'spine',
+  'chest',
+  'head',
+  'leftUpperArm',
+  'leftForeArm',
+  'rightUpperArm',
+  'rightForeArm',
+  'leftThigh',
+  'leftShin',
+  'rightThigh',
+  'rightShin',
+] as const;
+
+export interface SheruBoneRecord {
+  bone: THREE.Object3D;
+  restQuaternion: THREE.Quaternion;
+  restRotation: THREE.Euler;
+  restCharQuaternion: THREE.Quaternion;
+  invRestCharQuaternion: THREE.Quaternion;
+  /** Direction of bone local +Y in character space at rest pose (used to detect T-pose vs A/I-pose). */
+  restDirY: THREE.Vector3;
+}
+
+export type SheruSkeletonMap = Record<SheruBoneKey, SheruBoneRecord | null>;
+
+export interface BoneEulerTarget {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface SheruProceduralRigPose {
+  /** Root motionGroup offsets in Sheru's local facing space (+Z = forward, +Y = up). */
+  posX: number;
+  posY: number;
+  posZ: number;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+  scaleX: number;
+  scaleY: number;
+  scaleZ: number;
+  emissiveMode: 'none' | 'hit_red' | 'super_gold' | 'wakeup_white';
+  emissiveIntensity: number;
+  /** Per-bone character-space Euler deltas applied smoothly relative to each bone's rest pose. */
+  bones: Record<SheruBoneKey, BoneEulerTarget>;
+  /** Exponential blend speed (higher = snappier punches/kicks/hit-reacts). */
+  blendRate: number;
+  koFallProgress: number;
+}
+
+// Keep backward-compatible type alias for existing callers/tests
+export type SheruFallbackPose = SheruProceduralRigPose;
 
 interface SheruGlbTemplate {
   scene: THREE.Group;
@@ -70,6 +141,7 @@ const sheruGlbCache: SheruGlbCacheState = {
 
 let sharedDracoLoader: DRACOLoader | null = null;
 let sharedSheruGltfLoader: GLTFLoader | null = null;
+let hasLoggedSheruBones = false;
 
 // Pre-allocated scratch math helpers (zero per-frame GC inside render loop)
 const _box = new THREE.Box3();
@@ -79,6 +151,13 @@ const _hitFlashColor = new THREE.Color(0xef4444);
 const _superAuraColor = new THREE.Color(0xfacc15);
 const _whiteFlashColor = new THREE.Color(0xffffff);
 const _tmpColor = new THREE.Color();
+const _tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _qChar = new THREE.Quaternion();
+const _qLocalDelta = new THREE.Quaternion();
+const _qTarget = new THREE.Quaternion();
+const _qWrapWorld = new THREE.Quaternion();
+const _qWrapInv = new THREE.Quaternion();
+const _qBoneWorld = new THREE.Quaternion();
 
 /**
  * Returns a Draco-configured GLTFLoader using the locally bundled decoder in
@@ -106,23 +185,41 @@ function getSharedSheruGltfLoader(): GLTFLoader {
 }
 
 /**
+ * Generic single-clip placeholder names exported by auto-riggers (e.g. `mixamo.com`,
+ * `Take 001`) that must NEVER be mistaken for dedicated fighting clips.
+ */
+const GENERIC_CLIP_NAME_PATTERNS: readonly RegExp[] = [
+  /^mixamo\.com$/i,
+  /armature\|mixamo\.com/i,
+  /^take\s*0*1$/i,
+  /^animation$/i,
+  /^default$/i,
+];
+
+function isGenericPlaceholderClipName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return true;
+  return GENERIC_CLIP_NAME_PATTERNS.some((re) => re.test(trimmed));
+}
+
+/**
  * Case-insensitive fuzzy clip matcher for rigged GLTF animations.
- * Scores exact name matches highest, followed by prefix/substring keyword matches,
- * ensuring e.g. `walk` beats `walk-cartoon` or `run` while still catching `run` if
- * `walk` is absent. Never falls back to T-pose: `idle` falls back to `clips[0]`.
+ * Ignores generic single-clip placeholders like `mixamo.com`.
  */
 const STATE_KEYWORDS: Record<SheruAnimState, readonly string[]> = {
-  idle: ['idle', 'stand', 'breathe', 'fighting'],
+  idle: ['fighting', 'fight_idle', 'boxing_idle', 'combat_idle', 'idle', 'stand', 'breathe'],
   walk: ['walk', 'run', 'move'],
-  punch: ['punch', 'attack', 'hit', 'kick', 'combo'],
+  punch: ['punch', 'jab', 'cross', 'attack', 'combo', 'strike'],
+  kick: ['kick', 'sweep', 'roundhouse'],
   super: ['super', 'special', 'roar', 'power', 'ultimate'],
-  hit: ['react', 'hurt', 'damage', 'impact'],
+  hit: ['react', 'hurt', 'damage', 'impact', 'hit_react', 'stagger'],
   jump: ['jump', 'leap'],
   ko: ['death', 'die', 'ko', 'fall', 'defeat'],
   victory: ['victory', 'win', 'wave', 'cheer', 'celebrate'],
 };
 
 function scoreClipMatch(clipName: string, keywords: readonly string[]): number {
+  if (isGenericPlaceholderClipName(clipName)) return 0;
   const normalized = clipName.trim().toLowerCase();
   if (!normalized) return 0;
 
@@ -155,6 +252,7 @@ export function matchSheruAnimationClips(
     idle: null,
     walk: null,
     punch: null,
+    kick: null,
     super: null,
     hit: null,
     jump: null,
@@ -166,6 +264,7 @@ export function matchSheruAnimationClips(
     'idle',
     'walk',
     'punch',
+    'kick',
     'super',
     'hit',
     'jump',
@@ -186,12 +285,31 @@ export function matchSheruAnimationClips(
     matched[st] = bestClip;
   }
 
-  // Guarantee `idle` is populated whenever any clip exists so Sheru NEVER freezes in T-pose
-  if (!matched.idle && clips.length > 0) {
-    matched.idle = clips[0];
-  }
-
   return matched;
+}
+
+/**
+ * Determines whether a given matched clip is a genuine dedicated combat clip that
+ * should be played by `THREE.AnimationMixer` instead of our Procedural Bone Animator.
+ * Generic non-combat locomotion/standing clips (`idle`, `walk`, `run`, `walk-cartoon`)
+ * in Grab3D/auto-rigged models do NOT place Sheru in a fighting guard or martial-arts
+ * stride, so our Procedural Skeleton Bone Animator drives `idle`, `walk`, `punch`,
+ * `kick`, `super`, `hit`, and `ko` unless a genuinely dedicated combat clip exists.
+ */
+export function isDedicatedCombatClip(
+  state: SheruAnimState,
+  clip: THREE.AnimationClip | null,
+): boolean {
+  if (!clip || isGenericPlaceholderClipName(clip.name)) return false;
+  const n = clip.name.trim().toLowerCase();
+  if (state === 'idle') {
+    return /fight|box|guard|combat/.test(n);
+  }
+  if (state === 'walk') {
+    return /fight|box|combat|strafe/.test(n);
+  }
+  // Dedicated clips for punch, kick, super, hit, ko, jump, victory are genuine
+  return true;
 }
 
 /**
@@ -204,11 +322,12 @@ export function mapFighterActionToSheruState(action: FighterAction): SheruAnimSt
     case 'jump':
       return 'jump';
     case 'punch':
-    case 'kick':
-    case 'sweep':
     case 'grab':
     case 'grab_hold':
       return 'punch';
+    case 'kick':
+    case 'sweep':
+      return 'kick';
     case 'special':
     case 'super':
       return 'super';
@@ -229,30 +348,323 @@ export function mapFighterActionToSheruState(action: FighterAction): SheruAnimSt
   }
 }
 
-export interface SheruFallbackPose {
-  posX: number;
-  posY: number;
-  posZ: number;
-  rotX: number;
-  rotY: number;
-  rotZ: number;
-  scaleX: number;
-  scaleY: number;
-  scaleZ: number;
-  emissiveMode: 'none' | 'hit_red' | 'super_gold' | 'wakeup_white';
-  emissiveIntensity: number;
-  /** Optional additive skeleton bone tweaks (applied after mixer.update) */
-  spineRotX: number;
-  spineRotY: number;
-  rightArmPitch: number;
-  leftArmPitch: number;
-  koFallProgress: number;
+/**
+ * Pattern definitions for automatic, case-insensitive skeleton bone discovery.
+ * Supports Grab3D (`upperArm.L`, `lowerArm.L`, `upperLeg.L`, `lowerLeg.L`),
+ * Mixamo (`mixamorigLeftArm`, `mixamorigLeftForeArm`, `mixamorigLeftUpLeg`, `mixamorigLeftLeg`),
+ * and Blender/standard rig conventions (`Arm_L`, `ForeArm_L`, `UpLeg_L`, `Leg_L`).
+ */
+const BONE_PATTERNS: Record<
+  SheruBoneKey,
+  { include: readonly RegExp[]; exclude?: readonly RegExp[] }
+> = {
+  hips: {
+    include: [/^(?:mixamorig:?)?hips$/i, /hips/i, /pelvis/i],
+    exclude: [/end$/i],
+  },
+  spine: {
+    include: [/^(?:mixamorig:?)?spine$/i, /^(?:mixamorig:?)?spine[_-]?0?1$/i, /^spine/i],
+    exclude: [/spine2|spine_02|end$/i],
+  },
+  chest: {
+    include: [
+      /^(?:mixamorig:?)?chest$/i,
+      /^(?:mixamorig:?)?spine[_-]?0?2$/i,
+      /upper[_-]?chest/i,
+      /chest/i,
+    ],
+    exclude: [/end$/i],
+  },
+  head: {
+    include: [/^(?:mixamorig:?)?head$/i, /head/i],
+    exclude: [/end$|top|tip|jaw|eye/i],
+  },
+  leftUpperArm: {
+    include: [
+      /^(?:mixamorig:?)?leftarm$/i,
+      /^upper[_-]?arm[._-]?l$/i,
+      /^arm[._-]?l$/i,
+      /left[_-]?upper[_-]?arm/i,
+      /upper[_-]?arm.*left/i,
+      /l[_-]?upper[_-]?arm/i,
+    ],
+    exclude: [/fore|lower|hand|shoulder|clavicle|end$/i],
+  },
+  leftForeArm: {
+    include: [
+      /^(?:mixamorig:?)?leftforearm$/i,
+      /^lower[_-]?arm[._-]?l$/i,
+      /^fore[_-]?arm[._-]?l$/i,
+      /left[_-]?(?:fore|lower)[_-]?arm/i,
+      /(?:fore|lower)[_-]?arm.*left/i,
+      /l[_-]?(?:fore|lower)[_-]?arm/i,
+    ],
+    exclude: [/hand|wrist|end$/i],
+  },
+  rightUpperArm: {
+    include: [
+      /^(?:mixamorig:?)?rightarm$/i,
+      /^upper[_-]?arm[._-]?r$/i,
+      /^arm[._-]?r$/i,
+      /right[_-]?upper[_-]?arm/i,
+      /upper[_-]?arm.*right/i,
+      /r[_-]?upper[_-]?arm/i,
+    ],
+    exclude: [/fore|lower|hand|shoulder|clavicle|end$/i],
+  },
+  rightForeArm: {
+    include: [
+      /^(?:mixamorig:?)?rightforearm$/i,
+      /^lower[_-]?arm[._-]?r$/i,
+      /^fore[_-]?arm[._-]?r$/i,
+      /right[_-]?(?:fore|lower)[_-]?arm/i,
+      /(?:fore|lower)[_-]?arm.*right/i,
+      /r[_-]?(?:fore|lower)[_-]?arm/i,
+    ],
+    exclude: [/hand|wrist|end$/i],
+  },
+  leftThigh: {
+    include: [
+      /^(?:mixamorig:?)?leftupleg$/i,
+      /^upper[_-]?leg[._-]?l$/i,
+      /^up[_-]?leg[._-]?l$/i,
+      /^thigh[._-]?l$/i,
+      /left[_-]?(?:up[_-]?leg|upper[_-]?leg|thigh)/i,
+      /(?:up[_-]?leg|upper[_-]?leg|thigh).*left/i,
+      /l[_-]?thigh/i,
+    ],
+    exclude: [/lower|shin|calf|foot|toe|end$/i],
+  },
+  leftShin: {
+    include: [
+      /^(?:mixamorig:?)?leftleg$/i,
+      /^lower[_-]?leg[._-]?l$/i,
+      /^leg[._-]?l$/i,
+      /^shin[._-]?l$/i,
+      /^calf[._-]?l$/i,
+      /left[_-]?(?:lower[_-]?leg|shin|calf)/i,
+      /(?:lower[_-]?leg|shin|calf).*left/i,
+      /l[_-]?(?:shin|calf)/i,
+    ],
+    exclude: [/up|upper|thigh|foot|toe|end$/i],
+  },
+  rightThigh: {
+    include: [
+      /^(?:mixamorig:?)?rightupleg$/i,
+      /^upper[_-]?leg[._-]?r$/i,
+      /^up[_-]?leg[._-]?r$/i,
+      /^thigh[._-]?r$/i,
+      /right[_-]?(?:up[_-]?leg|upper[_-]?leg|thigh)/i,
+      /(?:up[_-]?leg|upper[_-]?leg|thigh).*right/i,
+      /r[_-]?thigh/i,
+    ],
+    exclude: [/lower|shin|calf|foot|toe|end$/i],
+  },
+  rightShin: {
+    include: [
+      /^(?:mixamorig:?)?rightleg$/i,
+      /^lower[_-]?leg[._-]?r$/i,
+      /^leg[._-]?r$/i,
+      /^shin[._-]?r$/i,
+      /^calf[._-]?r$/i,
+      /right[_-]?(?:lower[_-]?leg|shin|calf)/i,
+      /(?:lower[_-]?leg|shin|calf).*right/i,
+      /r[_-]?(?:shin|calf)/i,
+    ],
+    exclude: [/up|upper|thigh|foot|toe|end$/i],
+  },
+};
+
+function findMatchingBone(
+  bones: readonly THREE.Object3D[],
+  spec: { include: readonly RegExp[]; exclude?: readonly RegExp[] },
+): THREE.Object3D | null {
+  for (const pat of spec.include) {
+    for (const bone of bones) {
+      const name = bone.name || '';
+      if (!name) continue;
+      if (spec.exclude?.some((ex) => ex.test(name))) continue;
+      if (pat.test(name)) {
+        return bone;
+      }
+    }
+  }
+  return null;
 }
 
 /**
- * Synthesizes smooth procedural fallback motion whenever the rigged model does NOT
- * contain a matching clip for the current fighting state (while keeping the `idle`
- * AnimationClip alive in the background so Sheru NEVER T-poses).
+ * Traverses the loaded GLB scene to collect all `THREE.Bone` nodes, logs their names once
+ * for debugging, maps all 12 core fighting bones across Mixamo / Grab3D / standard rig
+ * naming conventions, and captures each bone's exact rest quaternion, rest Euler rotation,
+ * and character-space rest basis so procedural poses NEVER twist limbs into broken angles.
+ */
+export function collectAndMapSheruSkeleton(
+  wrapper: THREE.Object3D,
+  logOnce = true,
+): {
+  boneNames: string[];
+  skeleton: SheruSkeletonMap;
+  tPoseArmDropRad: number;
+  handLeftBone: THREE.Object3D | null;
+  handRightBone: THREE.Object3D | null;
+  footLeftBone: THREE.Object3D | null;
+  footRightBone: THREE.Object3D | null;
+} {
+  wrapper.updateMatrixWorld(true);
+  wrapper.getWorldQuaternion(_qWrapWorld);
+  _qWrapInv.copy(_qWrapWorld).invert();
+
+  const allBones: THREE.Object3D[] = [];
+  const boneNames: string[] = [];
+
+  wrapper.traverse((obj) => {
+    if ((obj as THREE.Bone).isBone || obj.type === 'Bone') {
+      allBones.push(obj);
+      if (obj.name) boneNames.push(obj.name);
+    }
+  });
+
+  const makeRecord = (bone: THREE.Object3D | null): SheruBoneRecord | null => {
+    if (!bone) return null;
+    bone.getWorldQuaternion(_qBoneWorld);
+    const restCharQuaternion = _qWrapInv.clone().multiply(_qBoneWorld).normalize();
+    const invRestCharQuaternion = restCharQuaternion.clone().invert();
+    const restDirY = new THREE.Vector3(0, 1, 0).applyQuaternion(restCharQuaternion).normalize();
+    return {
+      bone,
+      restQuaternion: bone.quaternion.clone(),
+      restRotation: bone.rotation.clone(),
+      restCharQuaternion,
+      invRestCharQuaternion,
+      restDirY,
+    };
+  };
+
+  const skeleton: SheruSkeletonMap = {
+    hips: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.hips)),
+    spine: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.spine)),
+    chest: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.chest)),
+    head: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.head)),
+    leftUpperArm: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.leftUpperArm)),
+    leftForeArm: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.leftForeArm)),
+    rightUpperArm: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.rightUpperArm)),
+    rightForeArm: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.rightForeArm)),
+    leftThigh: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.leftThigh)),
+    leftShin: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.leftShin)),
+    rightThigh: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.rightThigh)),
+    rightShin: makeRecord(findMatchingBone(allBones, BONE_PATTERNS.rightShin)),
+  };
+
+  if (logOnce && !hasLoggedSheruBones && boneNames.length > 0) {
+    hasLoggedSheruBones = true;
+    const mappedSummary = Object.fromEntries(
+      SHERU_BONE_KEYS.map((k) => [k, skeleton[k]?.bone.name ?? null]),
+    );
+    console.log('[SheruGLB] Discovered skeleton bones:', boneNames);
+    console.log('[SheruGLB] Mapped 12 fighting bones:', mappedSummary);
+  }
+
+  // Auto-detect T-pose (arms horizontal in bind pose, restDirY.y > -0.5) vs downward A/I-pose
+  let tPoseArmDropRad = 0;
+  const armSample = skeleton.leftUpperArm ?? skeleton.rightUpperArm;
+  if (armSample) {
+    const downDot = -armSample.restDirY.y; // 1.0 = straight down, 0.0 = horizontal T-pose
+    if (downDot < 0.7) {
+      tPoseArmDropRad = Math.acos(THREE.MathUtils.clamp(downDot, -1, 1));
+    }
+  }
+
+  const handLeftBone = findMatchingBone(allBones, {
+    include: [/^hand[._-]?l$/i, /^(?:mixamorig:?)?lefthand$/i, /left.*hand/i],
+  });
+  const handRightBone = findMatchingBone(allBones, {
+    include: [/^hand[._-]?r$/i, /^(?:mixamorig:?)?righthand$/i, /right.*hand/i],
+  });
+  const footLeftBone = findMatchingBone(allBones, {
+    include: [/^foot[._-]?l$/i, /^(?:mixamorig:?)?leftfoot$/i, /left.*foot/i],
+  });
+  const footRightBone = findMatchingBone(allBones, {
+    include: [/^foot[._-]?r$/i, /^(?:mixamorig:?)?rightfoot$/i, /right.*foot/i],
+  });
+
+  return {
+    boneNames,
+    skeleton,
+    tPoseArmDropRad,
+    handLeftBone,
+    handRightBone,
+    footLeftBone,
+    footRightBone,
+  };
+}
+
+/**
+ * Applies a character-space Euler rotation `(x, y, z)` smoothly onto a rigged bone
+ * relative to its exact captured rest pose:
+ *   qTarget = qRestLocal * inv(qRestChar) * qChar * qRestChar
+ *
+ * Character space convention (+X = character Left, +Y = Up, +Z = Forward toward opponent):
+ * - For downward limbs (`upperArm`, `foreArm`, `thigh`, `shin`):
+ *   - negative `x` swings FORWARD (`+Z`); positive `x` swings BACKWARD (`-Z`, e.g. knee bend)
+ *   - `+z` rotates limb toward `+X` (left arm outward / right arm inward)
+ * - For upward torso/head (`hips`, `spine`, `chest`, `head`):
+ *   - positive `x` leans FORWARD (`+Z`); negative `x` leans BACKWARD (`-Z`)
+ *   - `+y` twists right shoulder FORWARD (`+Z`); `-y` twists left shoulder FORWARD (`+Z`)
+ */
+export function applyCharacterSpaceEulerToBone(
+  record: SheruBoneRecord,
+  rx: number,
+  ry: number,
+  rz: number,
+): void {
+  _tmpEuler.set(rx, ry, rz, 'YXZ');
+  _qChar.setFromEuler(_tmpEuler);
+  _qLocalDelta
+    .copy(record.invRestCharQuaternion)
+    .multiply(_qChar)
+    .multiply(record.restCharQuaternion);
+  _qTarget.copy(record.restQuaternion).multiply(_qLocalDelta);
+  record.bone.quaternion.copy(_qTarget);
+}
+
+function createZeroBonePoseMap(): Record<SheruBoneKey, BoneEulerTarget> {
+  return {
+    hips: { x: 0, y: 0, z: 0 },
+    spine: { x: 0, y: 0, z: 0 },
+    chest: { x: 0, y: 0, z: 0 },
+    head: { x: 0, y: 0, z: 0 },
+    leftUpperArm: { x: 0, y: 0, z: 0 },
+    leftForeArm: { x: 0, y: 0, z: 0 },
+    rightUpperArm: { x: 0, y: 0, z: 0 },
+    rightForeArm: { x: 0, y: 0, z: 0 },
+    leftThigh: { x: 0, y: 0, z: 0 },
+    leftShin: { x: 0, y: 0, z: 0 },
+    rightThigh: { x: 0, y: 0, z: 0 },
+    rightShin: { x: 0, y: 0, z: 0 },
+  };
+}
+
+function setBoneTarget(
+  bones: Record<SheruBoneKey, BoneEulerTarget>,
+  key: SheruBoneKey,
+  x: number,
+  y: number,
+  z: number,
+): void {
+  const b = bones[key];
+  b.x = x;
+  b.y = y;
+  b.z = z;
+}
+
+/**
+ * Computes full-body fighting skeleton bone targets (hands, forearms, thighs, shins,
+ * spine, chest, head, hips) + root motion & emissive feedback for every combat state.
+ *
+ * All arm/leg rotations are authored in clean character space relative to the rig's
+ * captured rest pose, bringing Sheru into an unmistakable boxer's fighting guard and
+ * giving him expressive martial-arts motion across Idle, Walk, Punch, Kick, Super,
+ * Hit React, Jump, Block, Crouch, and KO.
  */
 export function computeSheruFallbackMotion(
   state: Pick<
@@ -268,11 +680,14 @@ export function computeSheruFallbackMotion(
     | 'facing'
     | 'slot'
   >,
-  hasClipForState: boolean,
+  hasDedicatedMixerClip: boolean,
   elapsed: number,
   koProgress: number,
-): SheruFallbackPose {
-  const pose: SheruFallbackPose = {
+  tPoseArmDropRad = 0,
+): SheruProceduralRigPose {
+  const bones = createZeroBonePoseMap();
+
+  const pose: SheruProceduralRigPose = {
     posX: 0,
     posY: 0,
     posZ: 0,
@@ -284,10 +699,8 @@ export function computeSheruFallbackMotion(
     scaleZ: 1,
     emissiveMode: 'none',
     emissiveIntensity: 0,
-    spineRotX: 0,
-    spineRotY: 0,
-    rightArmPitch: 0,
-    leftArmPitch: 0,
+    bones,
+    blendRate: 16,
     koFallProgress: koProgress,
   };
 
@@ -296,7 +709,7 @@ export function computeSheruFallbackMotion(
       ? Math.min(1, Math.max(0, state.actionTimer / state.actionDuration))
       : 0;
 
-  // Hit-flash / wake-up shimmer (works even when a clip IS present)
+  // Hit-flash & wake-up shimmer (works across both mixer and procedural states)
   if (state.hitFlashTimer > 0) {
     pose.emissiveMode = 'hit_red';
     pose.emissiveIntensity = 0.72;
@@ -308,33 +721,8 @@ export function computeSheruFallbackMotion(
     pose.emissiveIntensity = 0.16 + Math.abs(Math.sin(elapsed * 24)) * 0.2;
   }
 
-  // Subtle posture overlays for crouch / block / getup (which always blend on idle)
-  if (state.action === 'crouch') {
-    pose.scaleY = 0.84;
-    pose.scaleX = 1.07;
-    pose.scaleZ = 1.07;
-    pose.rotX = 0.16;
-    pose.spineRotX = 0.2;
-    return pose;
-  }
-  if (state.action === 'block') {
-    pose.posZ = -0.08;
-    pose.rotX = -0.08;
-    pose.scaleY = 0.94;
-    pose.leftArmPitch = -0.85;
-    pose.rightArmPitch = -0.85;
-    return pose;
-  }
-  if (state.action === 'getup') {
-    const rise = 1 - Math.min(1, progress);
-    pose.rotX = -Math.PI * 0.42 * rise;
-    pose.posY = 0.16 * rise;
-    return pose;
-  }
-
-  // If the GLB has a real animation clip for this state, let the mixer drive it
-  // (keeping only hit-flash / golden super aura tinting as visual feedback)
-  if (hasClipForState) {
+  // If a dedicated combat clip is driving the skeleton via AnimationMixer, keep root clean
+  if (hasDedicatedMixerClip) {
     if (state.action === 'super' || state.action === 'special') {
       pose.emissiveMode = 'super_gold';
       pose.emissiveIntensity = 0.45 + Math.abs(Math.sin(elapsed * 14)) * 0.3;
@@ -342,138 +730,371 @@ export function computeSheruFallbackMotion(
     return pose;
   }
 
-  // Procedural fallback synthesis for missing clips:
+  // T-pose compensation (0 for downward-arm rigs like sheru.glb; lowers arms cleanly for Mixamo T-pose)
+  const dropL = -tPoseArmDropRad;
+  const dropR = tPoseArmDropRad;
+
+  // Base Boxer's Fighting Guard pose (used for idle and as smooth return base for attacks)
+  const breathe = Math.sin(elapsed * 3.8 + state.slot * 1.4);
+  const guardBounce = Math.sin(elapsed * 7.6 + state.slot * 1.4);
+
+  const applyBoxerGuard = () => {
+    pose.posY = -0.04 + guardBounce * 0.014;
+    setBoneTarget(bones, 'hips', 0.04, -0.16, 0);
+    setBoneTarget(bones, 'spine', 0.12 + breathe * 0.035, -0.14, 0);
+    setBoneTarget(bones, 'chest', 0.05 + breathe * 0.025, -0.08, 0);
+    setBoneTarget(bones, 'head', -0.06 - breathe * 0.02, 0.34, 0);
+
+    // Lead (left) & rear (right) upper arms angled forward/down, forearms bent up to chin/chest guard!
+    setBoneTarget(bones, 'leftUpperArm', -0.78 + breathe * 0.05, 0.12, 0.28 + dropL);
+    setBoneTarget(bones, 'leftForeArm', -1.42 + breathe * 0.06, 0, -0.34);
+    setBoneTarget(bones, 'rightUpperArm', -0.62 - breathe * 0.04, -0.12, -0.26 + dropR);
+    setBoneTarget(bones, 'rightForeArm', -1.56 - breathe * 0.05, 0, 0.36);
+
+    // Athletic slight knee bend fighting stance
+    setBoneTarget(bones, 'leftThigh', -0.32, 0.06, 0.06);
+    setBoneTarget(bones, 'leftShin', 0.44, 0, 0);
+    setBoneTarget(bones, 'rightThigh', 0.22, -0.08, -0.06);
+    setBoneTarget(bones, 'rightShin', 0.36, 0, 0);
+  };
+
+  applyBoxerGuard();
+
   switch (state.action) {
+    case 'idle': {
+      pose.blendRate = 12;
+      break;
+    }
+
+    case 'crouch': {
+      pose.blendRate = 18;
+      pose.posY = -0.22;
+      setBoneTarget(bones, 'hips', 0.14, -0.18, 0);
+      setBoneTarget(bones, 'spine', 0.28, -0.12, 0);
+      setBoneTarget(bones, 'head', -0.18, 0.26, 0);
+      setBoneTarget(bones, 'leftUpperArm', -0.88, 0.15, 0.22 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.55, 0, -0.38);
+      setBoneTarget(bones, 'rightUpperArm', -0.76, -0.15, -0.22 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.62, 0, 0.38);
+      setBoneTarget(bones, 'leftThigh', -0.82, 0.08, 0.1);
+      setBoneTarget(bones, 'leftShin', 1.24, 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.58, -0.08, -0.1);
+      setBoneTarget(bones, 'rightShin', 1.18, 0, 0);
+      break;
+    }
+
+    case 'block': {
+      pose.blendRate = 22;
+      pose.posY = -0.09;
+      pose.posZ = -0.08;
+      setBoneTarget(bones, 'spine', 0.16, -0.08, 0);
+      setBoneTarget(bones, 'chest', 0.08, 0, 0);
+      setBoneTarget(bones, 'head', 0.08, 0.12, 0);
+      // Tight high boxing shell guarding face
+      setBoneTarget(bones, 'leftUpperArm', -1.18, 0.24, 0.14 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.68, 0, -0.46);
+      setBoneTarget(bones, 'rightUpperArm', -1.18, -0.24, -0.14 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.68, 0, 0.46);
+      setBoneTarget(bones, 'leftThigh', -0.42, 0.05, 0.08);
+      setBoneTarget(bones, 'leftShin', 0.58, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.28, -0.05, -0.08);
+      setBoneTarget(bones, 'rightShin', 0.46, 0, 0);
+      break;
+    }
+
     case 'walk': {
-      // Subtle forward lean + rhythmic vertical bounce
-      const stepPhase = elapsed * 10.5 + state.slot * 1.1;
-      pose.rotX = 0.16;
-      pose.posY = Math.abs(Math.sin(stepPhase)) * 0.095;
-      pose.rotZ = Math.sin(stepPhase) * 0.055;
-      pose.spineRotY = Math.sin(stepPhase) * 0.12;
+      // Smooth alternating leg stride (thighs & bent knees) + opposite arm swing + forward lean
+      pose.blendRate = 16;
+      const phase = elapsed * 9.8 + state.slot * 1.1;
+      const stride = Math.sin(phase);
+      const liftL = Math.max(0, -stride);
+      const liftR = Math.max(0, stride);
+
+      pose.posY = -0.03 + Math.abs(Math.cos(phase)) * 0.085;
+      pose.rotX = 0.06;
+
+      setBoneTarget(bones, 'hips', 0.06, -stride * 0.16, Math.cos(phase) * 0.04);
+      setBoneTarget(bones, 'spine', 0.18, stride * 0.14, -Math.cos(phase) * 0.03);
+      setBoneTarget(bones, 'chest', 0.06, stride * 0.12, 0);
+      setBoneTarget(bones, 'head', -0.1, -stride * 0.08, 0);
+
+      // Alternating thigh swing + anatomical backward knee flexion on swing phase
+      setBoneTarget(bones, 'leftThigh', -0.12 + stride * 0.68, 0, 0.05);
+      setBoneTarget(bones, 'leftShin', 0.18 + liftL * 0.78, 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.12 - stride * 0.68, 0, -0.05);
+      setBoneTarget(bones, 'rightShin', 0.18 + liftR * 0.78, 0, 0);
+
+      // Opposite fighter arm swing (arms stay bent & active, never hanging stiffly)
+      setBoneTarget(bones, 'leftUpperArm', -0.68 - stride * 0.52, 0.06, 0.24 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.24 - Math.max(0, stride) * 0.25, 0, -0.22);
+      setBoneTarget(bones, 'rightUpperArm', -0.68 + stride * 0.52, -0.06, -0.24 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.24 - Math.max(0, -stride) * 0.25, 0, 0.22);
       break;
     }
 
     case 'punch':
-    case 'kick':
-    case 'sweep':
     case 'grab':
     case 'grab_hold': {
-      // Quick forward lunge + torso twist + fast recovery
-      // Attack curve: snappy ramp up (0..0.34), peak hold (0.34..0.52), fast recovery (0.52..1.0)
+      // Alternate snappy jab / cross: extend punching upperArm + foreArm straight forward,
+      // twist spine into the punch, pull opposite hand tight to guard, then smoothly return!
+      pose.blendRate = 28;
       let thrust = 0;
-      if (progress < 0.34) {
-        const u = progress / 0.34;
+      if (state.action === 'grab_hold') {
+        thrust = 0.85;
+      } else if (progress < 0.28) {
+        const u = progress / 0.28;
         thrust = u * u * (3 - 2 * u);
-      } else if (progress < 0.55) {
+      } else if (progress < 0.56) {
         thrust = 1;
       } else {
-        const u = (progress - 0.55) / 0.45;
+        const u = (progress - 0.56) / 0.44;
         thrust = 1 - u * u;
       }
 
-      const isKickOrSweep = state.action === 'kick' || state.action === 'sweep';
-      const isLeftCombo = state.comboStep % 2 === 1;
-      const twistDir = isLeftCombo ? 1 : -1;
+      const isLeftJab = state.comboStep % 2 === 1;
+      const isDoubleGrab = state.action === 'grab' || state.action === 'grab_hold';
 
-      pose.posZ = (isKickOrSweep ? 0.38 : 0.46) * thrust;
-      pose.posY = state.action === 'sweep' ? -0.14 * thrust : 0.04 * thrust;
-      pose.rotX = isKickOrSweep ? (state.action === 'sweep' ? 0.24 : -0.18) * thrust : 0.16 * thrust;
-      pose.rotY = twistDir * (isKickOrSweep ? 0.44 : 0.54) * thrust;
-      pose.spineRotY = twistDir * 0.48 * thrust;
-      pose.spineRotX = isKickOrSweep ? -0.12 * thrust : 0.14 * thrust;
-      if (isLeftCombo) {
-        pose.leftArmPitch = -1.25 * thrust;
-        pose.rightArmPitch = 0.32 * thrust;
+      pose.posZ = 0.34 * thrust;
+      pose.posY = -0.05;
+
+      if (isDoubleGrab) {
+        setBoneTarget(bones, 'spine', 0.22 * thrust + 0.08, 0, 0);
+        setBoneTarget(bones, 'chest', 0.1 * thrust, 0, 0);
+        setBoneTarget(bones, 'head', -0.1 * thrust, 0, 0);
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -1.52, thrust), 0.16, THREE.MathUtils.lerp(0.28, 0.12, thrust) + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -0.35, thrust), 0, -0.18);
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -1.52, thrust), -0.16, THREE.MathUtils.lerp(-0.26, -0.12, thrust) + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -0.35, thrust), 0, 0.18);
+      } else if (isLeftJab) {
+        // Left Jab: twist spine right (-Y) to thrust left shoulder forward, extend left arm fully
+        setBoneTarget(bones, 'hips', 0.06, THREE.MathUtils.lerp(-0.16, -0.34, thrust), 0);
+        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.12, 0.22, thrust), THREE.MathUtils.lerp(-0.14, -0.52, thrust), 0);
+        setBoneTarget(bones, 'chest', 0.06, THREE.MathUtils.lerp(-0.08, -0.34, thrust), 0);
+        setBoneTarget(bones, 'head', -0.06, THREE.MathUtils.lerp(0.34, 0.72, thrust), 0);
+
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -1.62, thrust), 0.08, THREE.MathUtils.lerp(0.28, 0.06, thrust) + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -0.05, thrust), 0, THREE.MathUtils.lerp(-0.34, -0.04, thrust));
+        // Opposite hand pulled tight to jaw guard
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -0.42, thrust), -0.15, -0.24 + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -1.82, thrust), 0, 0.42);
       } else {
-        pose.rightArmPitch = -1.25 * thrust;
-        pose.leftArmPitch = 0.32 * thrust;
+        // Right Cross: twist spine left (+Y) to drive right shoulder forward, extend right arm fully
+        setBoneTarget(bones, 'hips', 0.06, THREE.MathUtils.lerp(-0.16, 0.34, thrust), 0);
+        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.12, 0.24, thrust), THREE.MathUtils.lerp(-0.14, 0.56, thrust), 0);
+        setBoneTarget(bones, 'chest', 0.06, THREE.MathUtils.lerp(-0.08, 0.36, thrust), 0);
+        setBoneTarget(bones, 'head', -0.06, THREE.MathUtils.lerp(0.34, -0.64, thrust), 0);
+
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -1.64, thrust), -0.08, THREE.MathUtils.lerp(-0.26, -0.06, thrust) + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -0.05, thrust), 0, THREE.MathUtils.lerp(0.36, 0.04, thrust));
+        // Opposite hand pulled tight to guard
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -0.45, thrust), 0.15, 0.24 + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -1.82, thrust), 0, -0.42);
+      }
+
+      // Planted wide punching stance legs
+      setBoneTarget(bones, 'leftThigh', -0.46 * thrust - 0.28 * (1 - thrust), 0.06, 0.08);
+      setBoneTarget(bones, 'leftShin', 0.56, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.36 * thrust + 0.2 * (1 - thrust), -0.08, -0.08);
+      setBoneTarget(bones, 'rightShin', 0.42, 0, 0);
+      break;
+    }
+
+    case 'kick':
+    case 'sweep': {
+      // Heavy Kick: lean spine back for balance, chamber knee -> snap rightThigh high forward &
+      // rightShin straight out into a powerful front/roundhouse kick, raise arms for balance!
+      pose.blendRate = 26;
+      const isSweep = state.action === 'sweep';
+
+      // Chamber (0..0.24), Full Snap Extension (0.24..0.58), Smooth Retract (0.58..1.0)
+      let lift = 0;
+      let snap = 0;
+      if (progress < 0.24) {
+        const u = progress / 0.24;
+        lift = u * u * (3 - 2 * u);
+        snap = 0;
+      } else if (progress < 0.58) {
+        const u = Math.min(1, (progress - 0.24) / 0.16);
+        lift = 1;
+        snap = u * u * (3 - 2 * u);
+      } else {
+        const u = (progress - 0.58) / 0.42;
+        lift = 1 - u * u;
+        snap = Math.max(0, 1 - u * 1.6);
+      }
+
+      pose.posZ = (isSweep ? 0.28 : 0.22) * lift;
+      pose.posY = isSweep ? -0.26 * lift : -0.02 * lift;
+
+      if (isSweep) {
+        // Low spinning leg sweep
+        setBoneTarget(bones, 'hips', 0.16 * lift, 0.36 * lift, 0);
+        setBoneTarget(bones, 'spine', 0.34 * lift, 0.42 * lift, -0.14 * lift);
+        setBoneTarget(bones, 'head', -0.22 * lift, -0.52 * lift, 0);
+        setBoneTarget(bones, 'leftThigh', -0.88 * lift - 0.24 * (1 - lift), 0, 0.12);
+        setBoneTarget(bones, 'leftShin', 1.32 * lift + 0.36 * (1 - lift), 0, 0);
+        setBoneTarget(bones, 'rightThigh', THREE.MathUtils.lerp(0.22, -1.02, lift), -0.32 * snap, -0.26 * lift);
+        setBoneTarget(bones, 'rightShin', THREE.MathUtils.lerp(0.36, 0.06, snap), 0, 0);
+        setBoneTarget(bones, 'leftUpperArm', -0.45, 0, 0.82 * lift + 0.28 * (1 - lift) + dropL);
+        setBoneTarget(bones, 'leftForeArm', -0.85, 0, -0.2);
+        setBoneTarget(bones, 'rightUpperArm', -0.35, 0, -0.82 * lift - 0.26 * (1 - lift) + dropR);
+        setBoneTarget(bones, 'rightForeArm', -0.85, 0, 0.2);
+      } else {
+        // High martial-arts front / roundhouse kick
+        setBoneTarget(bones, 'hips', -0.14 * lift, 0.26 * lift, 0.12 * lift);
+        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.12, -0.32, lift), 0.28 * lift, -0.14 * lift);
+        setBoneTarget(bones, 'chest', -0.12 * lift, 0.18 * lift, 0);
+        setBoneTarget(bones, 'head', 0.18 * lift, -0.38 * lift, 0);
+
+        // Standing left leg braced solidly
+        setBoneTarget(bones, 'leftThigh', THREE.MathUtils.lerp(-0.32, 0.1, lift), 0.12 * lift, 0.06);
+        setBoneTarget(bones, 'leftShin', THREE.MathUtils.lerp(0.44, 0.14, lift), 0, 0);
+
+        // Kicking right leg: thigh swings HIGH forward (-1.62 rad), shin chambers (+1.35) then SNAPS straight (+0.04)!
+        const chamberShin = THREE.MathUtils.lerp(0.36, 1.38, lift);
+        const kickedShin = THREE.MathUtils.lerp(chamberShin, 0.04, snap);
+        setBoneTarget(bones, 'rightThigh', THREE.MathUtils.lerp(0.22, -1.62, lift), -0.14 * snap, -0.16 * lift);
+        setBoneTarget(bones, 'rightShin', kickedShin, 0, 0);
+
+        // Arms flared out & raised for crisp martial-arts balance
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -0.92, lift), 0, THREE.MathUtils.lerp(0.28, 0.78, lift) + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -1.05, lift), 0, -0.2);
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -0.28, lift), 0, THREE.MathUtils.lerp(-0.26, -0.84, lift) + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -0.92, lift), 0, 0.2);
       }
       break;
     }
 
     case 'special':
     case 'super': {
-      // Brief charge-up crouch + glowing golden emissive aura/scale pulse + dramatic lunge
+      // Dramatic wind-up (crouched thighs/knees, arms pulled back & wide, chest tilted back + golden aura)
+      // followed by explosive double-arm forward slam/roar thrust & combo flurry!
+      pose.blendRate = 26;
       pose.emissiveMode = 'super_gold';
+
+      const applyPowerWindup = (c: number) => {
+        const pulse = Math.sin(elapsed * 22) * 0.04 * c;
+        pose.posY = -0.2 * c;
+        pose.posZ = -0.14 * c;
+        pose.scaleX = 1 + 0.06 * c + pulse;
+        pose.scaleY = 1 - 0.04 * c + pulse;
+        pose.scaleZ = 1 + 0.06 * c + pulse;
+        pose.emissiveIntensity = 0.55 + Math.abs(Math.sin(elapsed * 18)) * 0.5;
+
+        setBoneTarget(bones, 'hips', 0.14 * c, 0, 0);
+        setBoneTarget(bones, 'spine', -0.2 * c, 0, 0);
+        setBoneTarget(bones, 'chest', -0.28 * c, 0, 0);
+        setBoneTarget(bones, 'head', -0.26 * c, 0, 0);
+
+        // Both arms pulled wide & back in dramatic roar/charge windup
+        setBoneTarget(bones, 'leftUpperArm', 0.42 * c - 0.4 * (1 - c), -0.2 * c, 1.05 * c + dropL);
+        setBoneTarget(bones, 'leftForeArm', -1.08, 0, -0.18);
+        setBoneTarget(bones, 'rightUpperArm', 0.42 * c - 0.4 * (1 - c), 0.2 * c, -1.05 * c + dropR);
+        setBoneTarget(bones, 'rightForeArm', -1.08, 0, 0.18);
+
+        // Deep power crouch thighs & knees
+        setBoneTarget(bones, 'leftThigh', -0.74 * c - 0.2 * (1 - c), 0.15 * c, 0.18 * c);
+        setBoneTarget(bones, 'leftShin', 1.12 * c + 0.3 * (1 - c), 0, 0);
+        setBoneTarget(bones, 'rightThigh', -0.74 * c - 0.2 * (1 - c), -0.15 * c, -0.18 * c);
+        setBoneTarget(bones, 'rightShin', 1.12 * c + 0.3 * (1 - c), 0, 0);
+      };
+
+      const applyDoubleSlamThrust = (b: number) => {
+        const sc = 1 + 0.1 * b;
+        pose.posY = 0.04 * b;
+        pose.posZ = 0.52 * b;
+        pose.scaleX = sc;
+        pose.scaleY = sc;
+        pose.scaleZ = sc;
+        pose.emissiveIntensity = 0.92 * b + 0.35;
+
+        setBoneTarget(bones, 'hips', 0.12 * b, 0, 0);
+        setBoneTarget(bones, 'spine', 0.34 * b, 0, 0);
+        setBoneTarget(bones, 'chest', 0.18 * b, 0, 0);
+        setBoneTarget(bones, 'head', -0.18 * b, 0, 0);
+
+        // Explosive double-arm straight-forward power slam thrust!
+        setBoneTarget(bones, 'leftUpperArm', -1.64 * b - 0.5 * (1 - b), 0.18 * b, 0.16 + dropL);
+        setBoneTarget(bones, 'leftForeArm', -0.08 * b - 1.0 * (1 - b), 0, -0.1);
+        setBoneTarget(bones, 'rightUpperArm', -1.64 * b - 0.5 * (1 - b), -0.18 * b, -0.16 + dropR);
+        setBoneTarget(bones, 'rightForeArm', -0.08 * b - 1.0 * (1 - b), 0, 0.1);
+
+        // Explosive forward lunge stance
+        setBoneTarget(bones, 'leftThigh', -0.62 * b, 0.06, 0.1);
+        setBoneTarget(bones, 'leftShin', 0.72 * b, 0, 0);
+        setBoneTarget(bones, 'rightThigh', 0.54 * b, -0.06, -0.1);
+        setBoneTarget(bones, 'rightShin', 0.24 * b, 0, 0);
+      };
+
       if (state.action === 'super') {
         const t = state.actionTimer;
         if (t < 1.0) {
-          // Phase 1: Charge-up crouch + pulsing golden aura
-          const c = Math.min(1, t / 0.6);
-          const pulse = Math.sin(elapsed * 22) * 0.05;
-          pose.scaleX = 1 + 0.07 * c + pulse;
-          pose.scaleY = 1 - 0.1 * c + pulse * 0.6;
-          pose.scaleZ = 1 + 0.07 * c + pulse;
-          pose.rotX = 0.18 * c;
-          pose.spineRotX = 0.16 * c;
-          pose.emissiveIntensity = 0.55 + Math.abs(Math.sin(elapsed * 18)) * 0.5;
+          applyPowerWindup(Math.min(1, t / 0.55));
         } else if (t < 3.0) {
-          // Phase 2: Rapid combo flurry lunges & alternating torso twists
-          const osc = Math.sin((t - 1.0) * 34);
-          pose.posZ = 0.34 + Math.abs(osc) * 0.24;
-          pose.rotX = 0.22;
-          pose.rotY = osc * 0.48;
-          pose.spineRotY = osc * 0.52;
-          pose.rightArmPitch = -1.1 * Math.max(0, osc);
-          pose.leftArmPitch = -1.1 * Math.max(0, -osc);
-          const pulse = 1.04 + Math.abs(osc) * 0.06;
-          pose.scaleX = pulse;
-          pose.scaleY = pulse;
-          pose.scaleZ = pulse;
+          // Phase 2: Rapid full-arm alternating boxing flurry!
+          pose.blendRate = 36;
+          const osc = Math.sin((t - 1.0) * 32);
+          const rPunch = Math.max(0, osc);
+          const lPunch = Math.max(0, -osc);
+          pose.posZ = 0.34 + Math.abs(osc) * 0.18;
+          pose.posY = -0.06;
           pose.emissiveIntensity = 0.72 + Math.abs(osc) * 0.35;
+
+          setBoneTarget(bones, 'spine', 0.22, osc * 0.55, 0);
+          setBoneTarget(bones, 'chest', 0.1, osc * 0.35, 0);
+          setBoneTarget(bones, 'head', -0.1, -osc * 0.45, 0);
+          setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.45, -1.68, rPunch), 0, -0.16 + dropR);
+          setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.65, -0.04, rPunch), 0, 0.16);
+          setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.45, -1.68, lPunch), 0, 0.16 + dropL);
+          setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.65, -0.04, lPunch), 0, -0.16);
+          setBoneTarget(bones, 'leftThigh', -0.46, 0.08, 0.1);
+          setBoneTarget(bones, 'leftShin', 0.58, 0, 0);
+          setBoneTarget(bones, 'rightThigh', 0.34, -0.08, -0.1);
+          setBoneTarget(bones, 'rightShin', 0.42, 0, 0);
         } else if (t < 4.05) {
-          // Phase 3: Dramatic power windup -> lunging uppercut/slam
-          const isWindup = t < 3.42;
-          const u = isWindup ? (t - 3.0) / 0.42 : Math.min(1, (t - 3.42) / 0.3);
-          pose.posZ = isWindup ? -0.18 * u : 0.62 * u;
-          pose.rotX = isWindup ? -0.14 * u : 0.28 * u;
-          pose.rotY = isWindup ? 0.55 * u : -0.62 * u;
-          pose.rightArmPitch = isWindup ? 0.45 * u : -1.45 * u;
-          pose.scaleX = 1.08;
-          pose.scaleY = 1.08;
-          pose.scaleZ = 1.08;
-          pose.emissiveIntensity = 0.85;
+          // Phase 3: Dramatic windup -> explosive double-arm slam thrust
+          if (t < 3.42) {
+            applyPowerWindup((t - 3.0) / 0.42);
+          } else {
+            applyDoubleSlamThrust(Math.min(1, (t - 3.42) / 0.26));
+          }
         } else if (t < 5.5) {
-          // Phase 4a: Low sweep / swagger strike
-          const kickWave = Math.sin(Math.min(1, Math.max(0, (t - 4.1) / 1.1)) * Math.PI * 2);
-          pose.posZ = 0.26 + Math.abs(kickWave) * 0.2;
-          pose.rotX = -0.22;
-          pose.rotY = kickWave * 0.42;
-          pose.emissiveIntensity = 0.7;
+          // Phase 4a: Power high kick + haymaker slap
+          const kickWave = Math.max(0, Math.sin(((t - 4.05) / 0.72) * Math.PI));
+          pose.posZ = 0.24;
+          pose.emissiveIntensity = 0.75;
+          setBoneTarget(bones, 'spine', -0.28 * kickWave, 0.32 * kickWave, 0);
+          setBoneTarget(bones, 'rightThigh', -1.55 * kickWave, 0, -0.12);
+          setBoneTarget(bones, 'rightShin', 0.12, 0, 0);
+          setBoneTarget(bones, 'leftThigh', 0.12, 0, 0.06);
+          setBoneTarget(bones, 'leftShin', 0.2, 0, 0);
+          setBoneTarget(bones, 'rightUpperArm', -1.55 * (1 - kickWave) - 0.4 * kickWave, 0, -0.55 + dropR);
+          setBoneTarget(bones, 'rightForeArm', -0.25, 0, 0.12);
+          setBoneTarget(bones, 'leftUpperArm', -0.75, 0, 0.65 + dropL);
+          setBoneTarget(bones, 'leftForeArm', -1.15, 0, -0.2);
         } else {
-          // Phase 4b: Heroic snap finisher pulse
+          // Phase 4b: Heroic skyward snap finisher
           const snapped = t >= 6.15;
-          const snapBurst = snapped ? Math.exp(-(t - 6.15) * 5.5) : 0;
-          const sc = 1.04 + snapBurst * 0.14;
+          const burst = snapped ? Math.exp(-(t - 6.15) * 5.0) : 0;
+          const sc = 1.04 + burst * 0.12;
           pose.scaleX = sc;
           pose.scaleY = sc;
           pose.scaleZ = sc;
-          pose.posZ = snapped ? 0.24 * snapBurst : -0.05;
-          pose.rotX = snapped ? -0.14 * snapBurst : -0.06;
-          pose.rightArmPitch = -1.25;
-          pose.emissiveIntensity = snapped ? 0.95 * snapBurst + 0.45 : 0.6;
+          pose.emissiveIntensity = snapped ? 0.95 * burst + 0.45 : 0.62;
+          setBoneTarget(bones, 'spine', -0.14, snapped ? -0.22 : 0.14, 0);
+          setBoneTarget(bones, 'head', -0.06, snapped ? 0.2 : -0.1, 0);
+          setBoneTarget(bones, 'rightUpperArm', -2.55 + burst * 0.3, 0, -0.32 + dropR);
+          setBoneTarget(bones, 'rightForeArm', snapped ? -0.55 : -0.2, 0, 0.18);
+          setBoneTarget(bones, 'leftUpperArm', -0.45, 0, 0.42 + dropL);
+          setBoneTarget(bones, 'leftForeArm', -1.45, 0, -0.3);
         }
       } else {
-        // Paisa Flex Special: brief crouch -> emissive scale pulse -> forward burst lunge
-        const isCharge = progress < 0.28;
-        const burst = isCharge ? progress / 0.28 : Math.sin(Math.min(1, (progress - 0.28) / 0.72) * Math.PI);
-        if (isCharge) {
-          pose.scaleY = 1 - 0.12 * burst;
-          pose.scaleX = 1 + 0.08 * burst;
-          pose.scaleZ = 1 + 0.08 * burst;
-          pose.rotX = 0.16 * burst;
-          pose.emissiveIntensity = 0.45 * burst;
+        // Paisa Flex Special: windup crouch -> explosive double-arm forward burst!
+        if (progress < 0.3) {
+          applyPowerWindup(progress / 0.3);
         } else {
-          const sc = 1 + 0.1 * burst;
-          pose.scaleX = sc;
-          pose.scaleY = sc;
-          pose.scaleZ = sc;
-          pose.posZ = 0.42 * burst;
-          pose.rotX = -0.16 * burst;
-          pose.leftArmPitch = -0.95 * burst;
-          pose.rightArmPitch = -0.95 * burst;
-          pose.emissiveIntensity = 0.88 * burst;
+          const burst = Math.sin(Math.min(1, (progress - 0.3) / 0.7) * Math.PI);
+          applyDoubleSlamThrust(burst);
         }
       }
       break;
@@ -481,56 +1102,112 @@ export function computeSheruFallbackMotion(
 
     case 'hit':
     case 'grabbed': {
-      // Backward knockback tilt + brief red emissive hit-flash
+      // Snap spine & head backward, fling both arms slightly outward, vivid red emissive flash!
+      pose.blendRate = 30;
       const recoil = Math.sin(Math.min(1, progress) * Math.PI);
-      const intensity = state.action === 'grabbed' ? 0.85 : Math.max(0.35, recoil);
-      pose.rotX = -0.34 * intensity;
-      pose.posZ = -0.22 * intensity;
-      pose.rotZ = Math.sin(elapsed * 32) * 0.06 * intensity;
-      pose.spineRotX = -0.25 * intensity;
+      const amt = state.action === 'grabbed' ? 0.85 : Math.max(0.42, recoil);
+
+      pose.posZ = -0.2 * amt;
+      pose.rotZ = Math.sin(elapsed * 32) * 0.05 * amt;
       pose.emissiveMode = 'hit_red';
-      pose.emissiveIntensity = Math.max(pose.emissiveIntensity, 0.78 * intensity);
+      pose.emissiveIntensity = Math.max(pose.emissiveIntensity, 0.82 * amt);
+
+      setBoneTarget(bones, 'hips', -0.1 * amt, 0, 0);
+      setBoneTarget(bones, 'spine', -0.38 * amt, 0.14 * amt, 0);
+      setBoneTarget(bones, 'chest', -0.24 * amt, 0, 0);
+      setBoneTarget(bones, 'head', -0.42 * amt, 0, Math.sin(elapsed * 28) * 0.12 * amt);
+
+      // Fling both arms outward & slightly back/up in recoil
+      setBoneTarget(bones, 'leftUpperArm', -0.48 * amt, -0.25 * amt, 0.92 * amt + dropL);
+      setBoneTarget(bones, 'leftForeArm', -0.55 * amt, 0, -0.15);
+      setBoneTarget(bones, 'rightUpperArm', -0.48 * amt, 0.25 * amt, -0.92 * amt + dropR);
+      setBoneTarget(bones, 'rightForeArm', -0.55 * amt, 0, 0.15);
+
+      // Staggered knees
+      setBoneTarget(bones, 'leftThigh', -0.22 * amt, 0, 0.1);
+      setBoneTarget(bones, 'leftShin', 0.42 * amt, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.18 * amt, 0, -0.1);
+      setBoneTarget(bones, 'rightShin', 0.34 * amt, 0, 0);
       break;
     }
 
     case 'jump': {
-      // Smooth upward tilt/stretch during air time
-      const airLift = Math.min(1, Math.max(0, state.y / 2.2));
-      const stretch = state.vy > 0 ? 0.09 * Math.min(1, state.vy / 9) : -0.04 * airLift;
+      // Athletic airborne tuck: knees tucked cleanly, guard arms lifted, slight upward stretch
+      pose.blendRate = 18;
+      const rising = state.vy > 0;
+      const stretch = rising ? 0.07 * Math.min(1, state.vy / 9) : -0.03;
       pose.scaleY = 1 + stretch;
-      pose.scaleX = 1 - stretch * 0.45;
-      pose.scaleZ = 1 - stretch * 0.45;
-      pose.rotX = state.vy > 0 ? -0.14 : 0.12;
+      pose.scaleX = 1 - stretch * 0.4;
+      pose.scaleZ = 1 - stretch * 0.4;
+
+      setBoneTarget(bones, 'spine', rising ? 0.18 : 0.08, -0.1, 0);
+      setBoneTarget(bones, 'head', rising ? -0.12 : 0.12, 0.18, 0);
+      setBoneTarget(bones, 'leftUpperArm', rising ? -1.18 : -0.82, 0.1, 0.48 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.48, 0, -0.28);
+      setBoneTarget(bones, 'rightUpperArm', rising ? -1.05 : -0.72, -0.1, -0.48 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.52, 0, 0.28);
+      // Tucked airborne martial-arts legs
+      setBoneTarget(bones, 'leftThigh', rising ? -1.05 : -0.52, 0, 0.08);
+      setBoneTarget(bones, 'leftShin', rising ? 1.52 : 0.85, 0, 0);
+      setBoneTarget(bones, 'rightThigh', rising ? -0.68 : -0.28, 0, -0.08);
+      setBoneTarget(bones, 'rightShin', rising ? 1.25 : 0.56, 0, 0);
       break;
     }
 
     case 'ko':
     case 'knockdown': {
-      // Smooth 90-degree backward fall onto the ground (y = 0) and stay flat
+      // Smoothly fall 90° backward onto floor (y = 0) with relaxed splayed limbs and stay flat!
+      pose.blendRate = 14;
       const eased = 1 - Math.pow(1 - Math.min(1, Math.max(0, koProgress)), 3);
       pose.rotX = -(Math.PI / 2) * eased;
-      // Lift pivot gently by half torso thickness (~0.24) as body rotates flat so back rests cleanly on y = 0
       pose.posY = 0.24 * eased;
       pose.posZ = -0.28 * eased;
       pose.koFallProgress = eased;
+
+      setBoneTarget(bones, 'hips', 0, 0, 0);
+      setBoneTarget(bones, 'spine', -0.08 * eased, 0, 0);
+      setBoneTarget(bones, 'chest', -0.05 * eased, 0, 0);
+      setBoneTarget(bones, 'head', -0.14 * eased, 0.22 * eased, 0.18 * eased);
+
+      // Relaxed limbs splayed outward on the floor
+      setBoneTarget(bones, 'leftUpperArm', -0.12 * eased, 0, 0.62 * eased + dropL);
+      setBoneTarget(bones, 'leftForeArm', -0.26 * eased, 0, 0.1 * eased);
+      setBoneTarget(bones, 'rightUpperArm', -0.18 * eased, 0, -0.58 * eased + dropR);
+      setBoneTarget(bones, 'rightForeArm', -0.22 * eased, 0, -0.1 * eased);
+      setBoneTarget(bones, 'leftThigh', -0.08 * eased, 0.12 * eased, 0.16 * eased);
+      setBoneTarget(bones, 'leftShin', 0.22 * eased, 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.05 * eased, -0.1 * eased, -0.14 * eased);
+      setBoneTarget(bones, 'rightShin', 0.16 * eased, 0, 0);
+      break;
+    }
+
+    case 'getup': {
+      pose.blendRate = 14;
+      const rise = 1 - Math.min(1, progress);
+      pose.rotX = -(Math.PI * 0.45) * rise;
+      pose.posY = 0.16 * rise;
+      setBoneTarget(bones, 'spine', 0.28 * rise + 0.12 * (1 - rise), 0, 0);
+      setBoneTarget(bones, 'leftThigh', -0.55 * rise - 0.32 * (1 - rise), 0, 0.08);
+      setBoneTarget(bones, 'leftShin', 0.85 * rise + 0.44 * (1 - rise), 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.35 * rise + 0.22 * (1 - rise), 0, -0.08);
+      setBoneTarget(bones, 'rightShin', 0.72 * rise + 0.36 * (1 - rise), 0, 0);
       break;
     }
 
     case 'victory': {
-      // Celebration bounce if no `wave`/`victory` clip exists
-      const bounce = Math.abs(Math.sin(elapsed * 5.8));
-      pose.posY = bounce * 0.14;
-      pose.rotZ = Math.sin(elapsed * 5.8) * 0.06;
-      pose.rightArmPitch = -1.35 + bounce * 0.22;
-      break;
-    }
-
-    case 'idle':
-    default: {
-      // Subtle alive breathing fallback if somehow even idle clip wasn't loaded
-      const breathe = Math.sin(elapsed * 3.2 + state.slot);
-      pose.scaleY = 1 + breathe * 0.015;
-      pose.scaleX = 1 - breathe * 0.008;
+      pose.blendRate = 12;
+      const pump = Math.sin(elapsed * 5.6);
+      pose.posY = Math.abs(pump) * 0.1;
+      setBoneTarget(bones, 'spine', -0.1, Math.sin(elapsed * 2.8) * 0.14, 0);
+      setBoneTarget(bones, 'head', -0.06, 0, Math.sin(elapsed * 5.6) * 0.08);
+      setBoneTarget(bones, 'rightUpperArm', -2.45 + pump * 0.25, 0, -0.32 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -0.38 + pump * 0.12, 0, 0.16);
+      setBoneTarget(bones, 'leftUpperArm', -0.45, 0, 0.42 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.35, 0, -0.25);
+      setBoneTarget(bones, 'leftThigh', -0.18, 0, 0.08);
+      setBoneTarget(bones, 'leftShin', 0.24, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.14, 0, -0.08);
+      setBoneTarget(bones, 'rightShin', 0.2, 0, 0);
       break;
     }
   }
@@ -707,9 +1384,6 @@ export function disposeSheruGlbCache(): void {
 function scheduleCacheEvictionIfUnused(): void {
   if (sheruGlbCache.activeInstances > 0 || sheruGlbCache.pendingEviction) return;
   sheruGlbCache.pendingEviction = true;
-  // Microtask delay allows synchronous match restarts (oldRig.dispose(); buildFighterRig('sheru'))
-  // to reuse the cached template with zero flicker while freeing GPU memory immediately when
-  // switching away from Sheru to another character or unmounting the engine.
   queueMicrotask(() => {
     sheruGlbCache.pendingEviction = false;
     if (sheruGlbCache.activeInstances <= 0 && sheruGlbCache.template) {
@@ -797,7 +1471,10 @@ export interface SheruGlbController {
   readonly motionGroup: THREE.Group;
   readonly mixer: THREE.AnimationMixer | null;
   readonly clipMap: SheruClipMap | null;
+  readonly skeleton: SheruSkeletonMap | null;
+  readonly boneNames: readonly string[];
   readonly activeState: SheruAnimState;
+  readonly usingProceduralBones: boolean;
   readonly handLeftBone: THREE.Object3D | null;
   readonly handRightBone: THREE.Object3D | null;
   readonly footLeftBone: THREE.Object3D | null;
@@ -806,39 +1483,11 @@ export interface SheruGlbController {
   dispose: (forceDisposeCache?: boolean) => void;
 }
 
-interface SheruBoneHandles {
-  spine: THREE.Object3D | null;
-  chest: THREE.Object3D | null;
-  upperArmL: THREE.Object3D | null;
-  upperArmR: THREE.Object3D | null;
-  handL: THREE.Object3D | null;
-  handR: THREE.Object3D | null;
-  footL: THREE.Object3D | null;
-  footR: THREE.Object3D | null;
-}
-
-function findBoneByPatterns(
-  root: THREE.Object3D,
-  patterns: readonly RegExp[],
-): THREE.Object3D | null {
-  let found: THREE.Object3D | null = null;
-  root.traverse((obj) => {
-    if (found) return;
-    const name = obj.name || '';
-    for (const pat of patterns) {
-      if (pat.test(name)) {
-        found = obj;
-        return;
-      }
-    }
-  });
-  return found;
-}
-
 /**
  * Instantiates a live `SheruGlbController` from a loaded template (`scene` + `animations`).
- * Exported directly so unit tests can instantiate & verify AnimationMixer, crossFadeTo,
- * fallback motion, Box3 normalization, and resource disposal deterministically.
+ * Captures every bone's exact rest pose BEFORE any mixer playback, drives all fighting
+ * states smoothly via Procedural Skeleton Bone Animation (pausing AnimationMixer so it
+ * NEVER overrides bone rotations), and uses AnimationMixer cleanly for dedicated clips.
  */
 export function createSheruGlbControllerFromTemplate(
   template: SheruGlbTemplate,
@@ -846,6 +1495,7 @@ export function createSheruGlbControllerFromTemplate(
     ownsTemplateResources?: boolean;
     targetHeight?: number;
     facingYOffset?: number;
+    logBones?: boolean;
   } = {},
 ): SheruGlbController {
   const ownsTemplateResources = options.ownsTemplateResources ?? false;
@@ -859,6 +1509,17 @@ export function createSheruGlbControllerFromTemplate(
     facingYOffset,
   );
 
+  // Capture all THREE.Bone nodes and exact bind/rest pose BEFORE any AnimationMixer runs!
+  const {
+    boneNames,
+    skeleton,
+    tPoseArmDropRad,
+    handLeftBone,
+    handRightBone,
+    footLeftBone,
+    footRightBone,
+  } = collectAndMapSheruSkeleton(wrapper, options.logBones ?? true);
+
   const motionGroup = new THREE.Group();
   motionGroup.name = 'sheru_glb_motion_group';
   motionGroup.rotation.order = 'YXZ';
@@ -867,10 +1528,11 @@ export function createSheruGlbControllerFromTemplate(
   const mixer = new THREE.AnimationMixer(clonedRoot);
   const clipMap = matchSheruAnimationClips(template.animations);
 
-  const actions: Record<SheruAnimState, THREE.AnimationAction | null> = {
+  const dedicatedActions: Record<SheruAnimState, THREE.AnimationAction | null> = {
     idle: null,
     walk: null,
     punch: null,
+    kick: null,
     super: null,
     hit: null,
     jump: null,
@@ -878,11 +1540,11 @@ export function createSheruGlbControllerFromTemplate(
     victory: null,
   };
 
-  const oneShotStates = new Set<SheruAnimState>(['punch', 'super', 'hit', 'ko', 'jump']);
+  const oneShotStates = new Set<SheruAnimState>(['punch', 'kick', 'super', 'hit', 'ko', 'jump']);
 
   (Object.keys(clipMap) as SheruAnimState[]).forEach((st) => {
     const clip = clipMap[st];
-    if (!clip) return;
+    if (!clip || !isDedicatedCombatClip(st, clip)) return;
     const act = mixer.clipAction(clip);
     if (oneShotStates.has(st)) {
       act.setLoop(THREE.LoopOnce, 1);
@@ -891,64 +1553,96 @@ export function createSheruGlbControllerFromTemplate(
       act.setLoop(THREE.LoopRepeat, Infinity);
       act.clampWhenFinished = false;
     }
-    actions[st] = act;
+    dedicatedActions[st] = act;
   });
 
-  // Immediately start `idle` so Sheru NEVER renders in a T-pose even on frame 0
-  let currentAction: THREE.AnimationAction | null = actions.idle;
+  // Smoothed per-bone character-space Euler angles (interpolated via THREE.MathUtils.lerp)
+  const currentBoneEulers = createZeroBonePoseMap();
+
+  // Initialize immediately into Boxer's Fighting Guard pose so Sheru NEVER renders in T-pose on Frame 0!
+  const initialGuard = computeSheruFallbackMotion(
+    {
+      action: 'idle',
+      actionTimer: 0,
+      actionDuration: 0,
+      hitFlashTimer: 0,
+      invulnTimer: 0,
+      y: 0,
+      vy: 0,
+      comboStep: 0,
+      facing: 1,
+      slot: 0,
+    },
+    Boolean(dedicatedActions.idle),
+    0,
+    0,
+    tPoseArmDropRad,
+  );
+
+  let currentAction: THREE.AnimationAction | null = null;
   let activeState: SheruAnimState = 'idle';
-  if (currentAction) {
+  let usingProceduralBones = !dedicatedActions.idle;
+
+  if (dedicatedActions.idle) {
+    currentAction = dedicatedActions.idle;
     currentAction.reset().setEffectiveWeight(1).play();
     mixer.update(0.016);
+  } else {
+    for (const key of SHERU_BONE_KEYS) {
+      const target = initialGuard.bones[key];
+      currentBoneEulers[key].x = target.x;
+      currentBoneEulers[key].y = target.y;
+      currentBoneEulers[key].z = target.z;
+      const rec = skeleton[key];
+      if (rec) {
+        applyCharacterSpaceEulerToBone(rec, target.x, target.y, target.z);
+      }
+    }
+    motionGroup.position.set(initialGuard.posX, initialGuard.posY, initialGuard.posZ);
   }
-
-  const bones: SheruBoneHandles = {
-    spine: findBoneByPatterns(clonedRoot, [/^spine$/i, /spine/i]),
-    chest: findBoneByPatterns(clonedRoot, [/^chest$/i, /spine2/i, /upperchest/i]),
-    upperArmL: findBoneByPatterns(clonedRoot, [/^upperarm\.l$/i, /left.*arm/i, /arm\.l/i]),
-    upperArmR: findBoneByPatterns(clonedRoot, [/^upperarm\.r$/i, /right.*arm/i, /arm\.r/i]),
-    handL: findBoneByPatterns(clonedRoot, [/^hand\.l$/i, /left.*hand/i]),
-    handR: findBoneByPatterns(clonedRoot, [/^hand\.r$/i, /right.*hand/i]),
-    footL: findBoneByPatterns(clonedRoot, [/^foot\.l$/i, /left.*foot/i]),
-    footR: findBoneByPatterns(clonedRoot, [/^foot\.r$/i, /right.*foot/i]),
-  };
 
   let lastFighterAction: FighterAction = 'idle';
   let lastActionTimer = 0;
   let koFallProgress = 0;
-  let smoothPosX = 0;
-  let smoothPosY = 0;
-  let smoothPosZ = 0;
-  let smoothRotX = 0;
-  let smoothRotY = 0;
-  let smoothRotZ = 0;
-  let smoothScaleX = 1;
-  let smoothScaleY = 1;
-  let smoothScaleZ = 1;
+  let smoothPosX = initialGuard.posX;
+  let smoothPosY = initialGuard.posY;
+  let smoothPosZ = initialGuard.posZ;
+  let smoothRotX = initialGuard.rotX;
+  let smoothRotY = initialGuard.rotY;
+  let smoothRotZ = initialGuard.rotZ;
+  let smoothScaleX = initialGuard.scaleX;
+  let smoothScaleY = initialGuard.scaleY;
+  let smoothScaleZ = initialGuard.scaleZ;
   let disposed = false;
 
-  const transitionToAction = (nextState: SheruAnimState, forceRestart: boolean) => {
-    const targetClipAction = actions[nextState] ?? actions.idle;
-    activeState = nextState;
+  const stopMixerForProcedural = () => {
+    if (currentAction) {
+      mixer.stopAllAction();
+      currentAction = null;
+    }
+  };
 
-    if (!targetClipAction) return;
-    if (targetClipAction === currentAction && !forceRestart) {
-      if (!targetClipAction.isRunning()) {
-        targetClipAction.reset().play();
+  const transitionToDedicatedClip = (nextState: SheruAnimState, forceRestart: boolean) => {
+    const targetAction = dedicatedActions[nextState];
+    if (!targetAction) return;
+
+    if (targetAction === currentAction && !forceRestart) {
+      if (!targetAction.isRunning()) {
+        targetAction.reset().play();
       }
       return;
     }
 
-    targetClipAction.enabled = true;
-    targetClipAction.reset();
-    targetClipAction.setEffectiveTimeScale(1);
-    targetClipAction.setEffectiveWeight(1);
-    targetClipAction.play();
+    targetAction.enabled = true;
+    targetAction.reset();
+    targetAction.setEffectiveTimeScale(1);
+    targetAction.setEffectiveWeight(1);
+    targetAction.play();
 
-    if (currentAction && currentAction !== targetClipAction) {
-      currentAction.crossFadeTo(targetClipAction, SHERU_CROSSFADE_DURATION, false);
+    if (currentAction && currentAction !== targetAction) {
+      currentAction.crossFadeTo(targetAction, SHERU_CROSSFADE_DURATION, false);
     }
-    currentAction = targetClipAction;
+    currentAction = targetAction;
   };
 
   const update = (state: FighterState, elapsed: number, dt: number) => {
@@ -956,7 +1650,7 @@ export function createSheruGlbControllerFromTemplate(
 
     const safeDt = Math.min(Math.max(dt, 0), 0.1);
     const desiredState = mapFighterActionToSheruState(state.action);
-    const hasExactClip = Boolean(actions[desiredState]);
+    const hasDedicatedClip = Boolean(dedicatedActions[desiredState]);
 
     // Detect re-triggered one-shot attacks (e.g. punch -> punch combo reset where actionTimer drops)
     const actionRestarted =
@@ -964,12 +1658,15 @@ export function createSheruGlbControllerFromTemplate(
       state.actionTimer < lastActionTimer - 0.02 &&
       oneShotStates.has(desiredState);
 
-    const effectiveClipState: SheruAnimState = hasExactClip ? desiredState : 'idle';
-    if (
-      effectiveClipState !== activeState ||
-      (hasExactClip && actionRestarted)
-    ) {
-      transitionToAction(effectiveClipState, hasExactClip && actionRestarted);
+    activeState = desiredState;
+    usingProceduralBones = !hasDedicatedClip;
+
+    if (hasDedicatedClip) {
+      transitionToDedicatedClip(desiredState, actionRestarted);
+      mixer.update(safeDt);
+    } else {
+      // Pause/stop AnimationMixer during procedural states so it NEVER overrides our bone poses!
+      stopMixerForProcedural();
     }
 
     // Track KO fall progress smoothly over ~0.42s and hold flat at 1.0 until recovery
@@ -979,46 +1676,44 @@ export function createSheruGlbControllerFromTemplate(
       koFallProgress = Math.max(0, koFallProgress - safeDt * 4.5);
     }
 
-    // Advance AnimationMixer every frame
-    mixer.update(safeDt);
-
-    // Compute procedural fallback motion for missing clips & hit/super feedback
-    const fallback = computeSheruFallbackMotion(
+    // Compute full-body procedural bone targets + root motion + emissive hit/super feedback
+    const pose = computeSheruFallbackMotion(
       state,
-      hasExactClip,
+      hasDedicatedClip,
       elapsed,
       koFallProgress,
+      tPoseArmDropRad,
     );
 
-    // Smooth exponential damping on motionGroup transform so transitions never pop
-    const lerpFactor = 1 - Math.exp(-20 * Math.max(safeDt, 0.008));
-    smoothPosX += (fallback.posX - smoothPosX) * lerpFactor;
-    smoothPosY += (fallback.posY - smoothPosY) * lerpFactor;
-    smoothPosZ += (fallback.posZ - smoothPosZ) * lerpFactor;
-    smoothRotX += (fallback.rotX - smoothRotX) * lerpFactor;
-    smoothRotY += (fallback.rotY - smoothRotY) * lerpFactor;
-    smoothRotZ += (fallback.rotZ - smoothRotZ) * lerpFactor;
-    smoothScaleX += (fallback.scaleX - smoothScaleX) * lerpFactor;
-    smoothScaleY += (fallback.scaleY - smoothScaleY) * lerpFactor;
-    smoothScaleZ += (fallback.scaleZ - smoothScaleZ) * lerpFactor;
+    // Smoothly blend root motionGroup & all 12 skeleton bones via THREE.MathUtils.lerp
+    const blendAlpha = 1 - Math.exp(-pose.blendRate * Math.max(safeDt, 0.008));
+
+    smoothPosX = THREE.MathUtils.lerp(smoothPosX, pose.posX, blendAlpha);
+    smoothPosY = THREE.MathUtils.lerp(smoothPosY, pose.posY, blendAlpha);
+    smoothPosZ = THREE.MathUtils.lerp(smoothPosZ, pose.posZ, blendAlpha);
+    smoothRotX = THREE.MathUtils.lerp(smoothRotX, pose.rotX, blendAlpha);
+    smoothRotY = THREE.MathUtils.lerp(smoothRotY, pose.rotY, blendAlpha);
+    smoothRotZ = THREE.MathUtils.lerp(smoothRotZ, pose.rotZ, blendAlpha);
+    smoothScaleX = THREE.MathUtils.lerp(smoothScaleX, pose.scaleX, blendAlpha);
+    smoothScaleY = THREE.MathUtils.lerp(smoothScaleY, pose.scaleY, blendAlpha);
+    smoothScaleZ = THREE.MathUtils.lerp(smoothScaleZ, pose.scaleZ, blendAlpha);
 
     motionGroup.position.set(smoothPosX, smoothPosY, smoothPosZ);
     motionGroup.rotation.set(smoothRotX, smoothRotY, smoothRotZ);
     motionGroup.scale.set(smoothScaleX, smoothScaleY, smoothScaleZ);
 
-    // Layer subtle additive bone motion AFTER mixer.update() for punch/block/hit expressiveness
-    if (bones.spine) {
-      bones.spine.rotation.x += fallback.spineRotX;
-      bones.spine.rotation.y += fallback.spineRotY;
-    }
-    if (bones.chest && fallback.spineRotY !== 0) {
-      bones.chest.rotation.y += fallback.spineRotY * 0.5;
-    }
-    if (bones.upperArmR && fallback.rightArmPitch !== 0) {
-      bones.upperArmR.rotation.x += fallback.rightArmPitch;
-    }
-    if (bones.upperArmL && fallback.leftArmPitch !== 0) {
-      bones.upperArmL.rotation.x += fallback.leftArmPitch;
+    if (usingProceduralBones) {
+      for (let i = 0; i < SHERU_BONE_KEYS.length; i++) {
+        const key = SHERU_BONE_KEYS[i];
+        const rec = skeleton[key];
+        if (!rec) continue;
+        const cur = currentBoneEulers[key];
+        const tgt = pose.bones[key];
+        cur.x = THREE.MathUtils.lerp(cur.x, tgt.x, blendAlpha);
+        cur.y = THREE.MathUtils.lerp(cur.y, tgt.y, blendAlpha);
+        cur.z = THREE.MathUtils.lerp(cur.z, tgt.z, blendAlpha);
+        applyCharacterSpaceEulerToBone(rec, cur.x, cur.y, cur.z);
+      }
     }
 
     // Apply per-instance emissive hit-flash (red) / super aura (gold) / wake-up shimmer
@@ -1034,15 +1729,15 @@ export function createSheruGlbControllerFromTemplate(
           ? std.userData.origEmissiveIntensity
           : 0;
 
-      if (fallback.emissiveMode === 'hit_red' && fallback.emissiveIntensity > 0) {
+      if (pose.emissiveMode === 'hit_red' && pose.emissiveIntensity > 0) {
         std.emissive.copy(_hitFlashColor);
-        std.emissiveIntensity = fallback.emissiveIntensity;
-      } else if (fallback.emissiveMode === 'super_gold' && fallback.emissiveIntensity > 0) {
+        std.emissiveIntensity = pose.emissiveIntensity;
+      } else if (pose.emissiveMode === 'super_gold' && pose.emissiveIntensity > 0) {
         std.emissive.copy(_superAuraColor);
-        std.emissiveIntensity = fallback.emissiveIntensity;
-      } else if (fallback.emissiveMode === 'wakeup_white' && fallback.emissiveIntensity > 0) {
+        std.emissiveIntensity = pose.emissiveIntensity;
+      } else if (pose.emissiveMode === 'wakeup_white' && pose.emissiveIntensity > 0) {
         std.emissive.copy(_whiteFlashColor);
-        std.emissiveIntensity = fallback.emissiveIntensity;
+        std.emissiveIntensity = pose.emissiveIntensity;
       } else {
         _tmpColor.setHex(origHex);
         std.emissive.copy(_tmpColor);
@@ -1082,13 +1777,18 @@ export function createSheruGlbControllerFromTemplate(
     motionGroup,
     mixer,
     clipMap,
+    skeleton,
+    boneNames,
     get activeState() {
       return activeState;
     },
-    handLeftBone: bones.handL,
-    handRightBone: bones.handR,
-    footLeftBone: bones.footL,
-    footRightBone: bones.footR,
+    get usingProceduralBones() {
+      return usingProceduralBones;
+    },
+    handLeftBone,
+    handRightBone,
+    footLeftBone,
+    footRightBone,
     update,
     dispose,
   };
@@ -1098,7 +1798,7 @@ export function createSheruGlbControllerFromTemplate(
  * Attaches Sheru's rigged GLB model (`./models/sheru.glb`) into `bodyGroup` while keeping
  * `fallbackPelvis` visible until the GLB finishes loading (or if loading fails).
  * Returns a proxy controller whose `.update()` and `.dispose()` manage the async lifecycle,
- * AnimationMixer, and clean GPU memory release when switching characters or restarting.
+ * Procedural Skeleton Bone Animation, AnimationMixer, and clean GPU memory release.
  */
 export function attachSheruGlbModel(
   bodyGroup: THREE.Group,
@@ -1151,8 +1851,17 @@ export function attachSheruGlbModel(
     get clipMap() {
       return inner ? inner.clipMap : null;
     },
+    get skeleton() {
+      return inner ? inner.skeleton : null;
+    },
+    get boneNames() {
+      return inner ? inner.boneNames : [];
+    },
     get activeState() {
       return inner ? inner.activeState : 'idle';
+    },
+    get usingProceduralBones() {
+      return inner ? inner.usingProceduralBones : false;
     },
     get handLeftBone() {
       return inner ? inner.handLeftBone : null;
@@ -1203,4 +1912,5 @@ export function resetSheruGlbCacheForTests(): void {
   sheruGlbCache.waiters.clear();
   sheruGlbCache.activeInstances = 0;
   sheruGlbCache.pendingEviction = false;
+  hasLoggedSheruBones = false;
 }
