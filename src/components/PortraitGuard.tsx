@@ -51,7 +51,7 @@ export function PortraitGuard({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Rotate to landscape for Dangal"
+      aria-label="Rotate to landscape for OG Sheru: Street Brawl"
       data-testid="portrait-rotate-overlay"
       className="portrait-rotate-guard safe-pad-modal fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] flex-col items-center justify-center overflow-hidden bg-[#0b0807] text-center"
     >
@@ -125,10 +125,10 @@ export function PortraitGuard({
 
         {/* Bold Arcade Callout */}
         <div className="mb-2 inline-block bg-[#dc2626] px-3 py-0.5 font-display text-xs font-extrabold uppercase tracking-[0.22em] text-white shadow-[3px_3px_0_#0f0a06]">
-          DESI DANGAL
+          OG SHERU: STREET BRAWL
         </div>
         <h2 className="font-display text-3xl font-extrabold uppercase italic leading-tight tracking-wider text-[#facc15] news-stroke">
-          ROTATE TO LANDSCAPE FOR DANGAL
+          ROTATE TO LANDSCAPE TO BRAWL
         </h2>
         <p className="mt-2.5 text-xs font-semibold leading-relaxed text-[#d6d3d1]">
           Turn your phone sideways for full-screen 3D arena action and ergonomic arcade controls.

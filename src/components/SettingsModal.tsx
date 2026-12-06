@@ -21,6 +21,7 @@ import {
   getDeviceLabel,
   getDisplayNameForDevice,
   type DeviceMode,
+  type DeviceModeSource,
 } from '../game/deviceMode';
 import type { PlayerProfile } from '../game/playerAccount';
 import {
@@ -35,6 +36,7 @@ import { GameLogoBadge } from './GameLogoBadge';
 interface SettingsModalProps {
   profile: PlayerProfile;
   deviceMode: DeviceMode | null;
+  deviceSource?: DeviceModeSource;
   muted: boolean;
   musicMuted: boolean;
   onToggleMute: () => void;
@@ -49,6 +51,7 @@ interface SettingsModalProps {
 export function SettingsModal({
   profile,
   deviceMode,
+  deviceSource = 'auto',
   muted,
   musicMuted,
   onToggleMute,
@@ -242,7 +245,7 @@ export function SettingsModal({
               data-testid="settings-current-device"
               className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#d6d3d1]"
             >
-              {getDeviceLabel(deviceMode)}
+              {getDeviceLabel(deviceMode)} · {deviceSource === 'auto' ? 'AUTO' : 'MANUAL'}
             </span>
           </button>
 
@@ -355,7 +358,7 @@ export function SettingsModal({
                 {DEVELOPER_NAME}
               </div>
               <div className="mt-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#fde047]/90">
-                DESI DANGAL · OFFICIAL STUDIO
+                OG SHERU: STREET BRAWL · OFFICIAL STUDIO
               </div>
             </div>
           </div>

@@ -30,7 +30,7 @@ export function GameLogoBadge({
   shape = 'rounded',
   variant = 'corner',
   testId,
-  alt = 'DESI DANGAL Official Logo',
+  alt = 'OG SHERU: STREET BRAWL Official Logo',
   className = '',
 }: GameLogoBadgeProps) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -103,7 +103,7 @@ export function GameLogoBadge({
             strokeWidth="5"
             paintOrder="stroke fill"
           >
-            DD
+            OG
           </text>
           <rect x="20" y="83" width="80" height="16" rx="2" fill="#facc15" stroke="#0f0a06" strokeWidth="2" />
           <text
@@ -116,7 +116,7 @@ export function GameLogoBadge({
             letterSpacing="1.1"
             fill="#140c08"
           >
-            DESI DANGAL
+            OG SHERU
           </text>
         </svg>
       )}

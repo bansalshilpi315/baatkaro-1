@@ -1,6 +1,6 @@
 {
-  "name": "DESI SHOWDOWN",
-  "description": "A procedural 2.5D Indian satire arcade fighting game built with Three.js, React, Tailwind CSS, and Web Audio API.",
+  "name": "OG Sheru: Street Brawl",
+  "description": "OG SHERU: STREET BRAWL — A 3D Indian street arcade fighting game built with Three.js, React, Tailwind CSS, and Web Audio API.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

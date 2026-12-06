@@ -99,8 +99,8 @@ export function AuthGateScreen({
           <div className="flex items-center gap-2">
             <Swords className="h-5 w-5 text-[#facc15]" aria-hidden="true" />
             <div>
-              <h1 className="auth-gate-title font-display text-2xl font-extrabold uppercase italic leading-none tracking-wider text-white">
-                DESI DANGAL
+              <h1 className="auth-gate-title font-display text-xl font-extrabold uppercase italic leading-none tracking-wider text-white sm:text-2xl">
+                OG SHERU: STREET BRAWL
               </h1>
               <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#fef08a]">
                 {isMobile ? 'MOBILE QUICK START' : 'PLAYER SIGN IN'}

@@ -2,9 +2,34 @@ import type { PlayerProfile } from './playerAccount';
 import { safeGetItem, safeRemoveItem, safeSetItem } from '../utils/safeStorage';
 
 export type DeviceMode = 'tv' | 'pc' | 'mobile';
+export type DeviceModeSource = 'auto' | 'manual';
 
 export const DEVICE_STORAGE_KEY = 'desi_dangal_device';
 export const TUTORIAL_DONE_STORAGE_KEY = 'desi_dangal_tutorial_done';
+
+export interface DeviceDetectionEnv {
+  userAgent: string;
+  maxTouchPoints: number;
+  pointerCoarse: boolean;
+  hoverNone: boolean;
+}
+
+export interface DeviceModeResolution {
+  mode: DeviceMode;
+  source: DeviceModeSource;
+}
+
+/**
+ * TV browser / Android TV / Smart TV user-agent signatures (case-insensitive).
+ * Evaluated FIRST so TV boxes running Android / Chromium are never misclassified as mobile.
+ */
+const TV_USER_AGENT_REGEX =
+  /smarttv|tizen|web0s|webos|android[\s_-]*tv|googletv|bravia|\baft[a-z0-9]*|firetv|hbbtv|netcast|viera|roku|crkey/i;
+
+/**
+ * Standard mobile & tablet user-agent signatures.
+ */
+const MOBILE_USER_AGENT_REGEX = /mobi|android|iphone|ipad|ipod|mobile/i;
 
 export type CombatKeyAction =
   | 'left'
@@ -32,6 +57,61 @@ export function saveDeviceMode(mode: DeviceMode): void {
 
 export function clearDeviceMode(): void {
   safeRemoveItem(DEVICE_STORAGE_KEY);
+}
+
+export function readBrowserDeviceEnv(): DeviceDetectionEnv {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const maxTouchPoints =
+    typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number'
+      ? navigator.maxTouchPoints
+      : 0;
+  const hasMatchMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+  const pointerCoarse = hasMatchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+  const hoverNone = hasMatchMedia ? window.matchMedia('(hover: none)').matches : false;
+  return {
+    userAgent: ua,
+    maxTouchPoints,
+    pointerCoarse,
+    hoverNone,
+  };
+}
+
+/**
+ * Smart automatic device detection with strict priority order:
+ * 1. TV: Matches Smart TV / Android TV / Fire TV / Tizen / WebOS / Roku / Chromecast UA signatures.
+ * 2. Mobile (works even in "Desktop Site" mode): Matches mobile UA OR coarse primary touch pointer
+ *    OR touch hardware without hover (keeps touchscreen laptops on 'pc' since they report fine pointer + hover).
+ * 3. PC / Laptop: Default fallback.
+ */
+export function detectDeviceMode(env?: DeviceDetectionEnv): DeviceMode {
+  const target = env ?? readBrowserDeviceEnv();
+  const ua = target.userAgent || '';
+
+  if (TV_USER_AGENT_REGEX.test(ua)) {
+    return 'tv';
+  }
+
+  const isMobileUa = MOBILE_USER_AGENT_REGEX.test(ua);
+  const isMobileTouchHardware =
+    target.pointerCoarse || (target.maxTouchPoints > 0 && target.hoverNone);
+
+  if (isMobileUa || isMobileTouchHardware) {
+    return 'mobile';
+  }
+
+  return 'pc';
+}
+
+/**
+ * Resolves the active device mode: honors any saved manual user override from
+ * Settings -> Switch Device first, otherwise runs automatic device detection.
+ */
+export function resolveActiveDeviceMode(env?: DeviceDetectionEnv): DeviceModeResolution {
+  const saved = loadDeviceMode();
+  if (saved) {
+    return { mode: saved, source: 'manual' };
+  }
+  return { mode: detectDeviceMode(env), source: 'auto' };
 }
 
 export function loadTutorialDone(): boolean {

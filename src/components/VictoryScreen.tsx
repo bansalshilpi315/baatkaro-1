@@ -90,7 +90,7 @@ export function VictoryScreen({
           data-testid="breaking-bakwas-paper"
           className="victory-paper relative w-full max-w-[430px] -rotate-[1.5deg] border-2 border-[#231d18] bg-[#f5efe0] px-5 py-4 text-[#191512] shadow-[0_18px_45px_rgba(0,0,0,0.75),6px_6px_0_rgba(17,11,8,0.85)]"
         >
-          {/* Thin Double Rules + Bold Serif Masthead + Official Desi Dangal Seal */}
+          {/* Thin Double Rules + Bold Serif Masthead + Official OG Sheru Seal */}
           <header className="flex items-center justify-between gap-2 border-y-[3px] border-double border-[#1c1917] py-1.5">
             <h1
               id="breaking-bakwas-masthead"
@@ -103,7 +103,7 @@ export function VictoryScreen({
               shape="circle"
               variant="seal"
               sizeClass="h-9 w-9 -rotate-6 sm:h-11 sm:w-11"
-              alt="DESI DANGAL Official Newspaper Seal"
+              alt="OG SHERU: STREET BRAWL Official Newspaper Seal"
             />
           </header>
 

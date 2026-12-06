@@ -350,6 +350,6 @@ test('PART 3: Settings Modal Bug Report Copy Email & About Developer metadata ma
   ]);
   assert.equal(
     DEVELOPER_VISION_NOTE,
-    "Hi! I'm Ansh Bansal — I love building 3D browser games, animating characters, and turning creative ideas into playable worlds. I created DESI DANGAL with a simple goal: to fuse classic arcade fighting energy with relatable desi characters, school & mohalla legends, and over-the-top superpowers that anyone can play instantly right in their browser without heavy downloads.",
+    "Hi! I'm Ansh Bansal — I love building 3D browser games, animating characters, and turning creative ideas into playable worlds. I created OG SHERU: STREET BRAWL with a simple goal: to fuse classic arcade fighting energy with relatable desi characters, school & mohalla legends, and over-the-top superpowers that anyone can play instantly right in their browser without heavy downloads.",
   );
 });

@@ -30,7 +30,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
     let fadeTimer = 0;
     let finishTimer = 0;
 
-    // 1. Strict 2.0-second DESI DANGAL ARENA splash timer + Stage 2 transition
+    // 1. Strict 2.0-second OG SHERU: STREET BRAWL splash timer + Stage 2 transition
     const splashPromise = new Promise<void>((resolve) => {
       splashTimer = window.setTimeout(() => {
         if (cancelled) {
@@ -134,7 +134,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
                 paintOrder: 'stroke fill',
               }}
             >
-              DESI DANGAL ARENA
+              OG SHERU: STREET BRAWL
             </h1>
             <div
               aria-hidden="true"
@@ -153,10 +153,10 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
               sizeClass="mb-2.5 h-14 w-14 sm:mb-3 sm:h-20 sm:w-20"
             />
             <div className="mb-1.5 inline-block bg-[#dc2626] px-3 py-0.5 font-display text-xs font-extrabold uppercase tracking-[0.22em] text-white shadow-[3px_3px_0_#0f0a06]">
-              DESI DANGAL
+              OG SHERU
             </div>
             <h2 className="font-display text-3xl font-extrabold uppercase italic tracking-wider text-[#facc15] news-stroke sm:text-5xl">
-              DESI DANGAL ARENA
+              OG SHERU: STREET BRAWL
             </h2>
 
             {/* Modern Horizontal Asset Progress Bar (0% - 100%) */}

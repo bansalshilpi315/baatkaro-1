@@ -1,10 +1,12 @@
-import { ArrowLeft, Monitor, Smartphone, Tv } from 'lucide-react';
-import type { DeviceMode } from '../game/deviceMode';
+import { ArrowLeft, Monitor, RotateCcw, Smartphone, Tv } from 'lucide-react';
+import type { DeviceMode, DeviceModeSource } from '../game/deviceMode';
 import { GameLogoBadge } from './GameLogoBadge';
 
 interface DeviceSelectScreenProps {
   currentDevice: DeviceMode | null;
+  deviceSource?: DeviceModeSource;
   onSelectDevice: (mode: DeviceMode) => void;
+  onResetAutoDetect?: () => void;
   onCancel?: () => void;
 }
 
@@ -46,7 +48,9 @@ const DEVICE_OPTIONS: readonly DeviceOption[] = [
 
 export function DeviceSelectScreen({
   currentDevice,
+  deviceSource = 'auto',
   onSelectDevice,
+  onResetAutoDetect,
   onCancel,
 }: DeviceSelectScreenProps) {
   return (
@@ -66,10 +70,10 @@ export function DeviceSelectScreen({
             />
             <div>
               <div className="font-display text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#fef08a]">
-                DESI DANGAL · SETUP
+                OG SHERU: STREET BRAWL · SWITCH DEVICE
               </div>
               <h1 className="device-select-heading font-display text-2xl font-extrabold uppercase italic leading-none tracking-wider text-white sm:text-3xl">
-                Where are you playing?
+                Choose Control Mode
               </h1>
             </div>
           </div>
@@ -90,7 +94,7 @@ export function DeviceSelectScreen({
         {/* 3 Large High-Contrast Device Cards */}
         <div className="device-select-body flex flex-1 flex-col justify-center p-4 sm:p-6">
           <p className="device-select-sub mb-4 text-center text-xs font-semibold text-[#d6d3d1] sm:text-sm">
-            Pick your platform to tailor controls, HUD, and sign-in. You can change this anytime in Settings.
+            Device mode is detected automatically on launch. Override controls manually below or reset to Auto-Detect anytime.
           </p>
 
           <div className="device-select-grid grid grid-cols-3 gap-3 sm:gap-5">
@@ -114,7 +118,7 @@ export function DeviceSelectScreen({
                 >
                   {isSelected && (
                     <span className="device-select-current absolute top-2 right-2 bg-[#facc15] px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#120d0a]">
-                      ACTIVE
+                      {deviceSource === 'auto' ? 'AUTO' : 'ACTIVE'}
                     </span>
                   )}
 
@@ -142,8 +146,21 @@ export function DeviceSelectScreen({
             })}
           </div>
 
-          <div className="device-select-footer mt-4 text-center font-mono-num text-[11px] font-semibold tracking-wide text-[#a8a29e]">
-            Use Arrow Keys + Enter / OK, Mouse, or Tap to select
+          <div className="device-select-footer mt-4 flex flex-wrap items-center justify-center gap-3 text-center">
+            {onResetAutoDetect && deviceSource === 'manual' && (
+              <button
+                type="button"
+                data-testid="device-reset-auto-btn"
+                onClick={onResetAutoDetect}
+                className="flex cursor-pointer items-center gap-1.5 border border-[#facc15]/60 bg-[#1f1812] px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#fde047] transition-colors hover:bg-[#facc15] hover:text-[#120d0a]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset to Auto-Detect</span>
+              </button>
+            )}
+            <span className="font-mono-num text-[11px] font-semibold tracking-wide text-[#a8a29e]">
+              Use Arrow Keys + Enter / OK, Mouse, or Tap to select
+            </span>
           </div>
         </div>
       </div>

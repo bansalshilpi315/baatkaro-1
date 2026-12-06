@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   clearDeviceMode,
+  detectDeviceMode,
   DEVICE_STORAGE_KEY,
   getDisplayNameForDevice,
   hasHeldCombatDirection,
   loadDeviceMode,
   loadTutorialDone,
   mapCombatKeyCode,
+  resolveActiveDeviceMode,
   saveDeviceMode,
   saveTutorialDone,
   shouldShowTouchControls,
@@ -200,4 +204,119 @@ test('2D spatial D-pad navigation picks nearest element in each cardinal directi
   assert.equal(pickNextFocusableIndex(rects, 1, 'down'), 3);
   assert.equal(pickNextFocusableIndex(rects, 3, 'up'), 1);
   assert.equal(pickNextFocusableIndex(rects, 0, 'left'), -1);
+});
+
+test('smart auto-device detection prioritizes TV signatures over Android/Mobile', () => {
+  const tvUserAgents = [
+    'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36',
+    'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0',
+    'Mozilla/5.0 (Linux; WebOS 5.0) AppleWebKit/537.36',
+    'Mozilla/5.0 (Linux; Android 11; Android TV Build/RTM) AppleWebKit/537.36',
+    'Mozilla/5.0 (Linux; Android 12; GoogleTV Streamer) AppleWebKit/537.36',
+    'Mozilla/5.0 (Linux; Android 10; BRAVIA 4K VH2) AppleWebKit/537.36',
+    'Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7285) AppleWebKit/537.36',
+    'Mozilla/5.0 (Linux; FireTV Stick) AppleWebKit/537.36',
+    'HbbTV/1.5.1 (+DL; Samsung; SmartTV2022)',
+    'Mozilla/5.0 (Linux; NetCast.TV-2021) AppleWebKit/537.36',
+    'Mozilla/5.0 (Linux; Viera; rv:40.0) Gecko/20100101',
+    'Roku/DVP-11.5 (11.5.0.4312)',
+    'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 CrKey/1.56',
+  ];
+
+  for (const ua of tvUserAgents) {
+    assert.equal(
+      detectDeviceMode({
+        userAgent: ua,
+        maxTouchPoints: 0,
+        pointerCoarse: false,
+        hoverNone: false,
+      }),
+      'tv',
+      `Expected TV detection for UA: ${ua}`,
+    );
+  }
+});
+
+test('smart auto-device detection classifies Mobile (including Desktop Site mode) vs Touchscreen Laptop vs PC accurately', () => {
+  // Standard Mobile Phone UA
+  assert.equal(
+    detectDeviceMode({
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36',
+      maxTouchPoints: 5,
+      pointerCoarse: true,
+      hoverNone: true,
+    }),
+    'mobile',
+  );
+
+  // Mobile phone with "Desktop Site" mode enabled (sends desktop UA, but coarse pointer)
+  assert.equal(
+    detectDeviceMode({
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36',
+      maxTouchPoints: 5,
+      pointerCoarse: true,
+      hoverNone: true,
+    }),
+    'mobile',
+  );
+
+  // iPad / iOS Safari in "Request Desktop Website" mode (Macintosh UA + touch & hover: none)
+  assert.equal(
+    detectDeviceMode({
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15',
+      maxTouchPoints: 5,
+      pointerCoarse: false,
+      hoverNone: true,
+    }),
+    'mobile',
+  );
+
+  // Touchscreen Windows laptop (desktop UA, fine pointer + hover capable) -> stays 'pc'
+  assert.equal(
+    detectDeviceMode({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36',
+      maxTouchPoints: 10,
+      pointerCoarse: false,
+      hoverNone: false,
+    }),
+    'pc',
+  );
+
+  // Standard Desktop PC
+  assert.equal(
+    detectDeviceMode({
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36',
+      maxTouchPoints: 0,
+      pointerCoarse: false,
+      hoverNone: false,
+    }),
+    'pc',
+  );
+});
+
+test('resolveActiveDeviceMode uses auto-detection by default and honors manual overrides without breaking storage key', () => {
+  installMockLocalStorage();
+  const desktopEnv = {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/125.0',
+    maxTouchPoints: 0,
+    pointerCoarse: false,
+    hoverNone: false,
+  };
+
+  assert.deepEqual(resolveActiveDeviceMode(desktopEnv), { mode: 'pc', source: 'auto' });
+
+  saveDeviceMode('tv');
+  assert.deepEqual(resolveActiveDeviceMode(desktopEnv), { mode: 'tv', source: 'manual' });
+
+  clearDeviceMode();
+  assert.deepEqual(resolveActiveDeviceMode(desktopEnv), { mode: 'pc', source: 'auto' });
+});
+
+test('CrazyGames GitHub Actions workflow files are permanently deleted', () => {
+  const workflowDir = path.join(process.cwd(), '.github', 'workflows');
+  if (fs.existsSync(workflowDir)) {
+    const files = fs.readdirSync(workflowDir);
+    const cgFiles = files.filter((f) => /crazygames/i.test(f));
+    assert.deepEqual(cgFiles, [], 'No CrazyGames workflow files should exist');
+  }
 });

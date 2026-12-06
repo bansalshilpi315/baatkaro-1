@@ -230,7 +230,7 @@ export function getTutorialStepCopy(
         stepNumber: totalSteps,
         totalSteps,
         title: 'Tutorial Complete!',
-        instruction: 'You are ready for the Dangal — fight on!',
+        instruction: 'You are ready for the Street Brawl — fight on!',
         controlHint: '',
         mobileHighlight: null,
       };

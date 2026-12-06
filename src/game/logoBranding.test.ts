@@ -14,6 +14,8 @@ const ROOT_DIR = process.cwd();
 test('index.html declares all official ./logo.png favicons, Apple Touch Icon, manifest, theme-color, social share tags, and zero CrazyGames SDK script', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
 
+  assert.ok(html.includes('<title>OG Sheru: Street Brawl</title>'));
+  assert.ok(html.includes('<link rel="icon" type="image/png" href="./logo.png" />'));
   assert.ok(html.includes('<link rel="icon" type="image/png" sizes="32x32" href="./logo.png" />'));
   assert.ok(html.includes('<link rel="icon" type="image/png" sizes="192x192" href="./logo.png" />'));
   assert.ok(html.includes('<link rel="icon" type="image/png" sizes="512x512" href="./logo.png" />'));
@@ -22,7 +24,7 @@ test('index.html declares all official ./logo.png favicons, Apple Touch Icon, ma
   assert.ok(html.includes('<link rel="manifest" href="./manifest.json" />'));
   assert.ok(html.includes('<meta name="theme-color" content="#1a120b" />'));
   assert.ok(
-    html.includes('<meta property="og:title" content="DESI DANGAL — 3D Arcade Fighting Arena" />'),
+    html.includes('<meta property="og:title" content="OG SHERU: STREET BRAWL" />'),
   );
   assert.ok(html.includes('<meta property="og:image" content="./logo.png" />'));
   assert.ok(html.includes('<meta name="twitter:card" content="summary" />'));
@@ -46,8 +48,8 @@ test('public/manifest.json defines valid PWA configuration with relative ./logo.
     icons: Array<{ src: string; sizes: string; type: string; purpose: string }>;
   };
 
-  assert.equal(manifest.name, 'DESI DANGAL');
-  assert.equal(manifest.short_name, 'Desi Dangal');
+  assert.equal(manifest.name, 'OG SHERU: STREET BRAWL');
+  assert.equal(manifest.short_name, 'OG Sheru');
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.display, 'fullscreen');
   assert.equal(manifest.orientation, 'landscape');

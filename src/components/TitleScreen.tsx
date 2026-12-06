@@ -69,7 +69,7 @@ export function TitleScreen({
           />
           <div className="flex items-center gap-2 bg-[#dc2626] px-3 py-1.5 text-xs font-extrabold tracking-widest text-white shadow-[3px_3px_0_#0f0a06]">
             <span className="inline-block h-2 w-2 rounded-full bg-white" aria-hidden="true" />
-            <span>LIVE · DESI TV ARENA</span>
+            <span>LIVE · STREET BRAWL ARENA</span>
           </div>
         </div>
 
@@ -141,7 +141,7 @@ export function TitleScreen({
           viewBox="0 0 740 205"
           className="title-crest-svg w-full max-w-[600px] shrink drop-shadow-[0_10px_0_rgba(15,10,6,0.95)]"
           role="img"
-          aria-label="DESI DANGAL — The Great Multiverse Fight"
+          aria-label="OG SHERU: STREET BRAWL"
         >
           <polygon
             points="32,18 716,8 698,124 18,134"
@@ -160,32 +160,32 @@ export function TitleScreen({
 
           <text
             x="370"
-            y="98"
+            y="100"
             textAnchor="middle"
             fontFamily="Barlow Condensed, Arial Narrow, Impact, sans-serif"
             fontWeight="800"
             fontStyle="italic"
-            fontSize="88"
+            fontSize="94"
             letterSpacing="4"
             fill="#FFFFFF"
             stroke="#0F0A06"
             strokeWidth="12"
             paintOrder="stroke fill"
           >
-            DESI DANGAL
+            OG SHERU
           </text>
 
           <text
             x="365"
-            y="162"
+            y="165"
             textAnchor="middle"
             fontFamily="Barlow Condensed, Arial Narrow, sans-serif"
             fontWeight="800"
-            fontSize="26"
-            letterSpacing="4.5"
+            fontSize="36"
+            letterSpacing="6.5"
             fill="#120D0A"
           >
-            THE GREAT MULTIVERSE FIGHT
+            STREET BRAWL
           </text>
         </svg>
 

@@ -25,12 +25,15 @@ import {
 } from './game/careerStats';
 import { preloadRealFaceTextures, STAGE_LIST } from './game/characters';
 import {
+  clearDeviceMode,
+  detectDeviceMode,
   getDeviceLabel,
-  loadDeviceMode,
   loadTutorialDone,
+  resolveActiveDeviceMode,
   saveDeviceMode,
   saveTutorialDone,
   type DeviceMode,
+  type DeviceModeSource,
 } from './game/deviceMode';
 import { DesiShowdownEngine } from './game/engine';
 import {
@@ -238,7 +241,11 @@ export default function App() {
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile>(
     () => initialBootData.initialProfile,
   );
-  const [deviceMode, setDeviceMode] = useState<DeviceMode | null>(() => loadDeviceMode());
+  const [initialDeviceResolution] = useState(() => resolveActiveDeviceMode());
+  const [deviceMode, setDeviceMode] = useState<DeviceMode>(initialDeviceResolution.mode);
+  const [deviceSource, setDeviceSource] = useState<DeviceModeSource>(
+    initialDeviceResolution.source,
+  );
   const [deviceSelectReturnScreen, setDeviceSelectReturnScreen] = useState<GameScreen | null>(null);
   const [tutorialDone, setTutorialDone] = useState<boolean>(() => loadTutorialDone());
   const [tutorialState, setTutorialState] = useState<TutorialState>(() =>
@@ -260,7 +267,7 @@ export default function App() {
   const difficultyRef = useRef(difficulty);
   const onlineRoleRef = useRef<OnlineRole>('offline');
   const playerProfileRef = useRef<PlayerProfile>(playerProfile);
-  const deviceModeRef = useRef<DeviceMode | null>(deviceMode);
+  const deviceModeRef = useRef<DeviceMode>(deviceMode);
   const tutorialDoneRef = useRef<boolean>(tutorialDone);
   const tutorialStateRef = useRef<TutorialState>(tutorialState);
 
@@ -321,8 +328,9 @@ export default function App() {
             : 'title';
     document.body.dataset.state = mapped;
     document.body.dataset.screen = screen;
-    document.body.dataset.device = deviceMode ?? '';
-  }, [screen, deviceMode]);
+    document.body.dataset.device = deviceMode;
+    document.body.dataset.deviceSource = deviceSource;
+  }, [screen, deviceMode, deviceSource]);
 
   // Mount Three.js engine ONCE inside isolated sibling container
   useEffect(() => {
@@ -712,11 +720,9 @@ export default function App() {
   }, []);
 
   const handleLoadingComplete = useCallback(() => {
-    const savedDevice = deviceModeRef.current;
+    const activeDevice = deviceModeRef.current;
     let nextScreen: GameScreen;
-    if (!savedDevice) {
-      nextScreen = 'device_select';
-    } else if (savedDevice === 'tv') {
+    if (activeDevice === 'tv') {
       // TV skips Sign In / Sign Up completely and plays immediately as TV Guest (or active profile)
       nextScreen = 'title';
     } else {
@@ -726,7 +732,7 @@ export default function App() {
     engineRef.current?.setScreen(nextScreen);
     setScreen(nextScreen);
     if (!portraitBlockedRef.current) {
-      if (savedDevice === 'mobile' && nextScreen !== 'auth' && nextScreen !== 'device_select') {
+      if (activeDevice === 'mobile' && nextScreen !== 'auth') {
         void tryAutoMobileFullscreen();
       }
       // Start continuous gapless ./audio/bgm.mp3 immediately if AudioContext is already unlocked
@@ -741,46 +747,54 @@ export default function App() {
       saveDeviceMode(mode);
       deviceModeRef.current = mode;
       setDeviceMode(mode);
+      setDeviceSource('manual');
 
       if (mode === 'mobile' && !portraitBlockedRef.current) {
         void tryAutoMobileFullscreen();
       }
 
-      if (deviceSelectReturnScreen) {
-        const returnTo = deviceSelectReturnScreen;
-        setDeviceSelectReturnScreen(null);
-        engineRef.current?.setScreen(returnTo);
-        setScreen(returnTo);
-        setAdToast({ text: `Switched to ${getDeviceLabel(mode)}`, tone: 'success' });
-        if (adToastTimerRef.current !== null) {
-          window.clearTimeout(adToastTimerRef.current);
-        }
-        adToastTimerRef.current = window.setTimeout(() => {
-          setAdToast(null);
-          adToastTimerRef.current = null;
-        }, 2400);
-        return;
+      const returnTo = deviceSelectReturnScreen ?? 'title';
+      setDeviceSelectReturnScreen(null);
+      engineRef.current?.setScreen(returnTo);
+      setScreen(returnTo);
+      setAdToast({ text: `Switched to ${getDeviceLabel(mode)}`, tone: 'success' });
+      if (adToastTimerRef.current !== null) {
+        window.clearTimeout(adToastTimerRef.current);
       }
-
-      // First-launch onboarding routing per selected device
-      if (mode === 'tv') {
-        // TV skips Sign In / Sign Up completely — auto-login as TV Guest
-        if (playerProfileRef.current.mode !== 'guest') {
-          const guest = logoutToGuest();
-          playerProfileRef.current = guest;
-          setPlayerProfile(guest);
-        }
-        engineRef.current?.setScreen('title');
-        setScreen('title');
-      } else {
-        const nextScreen: GameScreen =
-          playerProfileRef.current.mode === 'account' ? 'title' : 'auth';
-        engineRef.current?.setScreen(nextScreen);
-        setScreen(nextScreen);
-      }
+      adToastTimerRef.current = window.setTimeout(() => {
+        setAdToast(null);
+        adToastTimerRef.current = null;
+      }, 2400);
     },
     [deviceSelectReturnScreen],
   );
+
+  const handleResetAutoDevice = useCallback(() => {
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    clearDeviceMode();
+    const detected = detectDeviceMode();
+    deviceModeRef.current = detected;
+    setDeviceMode(detected);
+    setDeviceSource('auto');
+
+    if (detected === 'mobile' && !portraitBlockedRef.current) {
+      void tryAutoMobileFullscreen();
+    }
+
+    const returnTo = deviceSelectReturnScreen ?? 'title';
+    setDeviceSelectReturnScreen(null);
+    engineRef.current?.setScreen(returnTo);
+    setScreen(returnTo);
+    setAdToast({ text: `Auto-Detected: ${getDeviceLabel(detected)}`, tone: 'success' });
+    if (adToastTimerRef.current !== null) {
+      window.clearTimeout(adToastTimerRef.current);
+    }
+    adToastTimerRef.current = window.setTimeout(() => {
+      setAdToast(null);
+      adToastTimerRef.current = null;
+    }, 2400);
+  }, [deviceSelectReturnScreen]);
 
   const handleGateGuest = useCallback(() => {
     if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
@@ -1535,7 +1549,9 @@ export default function App() {
       {screen === 'device_select' && (
         <DeviceSelectScreen
           currentDevice={deviceMode}
+          deviceSource={deviceSource}
           onSelectDevice={handleSelectDevice}
+          onResetAutoDetect={handleResetAutoDevice}
           onCancel={
             deviceSelectReturnScreen
               ? () => {
@@ -1753,6 +1769,7 @@ export default function App() {
         <SettingsModal
           profile={playerProfile}
           deviceMode={deviceMode}
+          deviceSource={deviceSource}
           muted={globalMuted || muted}
           musicMuted={globalMuted || musicMuted}
           onToggleMute={handleToggleMute}
