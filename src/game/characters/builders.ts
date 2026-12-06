@@ -16,12 +16,12 @@ import {
   attachFatherGlbHead,
   attachKrishGlbHead,
   attachSamyakGlbHead,
+  attachSheruGlbHead,
   attachUtkarshGlbHead,
   KRISH_GLB_HEAD_CONFIG,
   UTKARSH_GLB_HEAD_CONFIG,
 } from './fatherGlbHead';
 import { createBaseRigSkeleton, type FighterRig } from './rig';
-import { attachSheruGlbModel } from './sheruGlbRig';
 import {
   createClothPbrMaterial,
   getAdiDenimJeansTextures,
@@ -344,24 +344,62 @@ function createHeadMesh(faceTex: THREE.CanvasTexture, radius = 0.36): THREE.Mesh
   return mesh;
 }
 
-function createAviatorLensGeometry(): THREE.ExtrudeGeometry {
-  // Sleek classic teardrop aviator lens profile
-  const shape = new THREE.Shape();
-  shape.moveTo(-0.1, 0.055);
-  shape.lineTo(0.105, 0.055);
-  shape.quadraticCurveTo(0.125, -0.02, 0.065, -0.075);
-  shape.quadraticCurveTo(-0.02, -0.1, -0.095, -0.04);
-  shape.quadraticCurveTo(-0.125, 0.01, -0.1, 0.055);
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.022,
-    bevelEnabled: true,
-    bevelThickness: 0.006,
-    bevelSize: 0.006,
-    bevelSegments: 2,
-    curveSegments: 8,
-  });
-  geo.center();
-  return geo;
+let sharedOgSheruPendantTex: THREE.Texture | null = null;
+
+function createOgSheruPendantTexture(): THREE.Texture {
+  if (sharedOgSheruPendantTex) return sharedOgSheruPendantTex;
+  if (typeof document === 'undefined') {
+    const tex = new THREE.DataTexture(new Uint8Array([224, 184, 72, 255]), 1, 1);
+    tex.needsUpdate = true;
+    sharedOgSheruPendantTex = tex;
+    return tex;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich brushed gold medallion face with subtle diamond-iced rim
+  const grad = ctx.createLinearGradient(0, 0, 256, 192);
+  grad.addColorStop(0, '#f8e396');
+  grad.addColorStop(0.5, '#d9aa38');
+  grad.addColorStop(1, '#b8861e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 192);
+
+  // Dark recessed border so gold block lettering pops cleanly at arcade distance
+  ctx.fillStyle = '#3b2908';
+  ctx.fillRect(10, 10, 236, 172);
+
+  ctx.strokeStyle = '#fae69e';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(14, 14, 228, 164);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // "OG" top line
+  ctx.font = '900 66px Impact, Arial Black, sans-serif';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#6b470c';
+  ctx.strokeText('OG', 128, 62);
+  ctx.fillStyle = '#fde68a';
+  ctx.fillText('OG', 128, 62);
+
+  // "SHERU" bottom line
+  ctx.font = '900 58px Impact, Arial Black, sans-serif';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#6b470c';
+  ctx.strokeText('SHERU', 128, 132);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillText('SHERU', 128, 132);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  sharedOgSheruPendantTex = tex;
+  return tex;
 }
 
 function makeLionMat(
@@ -369,15 +407,18 @@ function makeLionMat(
   roughness: number,
   metalness = 0,
   envMapIntensity = 0.22,
+  flashList?: THREE.MeshStandardMaterial[],
 ): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color,
     roughness,
     metalness,
     envMapIntensity,
-    emissive: new THREE.Color(0x000000),
+    emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0,
   });
+  if (flashList) flashList.push(mat);
+  return mat;
 }
 
 function addLionSuitLimbs(
@@ -385,29 +426,31 @@ function addLionSuitLimbs(
   blazerMat: THREE.MeshStandardMaterial,
   trouserMat: THREE.MeshStandardMaterial,
   cuffMat: THREE.MeshStandardMaterial,
-  furMat: THREE.MeshStandardMaterial,
-  creamFurMat: THREE.MeshStandardMaterial,
+  pawFurMat: THREE.MeshStandardMaterial,
+  pawShadeMat: THREE.MeshStandardMaterial,
   goldMat: THREE.MeshStandardMaterial,
-  padMat: THREE.MeshStandardMaterial,
+  clawMat: THREE.MeshStandardMaterial,
+  shoeLeatherMat: THREE.MeshStandardMaterial,
+  shoeSoleMat: THREE.MeshStandardMaterial,
 ): void {
-  const upperArmGeo = new THREE.CapsuleGeometry(0.13, 0.23, 6, 12);
-  const lowerArmGeo = new THREE.CapsuleGeometry(0.115, 0.21, 6, 12);
-  const cuffGeo = new THREE.CylinderGeometry(0.12, 0.115, 0.07, 12);
-  const wristFurGeo = new THREE.TorusGeometry(0.095, 0.032, 6, 12);
-  const pawPalmGeo = new THREE.SphereGeometry(0.135, 12, 10);
-  const pawFingerGeo = new THREE.SphereGeometry(0.054, 8, 8);
-  const ringGeo = new THREE.TorusGeometry(0.052, 0.015, 6, 12);
+  // Tailored athletic white suit sleeves + gold luxury wristwatch on left wrist (+X) + furry clawed lion paws
+  const upperArmGeo = new THREE.CapsuleGeometry(0.125, 0.23, 6, 12);
+  const lowerArmGeo = new THREE.CapsuleGeometry(0.108, 0.21, 6, 12);
+  const cuffGeo = new THREE.CylinderGeometry(0.114, 0.108, 0.068, 12);
+  const wristFurGeo = new THREE.TorusGeometry(0.094, 0.03, 6, 12);
+  const pawPalmGeo = new THREE.SphereGeometry(0.132, 12, 10);
+  const pawFingerGeo = new THREE.SphereGeometry(0.052, 8, 8);
+  const clawGeo = new THREE.ConeGeometry(0.02, 0.072, 6);
 
-  // Arms (Tailored white suit sleeves + bare white lion paws + gold watch + gold finger rings)
   const armSides: Array<{ shoulder: THREE.Group; elbow: THREE.Group; side: -1 | 1 }> = [
     { shoulder: rig.leftShoulder, elbow: rig.leftElbow, side: -1 },
     { shoulder: rig.rightShoulder, elbow: rig.rightElbow, side: 1 },
   ];
 
   for (const { shoulder, elbow, side } of armSides) {
-    // Broad tailored suit shoulder cap
-    const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 10), blazerMat);
-    shoulderCap.scale.set(1.08, 0.92, 1.05);
+    // Broad structured white suit shoulder cap
+    const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.158, 12, 10), blazerMat);
+    shoulderCap.scale.set(1.06, 0.92, 1.04);
     shoulderCap.castShadow = true;
     shoulder.add(shoulderCap);
 
@@ -417,167 +460,351 @@ function addLionSuitLimbs(
     shoulder.add(upper);
 
     const lower = new THREE.Mesh(lowerArmGeo, blazerMat);
-    lower.position.y = -0.14;
+    lower.position.y = -0.145;
     lower.castShadow = true;
     elbow.add(lower);
 
-    // Crisp shirt cuff + tiny metallic gold cufflink
+    // Tailored white suit sleeve cuff + subtle shirt cuff rim
     const cuff = new THREE.Mesh(cuffGeo, cuffMat);
-    cuff.position.y = -0.25;
+    cuff.position.y = -0.255;
     elbow.add(cuff);
 
-    const cufflink = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), goldMat);
-    cufflink.position.set(side * 0.11, -0.25, -0.02);
-    elbow.add(cufflink);
+    const cuffButton = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), goldMat);
+    cuffButton.position.set(side * 0.105, -0.245, -0.025);
+    elbow.add(cuffButton);
 
-    // Chunky Gold Wristwatch on Sheru's left wrist (rig.leftElbow)
-    if (side === -1) {
+    // Chunky Gold Luxury Wristwatch on character's left wrist (+X, matching reference image)
+    if (side === 1) {
       const watchBand = new THREE.Mesh(
-        new THREE.TorusGeometry(0.118, 0.028, 8, 16),
+        new THREE.TorusGeometry(0.114, 0.026, 8, 16),
         goldMat,
       );
       watchBand.rotation.x = Math.PI / 2;
-      watchBand.position.y = -0.275;
+      watchBand.position.y = -0.278;
+      watchBand.name = 'sheru_gold_watch';
       elbow.add(watchBand);
 
       const watchBezel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.068, 0.068, 0.036, 14),
+        new THREE.CylinderGeometry(0.064, 0.064, 0.036, 14),
         goldMat,
       );
       watchBezel.rotation.z = Math.PI / 2;
-      watchBezel.position.set(-0.125, -0.275, 0.03);
+      watchBezel.position.set(0.122, -0.278, 0.024);
       elbow.add(watchBezel);
 
       const watchDial = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.05, 0.039, 12),
-        padMat,
+        new THREE.CylinderGeometry(0.048, 0.048, 0.039, 12),
+        clawMat,
       );
       watchDial.rotation.z = Math.PI / 2;
-      watchDial.position.set(-0.127, -0.275, 0.03);
+      watchDial.position.set(0.124, -0.278, 0.024);
       elbow.add(watchDial);
     }
 
-    // Furry white lion wrist ruff + chunky bare lion paw
-    const wristFur = new THREE.Mesh(wristFurGeo, creamFurMat);
+    // Furry cream-tan lion wrist ruff + broad clawed lion paw
+    const wristFur = new THREE.Mesh(wristFurGeo, pawShadeMat);
     wristFur.rotation.x = Math.PI / 2;
     wristFur.position.y = -0.295;
     elbow.add(wristFur);
 
     const pawGroup = new THREE.Group();
     pawGroup.position.set(0, -0.355, 0.02);
+    pawGroup.name = side === -1 ? 'sheru_right_paw' : 'sheru_left_paw';
     elbow.add(pawGroup);
 
-    const palm = new THREE.Mesh(pawPalmGeo, furMat);
-    palm.scale.set(1.06, 0.92, 1.05);
+    const palm = new THREE.Mesh(pawPalmGeo, pawFurMat);
+    palm.scale.set(1.06, 0.94, 1.04);
     palm.castShadow = true;
     pawGroup.add(palm);
 
-    // 3 sculpted rounded paw fingers + visible metallic gold rings
-    [-0.075, 0, 0.075].forEach((fx, idx) => {
-      const finger = new THREE.Mesh(pawFingerGeo, furMat);
-      finger.position.set(fx, -0.075, 0.07);
-      finger.scale.set(0.95, 1.15, 1.15);
+    // 3 sculpted furry lion paw fingers with curved dark claws
+    [-0.072, 0, 0.072].forEach((fx) => {
+      const finger = new THREE.Mesh(pawFingerGeo, pawFurMat);
+      finger.position.set(fx, -0.078, 0.066);
+      finger.scale.set(0.95, 1.18, 1.12);
       pawGroup.add(finger);
 
-      // Chunky gold rings on outer & center paw fingers of both hands
-      if (idx === 0 || idx === 2) {
-        const ring = new THREE.Mesh(ringGeo, goldMat);
-        ring.position.set(fx, -0.072, 0.088);
-        ring.rotation.x = Math.PI * 0.42;
-        pawGroup.add(ring);
-      }
+      const claw = new THREE.Mesh(clawGeo, clawMat);
+      claw.position.set(fx, -0.145, 0.092);
+      claw.rotation.x = Math.PI * 0.82;
+      pawGroup.add(claw);
     });
 
-    // Thumb lobe
-    const thumb = new THREE.Mesh(pawFingerGeo, furMat);
-    thumb.position.set(-side * 0.115, -0.015, 0.055);
-    thumb.scale.set(1.05, 0.92, 1.05);
+    // Opposable lion thumb + dark claw
+    const thumb = new THREE.Mesh(pawFingerGeo, pawShadeMat);
+    thumb.position.set(-side * 0.112, -0.02, 0.055);
+    thumb.scale.set(1.02, 0.95, 1.04);
     pawGroup.add(thumb);
+
+    const thumbClaw = new THREE.Mesh(clawGeo, clawMat);
+    thumbClaw.position.set(-side * 0.145, -0.068, 0.074);
+    thumbClaw.rotation.x = Math.PI * 0.85;
+    thumbClaw.rotation.z = side * 0.45;
+    pawGroup.add(thumbClaw);
   }
 
-  // Legs (Tailored white trousers + chunky bare white lion paws — NO human shoes!)
-  const upperLegGeo = new THREE.CapsuleGeometry(0.155, 0.25, 6, 12);
-  const lowerLegGeo = new THREE.CapsuleGeometry(0.132, 0.21, 6, 12);
-  const trouserHemGeo = new THREE.CylinderGeometry(0.145, 0.15, 0.075, 12);
-  const footBaseGeo = new THREE.SphereGeometry(0.155, 12, 10);
-  const toeGeo = new THREE.SphereGeometry(0.072, 10, 8);
-  const footPadGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.022, 10);
+  // Legs: Crisp straight tailored white suit trousers + white lace-up Oxford shoes with furry clawed lion toes
+  const upperLegGeo = new THREE.CapsuleGeometry(0.145, 0.25, 6, 12);
+  const lowerLegGeo = new THREE.CapsuleGeometry(0.124, 0.22, 6, 12);
+  const trouserHemGeo = new THREE.CylinderGeometry(0.132, 0.136, 0.075, 12);
+  const shoeUpperGeo = new THREE.BoxGeometry(0.225, 0.135, 0.27);
+  const shoeSoleGeo = new THREE.BoxGeometry(0.238, 0.044, 0.36);
+  const shoeHeelGeo = new THREE.BoxGeometry(0.226, 0.052, 0.135);
+  const shoeLaceGeo = new THREE.BoxGeometry(0.088, 0.012, 0.014);
+  const toeGeo = new THREE.SphereGeometry(0.056, 10, 8);
+  const toeClawGeo = new THREE.ConeGeometry(0.018, 0.062, 6);
 
   [
     [rig.leftHip, rig.leftKnee],
     [rig.rightHip, rig.rightKnee],
-  ].forEach(([hip, knee]) => {
+  ].forEach(([hip, knee], legIdx) => {
     const thigh = new THREE.Mesh(upperLegGeo, trouserMat);
     thigh.position.y = -0.22;
     thigh.castShadow = true;
     hip.add(thigh);
 
     const shin = new THREE.Mesh(lowerLegGeo, trouserMat);
-    shin.position.y = -0.18;
+    shin.position.y = -0.185;
     shin.castShadow = true;
     knee.add(shin);
 
-    // Tailored trouser cuff ending above bare furry ankle
     const hem = new THREE.Mesh(trouserHemGeo, trouserMat);
-    hem.position.y = -0.3;
+    hem.position.y = -0.305;
     knee.add(hem);
 
-    // Chunky furry bare white lion foot paw
+    // Hybrid White Oxford Dress Shoe + Furry Clawed Lion Toes (matching reference image!)
     const footGroup = new THREE.Group();
-    footGroup.position.set(0, -0.39, 0.05);
+    footGroup.position.set(0, -0.39, 0.055);
+    footGroup.name = legIdx === 0 ? 'sheru_right_shoe_paw' : 'sheru_left_shoe_paw';
     knee.add(footGroup);
 
-    const footArch = new THREE.Mesh(footBaseGeo, furMat);
-    footArch.scale.set(1.05, 0.68, 1.32);
-    footArch.castShadow = true;
-    footGroup.add(footArch);
+    // White leather dress shoe rear & midfoot
+    const shoeUpper = new THREE.Mesh(shoeUpperGeo, shoeLeatherMat);
+    shoeUpper.position.set(0, 0.012, -0.025);
+    shoeUpper.castShadow = true;
+    footGroup.add(shoeUpper);
 
-    // 3 chunky rounded white lion toes protruding forward
-    [-0.088, 0, 0.088].forEach((tx, idx) => {
-      const toe = new THREE.Mesh(toeGeo, idx === 1 ? furMat : creamFurMat);
-      toe.position.set(tx, -0.02, idx === 1 ? 0.195 : 0.165);
-      toe.scale.set(0.96, 0.82, 1.2);
+    // White lace-up vamp eyelets
+    for (let i = 0; i < 3; i++) {
+      const lace = new THREE.Mesh(shoeLaceGeo, pawShadeMat);
+      lace.position.set(0, 0.082 - i * 0.008, 0.015 + i * 0.032);
+      footGroup.add(lace);
+    }
+
+    // Dark brown leather dress sole & stacked heel
+    const sole = new THREE.Mesh(shoeSoleGeo, shoeSoleMat);
+    sole.position.set(0, -0.062, 0.025);
+    footGroup.add(sole);
+
+    const heel = new THREE.Mesh(shoeHeelGeo, shoeSoleMat);
+    heel.position.set(0, -0.072, -0.09);
+    footGroup.add(heel);
+
+    // Furry cream-tan lion paw toes emerging out the open front of the white dress shoe
+    const forefootPad = new THREE.Mesh(new THREE.SphereGeometry(0.118, 10, 8), pawFurMat);
+    forefootPad.position.set(0, -0.004, 0.115);
+    forefootPad.scale.set(1.06, 0.68, 0.96);
+    forefootPad.castShadow = true;
+    footGroup.add(forefootPad);
+
+    [-0.082, -0.028, 0.028, 0.082].forEach((tx, idx) => {
+      const isOuter = idx === 0 || idx === 3;
+      const toe = new THREE.Mesh(toeGeo, isOuter ? pawShadeMat : pawFurMat);
+      toe.position.set(tx, -0.018, isOuter ? 0.165 : 0.195);
+      toe.scale.set(0.86, 0.78, 1.15);
       toe.castShadow = true;
       footGroup.add(toe);
-    });
 
-    // Dark lion paw pad underneath
-    const pad = new THREE.Mesh(footPadGeo, padMat);
-    pad.position.set(0, -0.095, 0.03);
-    footGroup.add(pad);
+      const claw = new THREE.Mesh(toeClawGeo, clawMat);
+      claw.position.set(tx, -0.044, isOuter ? 0.218 : 0.248);
+      claw.rotation.x = Math.PI * 0.64;
+      footGroup.add(claw);
+    });
   });
 }
 
+function buildSheruFallbackHead(
+  rig: FighterRig,
+  furFaceMat: THREE.MeshStandardMaterial,
+  maneSnowMat: THREE.MeshStandardMaterial,
+  maneCreamMat: THREE.MeshStandardMaterial,
+  maneShadowMat: THREE.MeshStandardMaterial,
+  noseMat: THREE.MeshStandardMaterial,
+  darkMat: THREE.MeshStandardMaterial,
+  innerEarMat: THREE.MeshStandardMaterial,
+): THREE.Group {
+  const fallbackHeadGroup = new THREE.Group();
+  fallbackHeadGroup.name = 'sheru_fallback_head';
+  rig.head.add(fallbackHeadGroup);
+
+  // Regal white lion cranium with expressive face canvas
+  const headMesh = createHeadMesh(rig.face.texture, 0.39);
+  headMesh.position.y = 0.22;
+  headMesh.scale.set(1.0, 1.02, 1.04);
+  const headMat = headMesh.material as THREE.MeshStandardMaterial;
+  headMat.roughness = 0.66;
+  headMat.metalness = 0;
+  headMat.envMapIntensity = 0.22;
+  headMat.emissive.setHex(0xffffff);
+  headMat.emissiveIntensity = 0;
+  rig.flashMaterials.push(headMat);
+  fallbackHeadGroup.add(headMesh);
+
+  // Sculpted white lion muzzle & whisker cheek pads
+  const muzzleBridge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.22), furFaceMat);
+  muzzleBridge.position.set(0, 0.16, 0.36);
+  muzzleBridge.castShadow = true;
+  fallbackHeadGroup.add(muzzleBridge);
+
+  [-0.095, 0.095].forEach((x) => {
+    const cheekPad = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), furFaceMat);
+    cheekPad.position.set(x, 0.105, 0.4);
+    cheekPad.scale.set(1.04, 0.86, 0.95);
+    cheekPad.castShadow = true;
+    fallbackHeadGroup.add(cheekPad);
+  });
+
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), maneSnowMat);
+  chin.position.set(0, 0.025, 0.36);
+  chin.scale.set(1.12, 0.76, 0.92);
+  fallbackHeadGroup.add(chin);
+
+  // Sculpted lion nose with dark nostril outline
+  const noseRim = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), darkMat);
+  noseRim.position.set(0, 0.175, 0.462);
+  noseRim.scale.set(1.18, 0.8, 0.72);
+  fallbackHeadGroup.add(noseRim);
+
+  const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), noseMat);
+  noseTip.position.set(0, 0.178, 0.478);
+  noseTip.scale.set(1.14, 0.74, 0.65);
+  fallbackHeadGroup.add(noseTip);
+
+  // Rounded white-lion ears with dark outer ear trim peeking through the snow-white mane
+  [-0.27, 0.27].forEach((x) => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.118, 10, 8), maneCreamMat);
+    ear.position.set(x, 0.54, 0.03);
+    ear.scale.set(0.95, 1.02, 0.58);
+    ear.castShadow = true;
+    fallbackHeadGroup.add(ear);
+
+    const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), innerEarMat);
+    innerEar.position.set(x, 0.535, 0.076);
+    innerEar.scale.set(0.86, 0.92, 0.42);
+    fallbackHeadGroup.add(innerEar);
+  });
+
+  // Majestic full snow-white & warm-ivory lion mane framing face & shoulders
+  const maneGroup = new THREE.Group();
+  maneGroup.position.set(0, 0.22, -0.02);
+  fallbackHeadGroup.add(maneGroup);
+  rig.maneGroup = maneGroup;
+
+  const tuftSphereGeo = new THREE.SphereGeometry(0.185, 10, 8);
+  const tuftConeGeo = new THREE.ConeGeometry(0.145, 0.32, 7);
+
+  const innerCount = 14;
+  for (let i = 0; i < innerCount; i++) {
+    const angle = (i / innerCount) * Math.PI * 2;
+    const innerMat = i % 2 === 0 ? maneCreamMat : maneShadowMat;
+    const outerMat = i % 3 === 0 ? maneCreamMat : maneSnowMat;
+    const r = 0.41;
+    const tx = Math.cos(angle) * r;
+    const ty = Math.sin(angle) * (r * 1.06) - 0.02;
+    const tz = Math.sin(angle) < -0.35 ? 0.04 : -0.04;
+
+    const puff = new THREE.Mesh(tuftSphereGeo, innerMat);
+    puff.position.set(tx, ty, tz);
+    puff.scale.set(1.0, 1.08, 0.9);
+    puff.castShadow = true;
+    maneGroup.add(puff);
+
+    const spike = new THREE.Mesh(tuftConeGeo, outerMat);
+    spike.position.set(tx * 1.24, ty * 1.22, tz - 0.07);
+    spike.rotation.z = angle - Math.PI / 2;
+    spike.rotation.x = -0.2;
+    maneGroup.add(spike);
+  }
+
+  const backTuftOffsets: Array<[number, number, number, number, boolean]> = [
+    [0, 0.36, -0.28, 1.22, false],
+    [-0.26, 0.24, -0.28, 1.15, true],
+    [0.26, 0.24, -0.28, 1.15, true],
+    [-0.32, -0.04, -0.26, 1.18, false],
+    [0.32, -0.04, -0.26, 1.18, false],
+    [0, 0.04, -0.36, 1.35, false],
+    [-0.22, -0.26, -0.22, 1.16, true],
+    [0.22, -0.26, -0.22, 1.16, true],
+    [0, -0.35, -0.12, 1.22, true],
+  ];
+  backTuftOffsets.forEach(([x, y, z, sc, isInner], idx) => {
+    const mat = isInner ? maneShadowMat : idx % 2 === 0 ? maneSnowMat : maneCreamMat;
+    const backPuff = new THREE.Mesh(tuftSphereGeo, mat);
+    backPuff.position.set(x, y, z);
+    backPuff.scale.set(sc, sc * 1.05, sc * 0.94);
+    backPuff.castShadow = true;
+    maneGroup.add(backPuff);
+  });
+
+  return fallbackHeadGroup;
+}
+
 function buildSheruBhai(rig: FighterRig): void {
-  // Broad billionaire-boss caricature proportions
-  rig.leftShoulder.position.set(-0.49, 0.68, 0);
-  rig.rightShoulder.position.set(0.49, 0.68, 0);
-  rig.head.position.set(0, 0.9, 0);
+  // Athletic, broad-shouldered muscular boss proportions matching OG SHERU reference image
+  rig.leftShoulder.position.set(-0.46, 0.68, 0);
+  rig.rightShoulder.position.set(0.46, 0.68, 0);
+  rig.head.position.set(0, 0.88, 0);
 
-  // Grounded PBR Materials: woven tailored white suiting (roughness 0.85-0.88), satin-matte fur (0.64), true specular gold (metalness 0.88, roughness 0.22)
-  const suitWeaveTex = createFabricWeaveTexture('#DCE2EA', 'rgba(100,116,139,0.10)', 'rgba(255,255,255,0.14)', 3);
-  const trouserWeaveTex = createFabricWeaveTexture('#D4DBE4', 'rgba(71,85,105,0.12)', 'rgba(255,255,255,0.10)', 3);
-  const vestWeaveTex = createFabricWeaveTexture('#EAE3D2', 'rgba(120,104,80,0.11)', 'rgba(255,250,240,0.14)', 3);
+  // Tailored 3-piece ivory-white suiting (matte woven cloth) + warm cream-tan paws + rich gold jewelry
+  const suitWeaveTex = createFabricWeaveTexture(
+    '#ECEBE6',
+    'rgba(148,144,136,0.08)',
+    'rgba(255,255,255,0.16)',
+    3,
+  );
+  const trouserWeaveTex = createFabricWeaveTexture(
+    '#E6E5DF',
+    'rgba(130,126,118,0.10)',
+    'rgba(255,255,255,0.12)',
+    3,
+  );
+  const vestWeaveTex = createFabricWeaveTexture(
+    '#F4F3EE',
+    'rgba(155,148,136,0.08)',
+    'rgba(255,255,255,0.18)',
+    3,
+  );
 
-  const blazerMat = makeLionMat(0xffffff, 0.86, 0, 0.16);
+  const blazerMat = makeLionMat(0xffffff, 0.86, 0, 0.16, rig.flashMaterials);
   blazerMat.map = suitWeaveTex;
-  const lapelMat = makeLionMat(0xe5eaf0, 0.84, 0, 0.18);
-  const trouserMat = makeLionMat(0xffffff, 0.88, 0, 0.14);
+  const lapelMat = makeLionMat(0xf0efe9, 0.84, 0, 0.18, rig.flashMaterials);
+  const seamShadeMat = makeLionMat(0xd5d2c8, 0.88, 0, 0.14);
+  const trouserMat = makeLionMat(0xffffff, 0.88, 0, 0.14, rig.flashMaterials);
   trouserMat.map = trouserWeaveTex;
-  const vestMat = makeLionMat(0xffffff, 0.86, 0, 0.18);
+  const vestMat = makeLionMat(0xffffff, 0.85, 0, 0.17, rig.flashMaterials);
   vestMat.map = vestWeaveTex;
-  const pipingMat = makeLionMat(0x374151, 0.84, 0, 0.15);
-  const furFacePawMat = makeLionMat(0xf4efe6, 0.64, 0, 0.24); // Satin-matte lion fur & bare paws
-  const maneOuterMat = makeLionMat(0xe8dec8, 0.68, 0, 0.2); // Sculpted satin-matte champagne mane
-  const maneMidMat = makeLionMat(0xd4c4a6, 0.7, 0, 0.16);
-  const maneInnerMat = makeLionMat(0xbda984, 0.74, 0, 0.14);
-  const noseMat = makeLionMat(0x9c5249, 0.44, 0.02, 0.34);
-  const darkOutlineMat = makeLionMat(0x140d0b, 0.58, 0.02, 0.2);
-  const innerEarMat = makeLionMat(0xd8a397, 0.66, 0, 0.2);
+  const pocketSquareMat = makeLionMat(0xd4c3ab, 0.72, 0.04, 0.22);
 
-  // Rich metallic gold bling (metalness 0.88, roughness 0.22)
+  // Warm cream-tan furry lion paws & toes (contrasting cleanly against crisp white suit cuffs/shoes)
+  const pawFurMat = makeLionMat(0xc8b393, 0.78, 0, 0.18, rig.flashMaterials);
+  const pawShadeMat = makeLionMat(0xab9473, 0.82, 0, 0.16, rig.flashMaterials);
+  const clawMat = makeLionMat(0x281c14, 0.42, 0.08, 0.26);
+
+  // White leather dress shoes + rich dark-brown leather sole/heel
+  const shoeLeatherMat = makeLionMat(0xf2f1ec, 0.48, 0.06, 0.28, rig.flashMaterials);
+  const shoeSoleMat = makeLionMat(0x382517, 0.78, 0.04, 0.16);
+
+  // Snow-white & warm ivory fallback lion head materials
+  const furFaceMat = makeLionMat(0xf6f3ec, 0.66, 0, 0.22, rig.flashMaterials);
+  const maneSnowMat = makeLionMat(0xf3f1eb, 0.72, 0, 0.2, rig.flashMaterials);
+  const maneCreamMat = makeLionMat(0xe5ddd0, 0.74, 0, 0.18, rig.flashMaterials);
+  const maneShadowMat = makeLionMat(0xcfc4b1, 0.78, 0, 0.16, rig.flashMaterials);
+  const noseMat = makeLionMat(0x8e5650, 0.48, 0.02, 0.28);
+  const innerEarMat = makeLionMat(0xcfa696, 0.68, 0, 0.18);
+
+  // Rich metallic gold bling (chains, OG SHERU pendant, lapel brooch, vest/jacket buttons, wristwatch)
   const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xd4af37,
+    color: 0xdcb444,
     roughness: 0.22,
     metalness: 0.88,
     envMapIntensity: 1.45,
@@ -585,357 +812,243 @@ function buildSheruBhai(rig: FighterRig): void {
     emissiveIntensity: 0,
   });
 
-  // Dark tinted reflective aviator lenses
-  const aviatorLensMat = new THREE.MeshStandardMaterial({
-    color: 0x0b111c,
-    roughness: 0.14,
-    metalness: 0.88,
-    envMapIntensity: 1.5,
-    emissive: new THREE.Color(0xd4af37),
-    emissiveIntensity: 0.04,
+  const pendantFrontMat = new THREE.MeshStandardMaterial({
+    map: createOgSheruPendantTexture(),
+    color: 0xffffff,
+    roughness: 0.34,
+    metalness: 0.38,
+    envMapIntensity: 0.9,
+    emissive: new THREE.Color(0x2c1d05),
+    emissiveIntensity: 0.18,
   });
-  rig.shadesLensMat = aviatorLensMat;
 
-  // === PELVIS, TAILORED BLAZER COAT-TAIL & ANIMATED WHITE LION TAIL ===
-  const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.33, 0.24, 16), trouserMat);
-  pelvisMesh.scale.set(1.06, 1, 0.88);
+  // === 1. PELVIS, TAILORED OPEN-FRONT WHITE BLAZER HEM, FLAP POCKETS & LION TAIL ===
+  const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.24, 16), trouserMat);
+  pelvisMesh.scale.set(1.05, 1, 0.86);
   rig.pelvis.add(pelvisMesh);
 
-  // Sleek tailored blazer lower hem wrapping cleanly around hips with subtle front vent
+  // Tailored open-front blazer skirt with clean hip pockets
   const blazerSkirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.4, 0.24, 16, 1, false, Math.PI * 0.14, Math.PI * 1.72),
+    new THREE.CylinderGeometry(0.355, 0.39, 0.27, 16, 1, false, Math.PI * 0.16, Math.PI * 1.68),
     blazerMat,
   );
-  blazerSkirt.position.set(0, -0.04, 0);
-  blazerSkirt.scale.set(1.08, 1, 0.88);
+  blazerSkirt.position.set(0, -0.05, 0);
+  blazerSkirt.scale.set(1.07, 1, 0.88);
   blazerSkirt.castShadow = true;
   rig.pelvis.add(blazerSkirt);
 
-  // Snug charcoal piping hugging the exact blazer skirt lower hem
-  const blazerHemTrim = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.399, 0.404, 0.024, 16, 1, false, Math.PI * 0.14, Math.PI * 1.72),
-    pipingMat,
-  );
-  blazerHemTrim.position.set(0, -0.152, 0);
-  blazerHemTrim.scale.set(1.08, 1, 0.88);
-  rig.pelvis.add(blazerHemTrim);
+  // Subtle jacket flap pockets hugging left & right blazer hips cleanly
+  [-1, 1].forEach((side) => {
+    const hipFlap = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.032, 0.02), lapelMat);
+    hipFlap.position.set(side * 0.255, -0.01, 0.265);
+    hipFlap.rotation.y = side * 0.54;
+    rig.pelvis.add(hipFlap);
 
-  // Subtle White Lion Tail with Champagne Cream Tuft peeking behind the blazer
+    const hipFlapLine = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.008, 0.022), seamShadeMat);
+    hipFlapLine.position.set(side * 0.255, -0.028, 0.266);
+    hipFlapLine.rotation.y = side * 0.54;
+    rig.pelvis.add(hipFlapLine);
+  });
+
+  // Animated White Lion Tail with Cream Tuft peeking behind blazer
   const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, -0.02, -0.32);
+  tailPivot.position.set(0, -0.02, -0.31);
   rig.pelvis.add(tailPivot);
   rig.tailPivot = tailPivot;
 
-  const tailSeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.36, 8), furFacePawMat);
-  tailSeg1.position.set(0, -0.04, -0.16);
+  const tailSeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.35, 8), maneSnowMat);
+  tailSeg1.position.set(0, -0.04, -0.15);
   tailSeg1.rotation.x = Math.PI * 0.38;
   tailPivot.add(tailSeg1);
 
-  const tailSeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.32, 8), furFacePawMat);
-  tailSeg2.position.set(0, 0.06, -0.4);
+  const tailSeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.034, 0.31, 8), maneSnowMat);
+  tailSeg2.position.set(0, 0.06, -0.39);
   tailSeg2.rotation.x = Math.PI * 0.62;
   tailPivot.add(tailSeg2);
 
-  const tailTuft = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 8), maneOuterMat);
-  tailTuft.position.set(0, 0.18, -0.54);
+  const tailTuft = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.21, 8), maneCreamMat);
+  tailTuft.position.set(0, 0.17, -0.52);
   tailTuft.rotation.x = -Math.PI * 0.35;
   tailPivot.add(tailTuft);
-  const tailTuftBulb = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), maneInnerMat);
-  tailTuftBulb.position.set(0, 0.14, -0.5);
-  tailPivot.add(tailTuftBulb);
 
-  // === TAILORED 3-PIECE SUIT TORSO (PLATINUM BLAZER + WARM IVORY VEST + CHARCOAL PIPING) ===
-  const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.34, 0.76, 16), blazerMat);
+  // === 2. TAILORED 3-PIECE WHITE SUIT TORSO (BLAZER + 4-BUTTON WAISTCOAT + GOLD BROOCH + POCKET SQUARE) ===
+  const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.33, 0.76, 16), blazerMat);
   torsoMesh.position.y = 0.38;
-  torsoMesh.scale.set(1.1, 1, 0.86);
+  torsoMesh.scale.set(1.08, 1, 0.85);
   torsoMesh.castShadow = true;
   rig.torso.add(torsoMesh);
 
-  // Fitted warmer ivory waistcoat (vest) revealed inside open front
-  const vestPanel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.66, 0.08), vestMat);
-  vestPanel.position.set(0, 0.37, 0.33);
+  // Crisp fitted 4-button white waistcoat (vest) revealed inside open front
+  const vestPanel = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.64, 0.08), vestMat);
+  vestPanel.position.set(0, 0.35, 0.325);
   rig.torso.add(vestPanel);
 
-  // Subtle vertical placket seam down waistcoat center
-  const vestSeam = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.56, 0.086), pipingMat);
-  vestSeam.position.set(0, 0.35, 0.332);
+  // Crisp subtle vertical placket line down vest center
+  const vestSeam = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.52, 0.084), seamShadeMat);
+  vestSeam.position.set(0, 0.31, 0.328);
   rig.torso.add(vestSeam);
 
-  // 4 Small Metallic Gold Buttons (#D4AF37) down the center of the waistcoat
-  const buttonGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.024, 10);
+  // 4 gleaming metallic gold buttons down the center of the white waistcoat
+  const vestButtonGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.02, 10);
   for (let i = 0; i < 4; i++) {
-    const btn = new THREE.Mesh(buttonGeo, goldMat);
+    const btn = new THREE.Mesh(vestButtonGeo, goldMat);
     btn.rotation.x = Math.PI / 2;
-    btn.position.set(0, 0.52 - i * 0.125, 0.379);
+    btn.position.set(0, 0.45 - i * 0.115, 0.372);
     rig.torso.add(btn);
   }
 
-  // Sculpted Platinum Blazer Lapels with crisp charcoal/grey piping along inner & outer edges
+  // 2 gold buttons along Sheru's right blazer front edge (-X, matching reference image)
+  const jacketButtonGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.022, 10);
+  [0.24, 0.08].forEach((by) => {
+    const jBtn = new THREE.Mesh(jacketButtonGeo, goldMat);
+    jBtn.rotation.x = Math.PI / 2;
+    jBtn.position.set(-0.175, by, 0.358);
+    rig.torso.add(jBtn);
+  });
+
+  // Sculpted Tailored White Notched Lapels & Broad Structured Shoulders
   [-1, 1].forEach((side) => {
-    const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.095), lapelMat);
-    lapel.position.set(side * 0.21, 0.42, 0.34);
-    lapel.rotation.z = side * 0.16;
+    const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.58, 0.092), lapelMat);
+    lapel.position.set(side * 0.215, 0.42, 0.335);
+    lapel.rotation.z = side * 0.17;
     lapel.rotation.y = -side * 0.18;
     lapel.castShadow = true;
     rig.torso.add(lapel);
 
-    // Thin charcoal piping along inner lapel edge (bordering ivory waistcoat)
-    const innerPiping = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.59, 0.1), pipingMat);
-    innerPiping.position.set(side * 0.142, 0.42, 0.346);
-    innerPiping.rotation.z = side * 0.16;
-    innerPiping.rotation.y = -side * 0.18;
-    rig.torso.add(innerPiping);
+    const lapelEdge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.58, 0.095), seamShadeMat);
+    lapelEdge.position.set(side * 0.148, 0.42, 0.34);
+    lapelEdge.rotation.z = side * 0.17;
+    lapelEdge.rotation.y = -side * 0.18;
+    rig.torso.add(lapelEdge);
 
-    // Thin charcoal piping along outer lapel edge
-    const outerPiping = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.58, 0.098), pipingMat);
-    outerPiping.position.set(side * 0.278, 0.42, 0.334);
-    outerPiping.rotation.z = side * 0.16;
-    outerPiping.rotation.y = -side * 0.18;
-    rig.torso.add(outerPiping);
-
-    // Sharp tailored peak-lapel notch accent & structured boss shoulder pad
-    const lapelPeak = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.12, 4), lapelMat);
-    lapelPeak.position.set(side * 0.28, 0.62, 0.32);
-    lapelPeak.rotation.z = -side * 0.92;
-    lapelPeak.rotation.y = -side * 0.18;
-    lapelPeak.scale.set(1.0, 1.0, 0.38);
-    rig.torso.add(lapelPeak);
-
-    const shoulderPad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.36), blazerMat);
-    shoulderPad.position.set(side * 0.41, 0.72, 0.0);
-    shoulderPad.rotation.z = -side * 0.14;
+    // Structured tailored shoulder pad
+    const shoulderPad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.105, 0.35), blazerMat);
+    shoulderPad.position.set(side * 0.39, 0.72, 0.0);
+    shoulderPad.rotation.z = -side * 0.12;
     shoulderPad.castShadow = true;
     rig.torso.add(shoulderPad);
   });
 
-  // Blazer collar wrapping behind neck with subtle charcoal piping edge
+  // White suit jacket collar wrapping behind neck (clean anchor for sheru_head.glb)
   const suitCollar = new THREE.Mesh(
-    new THREE.TorusGeometry(0.28, 0.06, 8, 18, Math.PI * 1.25),
+    new THREE.TorusGeometry(0.265, 0.055, 8, 18, Math.PI * 1.25),
     lapelMat,
   );
   suitCollar.rotation.x = Math.PI / 2;
   suitCollar.rotation.z = Math.PI * 0.875;
-  suitCollar.position.set(0, 0.75, 0.02);
+  suitCollar.position.set(0, 0.745, 0.015);
   rig.torso.add(suitCollar);
 
-  // Chest Pocket with charcoal welt piping & Folded Rich Gold Pocket Square
-  const pocketWelt = new THREE.Mesh(new THREE.BoxGeometry(0.138, 0.024, 0.032), pipingMat);
-  pocketWelt.position.set(0.26, 0.52, 0.356);
+  // === LEFT CHEST (+X): CHAMPAGNE SILK POCKET SQUARE + GOLD ROSETTE BROOCH & DOUBLE DRAPED CHAIN ===
+  const pocketWelt = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.02, 0.026), seamShadeMat);
+  pocketWelt.position.set(0.255, 0.515, 0.346);
   pocketWelt.rotation.y = -0.28;
   rig.torso.add(pocketWelt);
 
-  const pocketRimBottom = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.012, 0.028), pipingMat);
-  pocketRimBottom.position.set(0.26, 0.498, 0.354);
-  pocketRimBottom.rotation.y = -0.28;
-  rig.torso.add(pocketRimBottom);
-
-  const pocketSquare = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.105, 4), goldMat);
-  pocketSquare.position.set(0.26, 0.574, 0.356);
+  const pocketSquare = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.095, 4), pocketSquareMat);
+  pocketSquare.position.set(0.26, 0.562, 0.348);
   pocketSquare.rotation.y = -0.28 + Math.PI * 0.25;
-  pocketSquare.rotation.z = -0.18;
-  pocketSquare.scale.set(1.12, 1, 0.42);
+  pocketSquare.rotation.z = -0.2;
+  pocketSquare.scale.set(1.1, 1.0, 0.38);
   rig.torso.add(pocketSquare);
 
-  // === CHUNKY SEGMENTED METALLIC GOLD CHAIN (#D4AF37) DRAPED OVER VEST ===
+  // Ornate gold rosette lapel brooch pin above left pocket
+  const broochCore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.022, 10), goldMat);
+  broochCore.rotation.x = Math.PI / 2;
+  broochCore.position.set(0.205, 0.625, 0.385);
+  broochCore.name = 'sheru_lapel_brooch';
+  rig.torso.add(broochCore);
+
+  // Delicate double-draped gold lapel chains looping from brooch down across left breast pocket
+  [0.068, 0.092].forEach((drop) => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.205, 0.612, 0.385),
+      new THREE.Vector3(0.235, 0.525 - (drop - 0.068), 0.382),
+      new THREE.Vector3(0.282, 0.512 - (drop - 0.068) * 0.5, 0.365),
+      new THREE.Vector3(0.312, 0.538, 0.345),
+    ]);
+    const chainTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.0065, 6, false), goldMat);
+    rig.torso.add(chainTube);
+  });
+
+  // === 3. DOUBLE CHUNKY GOLD CUBAN-LINK CHAINS + "OG SHERU" GOLD PENDANT ===
   const chainGroup = new THREE.Group();
+  chainGroup.name = 'sheru_gold_chains';
   rig.torso.add(chainGroup);
-  const linkGeo = new THREE.TorusGeometry(0.045, 0.023, 7, 12);
-  const linkCount = 15;
-  for (let i = 0; i < linkCount; i++) {
-    const t = i / (linkCount - 1);
-    const angle = (t - 0.5) * Math.PI * 0.92;
-    const x = Math.sin(angle) * 0.24;
-    const y = 0.72 - Math.cos(angle) * 0.31;
-    const z = 0.28 + Math.cos(angle) * 0.125;
-    const link = new THREE.Mesh(linkGeo, goldMat);
-    link.position.set(x, y, z);
-    link.rotation.y = i % 2 === 0 ? 0.35 : -0.35;
-    link.rotation.z = -angle * 0.85;
-    chainGroup.add(link);
-  }
-  const medallion = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.034, 8), goldMat);
-  medallion.rotation.x = Math.PI / 2;
-  medallion.position.set(0, 0.37, 0.422);
-  chainGroup.add(medallion);
+  const linkGeo = new THREE.TorusGeometry(0.038, 0.019, 7, 12);
 
-  // === SCULPTED OFF-WHITE LION HEAD, PROTRUDING MUZZLE, EARS & LAYERED CHAMPAGNE MANE ===
-  const headMesh = createHeadMesh(rig.face.texture, 0.41);
-  headMesh.position.y = 0.22;
-  headMesh.scale.set(1.02, 1.0, 1.04);
-  // Balanced satin-matte fur finish (roughness 0.64) with zero emissive washout
-  const headMat = headMesh.material as THREE.MeshStandardMaterial;
-  headMat.roughness = 0.64;
-  headMat.metalness = 0;
-  headMat.envMapIntensity = 0.24;
-  headMat.emissive.setHex(0x000000);
-  headMat.emissiveIntensity = 0;
-  rig.head.add(headMesh);
-
-  // Prominent Protruding 3D Lion Muzzle / Snout (#F4EFE6 matte fur)
-  const muzzleBridge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.24), furFacePawMat);
-  muzzleBridge.position.set(0, 0.16, 0.38);
-  muzzleBridge.castShadow = true;
-  rig.head.add(muzzleBridge);
-
-  // Twin plump whisker cheek pads on front of snout
-  [-0.1, 0.1].forEach((x) => {
-    const cheekPad = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), furFacePawMat);
-    cheekPad.position.set(x, 0.1, 0.42);
-    cheekPad.scale.set(1.05, 0.88, 0.95);
-    cheekPad.castShadow = true;
-    rig.head.add(cheekPad);
-  });
-
-  // Strong sculpted lion chin/jaw (slightly warmer champagne shade underneath for depth)
-  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), maneOuterMat);
-  chin.position.set(0, 0.015, 0.38);
-  chin.scale.set(1.15, 0.78, 0.95);
-  rig.head.add(chin);
-
-  // 3D Deeper Pinkish-Brown Lion Nose Tip with bold dark outline resting at front of snout
-  const noseRim = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), darkOutlineMat);
-  noseRim.position.set(0, 0.175, 0.485);
-  noseRim.scale.set(1.18, 0.82, 0.75);
-  rig.head.add(noseRim);
-
-  const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), noseMat);
-  noseTip.position.set(0, 0.178, 0.504);
-  noseTip.scale.set(1.15, 0.78, 0.68);
-  rig.head.add(noseTip);
-
-  // Rounded Off-White Lion Ears peeking out from top of the mane
-  [-0.29, 0.29].forEach((x) => {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), furFacePawMat);
-    ear.position.set(x, 0.56, 0.02);
-    ear.scale.set(0.95, 1.05, 0.62);
-    ear.castShadow = true;
-    rig.head.add(ear);
-
-    const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), innerEarMat);
-    innerEar.position.set(x, 0.555, 0.072);
-    innerEar.scale.set(0.88, 0.95, 0.45);
-    rig.head.add(innerEar);
-  });
-
-  // Rich, Layered Champagne/Cream Lion Mane (darker inner tufts + matte #E8DEC8 outer tufts for depth)
-  const maneGroup = new THREE.Group();
-  maneGroup.position.set(0, 0.22, -0.02);
-  rig.head.add(maneGroup);
-  rig.maneGroup = maneGroup;
-
-  const tuftSphereGeo = new THREE.SphereGeometry(0.19, 10, 8);
-  const tuftConeGeo = new THREE.ConeGeometry(0.155, 0.34, 7);
-
-  // Inner face-framing ruff uses slightly darker champagne shadow tufts so the face pops cleanly!
-  const innerCount = 12;
-  for (let i = 0; i < innerCount; i++) {
-    const angle = (i / innerCount) * Math.PI * 2;
-    const innerMat = i % 2 === 0 ? maneInnerMat : maneMidMat;
-    const outerMat = i % 3 === 0 ? maneMidMat : maneOuterMat;
-    const r = 0.42;
-    const tx = Math.cos(angle) * r;
-    const ty = Math.sin(angle) * (r * 1.04) - 0.02;
-    const tz = Math.sin(angle) < -0.35 ? 0.05 : -0.04;
-
-    const puff = new THREE.Mesh(tuftSphereGeo, innerMat);
-    puff.position.set(tx, ty, tz);
-    puff.scale.set(1.02, 1.08, 0.92);
-    puff.castShadow = true;
-    maneGroup.add(puff);
-
-    // Flared outer champagne mane spikes reading cleanly in both front & side profile
-    const spike = new THREE.Mesh(tuftConeGeo, outerMat);
-    spike.position.set(tx * 1.24, ty * 1.22, tz - 0.08);
-    spike.rotation.z = angle - Math.PI / 2;
-    spike.rotation.x = -0.22;
-    maneGroup.add(spike);
-  }
-
-  // Fuller back-of-head & neck mane volume with layered dark-inner to warm-cream-outer shading
-  const backTuftOffsets: Array<[number, number, number, number, boolean]> = [
-    [0, 0.34, -0.3, 1.25, false],
-    [-0.26, 0.22, -0.3, 1.15, true],
-    [0.26, 0.22, -0.3, 1.15, true],
-    [-0.32, -0.04, -0.28, 1.2, false],
-    [0.32, -0.04, -0.28, 1.2, false],
-    [0, 0.04, -0.38, 1.38, false],
-    [-0.2, -0.24, -0.24, 1.18, true],
-    [0.2, -0.24, -0.24, 1.18, true],
-    [0, -0.34, -0.14, 1.25, true],
-    [0, -0.36, 0.14, 1.05, true], // Shaded lower chin mane ruff separating head from platinum collar
+  // Upper tighter braided gold chain + lower longer chain supporting the OG SHERU pendant
+  const chainConfigs = [
+    { count: 13, radiusX: 0.2, dropY: 0.22, baseY: 0.75, baseZ: 0.275 },
+    { count: 15, radiusX: 0.23, dropY: 0.295, baseY: 0.745, baseZ: 0.285 },
   ];
-  backTuftOffsets.forEach(([x, y, z, sc, isInner], idx) => {
-    const mat = isInner ? maneInnerMat : idx % 2 === 0 ? maneOuterMat : maneMidMat;
-    const backPuff = new THREE.Mesh(tuftSphereGeo, mat);
-    backPuff.position.set(x, y, z);
-    backPuff.scale.set(sc, sc * 1.05, sc * 0.95);
-    backPuff.castShadow = true;
-    maneGroup.add(backPuff);
-  });
+  for (const cfg of chainConfigs) {
+    for (let i = 0; i < cfg.count; i++) {
+      const t = i / (cfg.count - 1);
+      const angle = (t - 0.5) * Math.PI * 0.94;
+      const x = Math.sin(angle) * cfg.radiusX;
+      const y = cfg.baseY - Math.cos(angle) * cfg.dropY;
+      const z = cfg.baseZ + Math.cos(angle) * 0.125;
+      const link = new THREE.Mesh(linkGeo, goldMat);
+      link.position.set(x, y, z);
+      link.rotation.y = i % 2 === 0 ? 0.35 : -0.35;
+      link.rotation.z = -angle * 0.85;
+      chainGroup.add(link);
+    }
+  }
 
-  // === SIGNATURE GLOSSY JET-BLACK AVIATOR SUNGLASSES (#0A0A0A) WITH #D4AF37 GOLD FRAMES ===
-  const shadesPivot = new THREE.Group();
-  rig.head.add(shadesPivot);
-  rig.shadesPivot = shadesPivot;
+  // Bold sculpted "OG SHERU" gold pendant plaque hanging cleanly in front of lower Cuban chain
+  const pendantBacking = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.148, 0.028), goldMat);
+  pendantBacking.position.set(0, 0.44, 0.42);
+  pendantBacking.name = 'sheru_og_pendant';
+  chainGroup.add(pendantBacking);
 
-  const aviatorGeo = createAviatorLensGeometry();
-  const rimGeo = createAviatorLensGeometry();
-  [-1, 1].forEach((side) => {
-    const lx = side * 0.155;
-    const lens = new THREE.Mesh(aviatorGeo, aviatorLensMat);
-    lens.position.set(lx, 0.265, 0.435);
-    lens.rotation.y = side * 0.16;
-    lens.scale.set(side, 1, 1);
-    shadesPivot.add(lens);
+  const pendantFace = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.138), pendantFrontMat);
+  pendantFace.position.set(0, 0.44, 0.436);
+  chainGroup.add(pendantFace);
 
-    const goldRim = new THREE.Mesh(rimGeo, goldMat);
-    goldRim.position.set(lx, 0.265, 0.422);
-    goldRim.rotation.y = side * 0.16;
-    goldRim.scale.set(side * 1.09, 1.09, 0.9);
-    shadesPivot.add(goldRim);
+  // === 4. HEAD-ONLY GLB INTEGRATION (./models/sheru_head.glb) + FALLBACK WHITE LION HEAD ===
+  const fallbackHeadGroup = buildSheruFallbackHead(
+    rig,
+    furFaceMat,
+    maneSnowMat,
+    maneCreamMat,
+    maneShadowMat,
+    noseMat,
+    clawMat,
+    innerEarMat,
+  );
+  attachSheruGlbHead(
+    rig.head,
+    fallbackHeadGroup,
+    rig.flashMaterials,
+    () => rig.isDisposed,
+  );
 
-    const temple = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.34), goldMat);
-    temple.position.set(side * 0.275, 0.305, 0.27);
-    temple.rotation.y = side * 0.14;
-    shadesPivot.add(temple);
-  });
-
-  const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.022), goldMat);
-  topBar.position.set(0, 0.315, 0.442);
-  shadesPivot.add(topBar);
-
-  const noseBridge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.022), goldMat);
-  noseBridge.position.set(0, 0.278, 0.445);
-  shadesPivot.add(noseBridge);
-
-  // === SUIT LIMBS (PLATINUM SLEEVES + SLATE-WHITE TROUSERS + BARE OFF-WHITE LION PAWS + GOLD WATCH & RINGS) ===
+  // === 5. TAILORED WHITE SUIT LIMBS, GOLD WRISTWATCH, CLAWED LION PAWS & HYBRID OXFORD SHOE-PAWS ===
   addLionSuitLimbs(
     rig,
     blazerMat,
     trouserMat,
-    vestMat,
-    furFacePawMat,
-    maneOuterMat,
+    lapelMat,
+    pawFurMat,
+    pawShadeMat,
     goldMat,
-    darkOutlineMat,
+    clawMat,
+    shoeLeatherMat,
+    shoeSoleMat,
   );
 
-  // === PAISA FLEX CURRENCY STACK PROP IN RIGHT PAW ===
+  // === 6. PAISA FLEX CURRENCY STACK PROP IN RIGHT PAW ===
   const cashBundle = new THREE.Group();
   const noteMat = makeMat(0x22c55e, 0.5, 0.08);
-  const bandMat = goldMat;
   const stack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.15), noteMat);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.11, 0.16), bandMat);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.11, 0.16), goldMat);
   cashBundle.add(stack, band);
   cashBundle.position.set(0, -0.4, 0.14);
   cashBundle.visible = false;
   rig.rightElbow.add(cashBundle);
   rig.handProp = cashBundle;
-
-  // === RIGGED 3D SHERU GLB MODEL (./models/sheru.glb) WITH ANIMATION MIXER & FALLBACKS ===
-  // Keeps procedural Sheru visible only while loading or if GLB is unavailable;
-  // hides procedural pelvis immediately once the rigged GLB is mounted.
-  rig.sheruGlb = attachSheruGlbModel(rig.bodyGroup, rig.pelvis, () => rig.isDisposed);
 }
 
 let sharedBillaBellyTex: THREE.CanvasTexture | null = null;

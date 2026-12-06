@@ -12,13 +12,13 @@ import {
 import {
   animateFighterRig,
   buildFighterRig,
-  disposeSheruGlbCache,
   FIGHTER_CONFIGS,
   preloadAdiGlbHead,
   preloadFatherGlbHead,
   preloadKrishGlbHead,
   preloadRealFaceTextures,
   preloadSamyakGlbHead,
+  preloadSheruGlbHead,
   type FighterRig,
 } from './characters';
 import { getActiveStrikeTrailInfo } from './characters/kinematics';
@@ -729,6 +729,7 @@ export class DesiShowdownEngine {
       preloadSamyakGlbHead();
       preloadAdiGlbHead();
       preloadKrishGlbHead();
+      preloadSheruGlbHead();
     }
 
     this.prewarmSuperShaders();
@@ -3528,7 +3529,6 @@ export class DesiShowdownEngine {
     }
     this.stage?.dispose();
     this.rigs.forEach((r) => r?.dispose());
-    disposeSheruGlbCache();
     this.particleMesh.geometry.dispose();
     (this.particleMesh.material as THREE.Material).dispose();
     this.shockwaveRing.geometry.dispose();

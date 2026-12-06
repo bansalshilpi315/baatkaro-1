@@ -130,7 +130,7 @@ test('Dual Unlock System (Coins OR Ads) enforces exact costs/ad counts, persists
   assert.equal(accountProfile.unlockedFighters.includes('adi'), true);
 });
 
-test('Unified startup preloader covers all 6 GLB models (incl. sheru.glb), 10 PNG portraits, /logo.png, and 12 MP3 audio files including bgm.mp3', () => {
+test('Unified startup preloader covers all 6 GLB models (incl. sheru_head.glb), 10 PNG portraits, /logo.png, and 12 MP3 audio files including bgm.mp3', () => {
   assert.equal(PRELOAD_GLB_URLS.length, 6);
   assert.equal(PRELOAD_PORTRAIT_URLS.length, 10);
   assert.equal(PRELOAD_AUDIO_URLS.length, 12);
@@ -139,7 +139,7 @@ test('Unified startup preloader covers all 6 GLB models (incl. sheru.glb), 10 PN
     formatPreloadStatusLabel(11, TOTAL_STARTUP_PRELOAD_ASSETS),
     'Loading 3D Models, Portraits & Audio (11 / 29)...',
   );
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/sheru.glb'));
+  assert.ok(PRELOAD_GLB_URLS.includes('./models/sheru_head.glb'));
   assert.ok(PRELOAD_GLB_URLS.includes('./models/utkarsh_head.glb'));
   assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/principal_man.png'));
   assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/adi.png'));

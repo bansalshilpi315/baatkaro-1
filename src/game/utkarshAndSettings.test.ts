@@ -144,7 +144,7 @@ test('PART 1: Utkarsh is active playable Slot #3 (125 HP, Unlocked starter, SKY-
   assert.equal(REAL_FACE_PHOTO_URLS.utkarsh, './textures/faces/utkarsh.png');
 
   assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 29);
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/sheru.glb'));
+  assert.ok(PRELOAD_GLB_URLS.includes('./models/sheru_head.glb'));
   assert.ok(PRELOAD_GLB_URLS.includes('./models/utkarsh_head.glb'));
   assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/utkarsh.png'));
   assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/supers/utkarsh.mp3'));

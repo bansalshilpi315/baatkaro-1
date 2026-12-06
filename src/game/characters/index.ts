@@ -19,16 +19,13 @@ export {
 export {
   ADI_GLB_HEAD_CONFIG,
   KRISH_GLB_HEAD_CONFIG,
+  SHERU_GLB_HEAD_CONFIG,
+  SHERU_GLB_HEAD_URL,
   UTKARSH_GLB_HEAD_CONFIG,
   preloadAdiGlbHead,
   preloadFatherGlbHead,
   preloadKrishGlbHead,
   preloadSamyakGlbHead,
+  preloadSheruGlbHead,
   preloadUtkarshGlbHead,
 } from './fatherGlbHead';
-export {
-  SHERU_GLB_MODEL_URL,
-  createDracoGltfLoader,
-  disposeSheruGlbCache,
-  preloadSheruGlbModel,
-} from './sheruGlbRig';
