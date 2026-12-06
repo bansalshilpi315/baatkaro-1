@@ -3,6 +3,7 @@ import type { FighterId, FighterState } from '../types';
 import type { DynamicFace } from './faceCanvas';
 import { computeCombatPose } from './kinematics';
 import { computePhotoHeadLocalYaw, isPhotoFaceFighter } from './photoFaceLoader';
+import type { SheruGlbController } from './sheruGlbRig';
 
 export interface FighterRig {
   id: FighterId;
@@ -50,6 +51,7 @@ export interface FighterRig {
   superAura: THREE.Mesh;
   face: DynamicFace;
   flashMaterials: THREE.MeshStandardMaterial[];
+  sheruGlb: SheruGlbController | null;
   isEggBody: boolean;
   isDisposed: boolean;
   dispose: () => void;
@@ -238,10 +240,15 @@ export function createBaseRigSkeleton(
     superAura,
     face,
     flashMaterials: [],
+    sheruGlb: null,
     isEggBody,
     isDisposed: false,
     dispose() {
       rig.isDisposed = true;
+      if (rig.sheruGlb) {
+        rig.sheruGlb.dispose(false);
+        rig.sheruGlb = null;
+      }
       face.dispose();
       root.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
@@ -306,6 +313,11 @@ export function animateFighterRig(
 
   // Squash & stretch
   rig.bodyGroup.scale.set(state.squashX, state.squashY, state.squashX);
+
+  // Update Sheru's rigged 3D GLB AnimationMixer + procedural fallbacks (if mounted)
+  if (rig.sheruGlb) {
+    rig.sheruGlb.update(state, elapsed, dt);
+  }
 
   // Contact shadow shrinks & softens as fighter jumps higher
   const baseShadowScale = state.id === 'mausi' ? 1.24 : 1.0;

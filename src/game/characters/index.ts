@@ -26,3 +26,9 @@ export {
   preloadSamyakGlbHead,
   preloadUtkarshGlbHead,
 } from './fatherGlbHead';
+export {
+  SHERU_GLB_MODEL_URL,
+  createDracoGltfLoader,
+  disposeSheruGlbCache,
+  preloadSheruGlbModel,
+} from './sheruGlbRig';

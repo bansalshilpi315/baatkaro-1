@@ -21,6 +21,7 @@ import {
   UTKARSH_GLB_HEAD_CONFIG,
 } from './fatherGlbHead';
 import { createBaseRigSkeleton, type FighterRig } from './rig';
+import { attachSheruGlbModel } from './sheruGlbRig';
 import {
   createClothPbrMaterial,
   getAdiDenimJeansTextures,
@@ -930,6 +931,11 @@ function buildSheruBhai(rig: FighterRig): void {
   cashBundle.visible = false;
   rig.rightElbow.add(cashBundle);
   rig.handProp = cashBundle;
+
+  // === RIGGED 3D SHERU GLB MODEL (./models/sheru.glb) WITH ANIMATION MIXER & FALLBACKS ===
+  // Keeps procedural Sheru visible only while loading or if GLB is unavailable;
+  // hides procedural pelvis immediately once the rigged GLB is mounted.
+  rig.sheruGlb = attachSheruGlbModel(rig.bodyGroup, rig.pelvis, () => rig.isDisposed);
 }
 
 let sharedBillaBellyTex: THREE.CanvasTexture | null = null;
