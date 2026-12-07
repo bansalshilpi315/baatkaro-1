@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Music, Settings, Volume2, VolumeX } from 'lucide-react';
+import { Flame, Music, Settings, Volume2, VolumeX } from 'lucide-react';
 import { FullscreenButton } from './FullscreenButton';
 import { GameLogoBadge } from './GameLogoBadge';
 
@@ -9,7 +9,9 @@ interface TitleScreenProps {
   isFullscreen: boolean;
   fullscreenSupported: boolean;
   modalOpen?: boolean;
+  endlessBestStreak?: number;
   onStart: () => void;
+  onStartEndless: () => void;
   onOpenSettings: () => void;
   onToggleGlobalMute: () => void;
   onToggleMusic: () => void;
@@ -25,7 +27,9 @@ export function TitleScreen({
   isFullscreen,
   fullscreenSupported,
   modalOpen = false,
+  endlessBestStreak = 0,
   onStart,
+  onStartEndless,
   onOpenSettings,
   onToggleGlobalMute,
   onToggleMusic,
@@ -189,16 +193,34 @@ export function TitleScreen({
           </text>
         </svg>
 
-        {/* Pulsing Arcade Start CTA */}
-        <div className="title-cta-wrap mb-3 flex flex-col items-center gap-2">
+        {/* Pulsing Arcade Start CTA + Endless Survival Mode CTA */}
+        <div className="title-cta-wrap mb-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
           <button
             type="button"
             data-start="true"
             data-tv-autofocus="true"
             onClick={onStart}
-            className="title-cta-btn cta-pulse pointer-events-auto cursor-pointer whitespace-nowrap shrink-0 border-4 border-[#0f0a06] bg-[#facc15] px-8 py-3.5 font-display text-2xl font-extrabold uppercase italic tracking-wider text-[#0f0a06] shadow-[6px_6px_0_#dc2626] hover:bg-[#fde047] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-10 sm:text-3xl"
+            className="title-cta-btn cta-pulse pointer-events-auto cursor-pointer whitespace-nowrap shrink-0 border-4 border-[#0f0a06] bg-[#facc15] px-7 py-3 font-display text-xl font-extrabold uppercase italic tracking-wider text-[#0f0a06] shadow-[6px_6px_0_#dc2626] hover:bg-[#fde047] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-9 sm:py-3.5 sm:text-3xl"
           >
             TAP TO START · PRESS ENTER
+          </button>
+
+          <button
+            type="button"
+            data-testid="title-endless-btn"
+            onClick={onStartEndless}
+            className="title-cta-btn pointer-events-auto flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 border-4 border-[#0f0a06] bg-[#dc2626] px-5 py-3 font-display text-lg font-extrabold uppercase italic tracking-wider text-white shadow-[6px_6px_0_#facc15] transition hover:bg-[#ef4444] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-6 sm:py-3.5 sm:text-2xl"
+          >
+            <Flame className="h-5 w-5 shrink-0 text-[#facc15]" aria-hidden="true" />
+            <span>ENDLESS SURVIVAL</span>
+            {endlessBestStreak > 0 && (
+              <span
+                data-testid="title-endless-best"
+                className="bg-[#0f0a06] px-1.5 py-0.5 font-mono-num text-xs font-extrabold not-italic text-[#facc15]"
+              >
+                BEST {endlessBestStreak}
+              </span>
+            )}
           </button>
         </div>
       </div>

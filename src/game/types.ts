@@ -260,11 +260,16 @@ export interface MatchState {
   roundWinnerSlot: 0 | 1 | 'draw' | null;
   roundTime: number;
   hitstopTimer: number;
-  phase: 'intro' | 'fighting' | 'ko_freeze' | 'finished';
+  phase: 'intro' | 'fighting' | 'revive_pending' | 'ko_freeze' | 'finished';
   phaseTimer: number;
   introDuration: number;
   koSubPhase: 'none' | 'impact_slowmo' | 'winner_celebration';
   koCalloutText: string;
+  p1PunchKickMultiplier?: number;
+  p1ReviveEligible?: boolean;
+  p1ReviveUsed?: boolean;
+  isEndlessMode?: boolean;
+  endlessStreak?: number;
   activeSuperSlot: 0 | 1 | null;
   activeSuperElapsed: number;
   activeSuperDuration: number;
@@ -326,6 +331,10 @@ export interface MatchResultSnapshot {
   subheadline: string;
   reportParagraph: string;
   stampText: string;
+  isEndlessMode?: boolean;
+  endlessStreak?: number;
+  endlessBestStreak?: number;
+  endlessCoinsEarned?: number;
 }
 
 export interface HudSnapshot {
@@ -353,4 +362,7 @@ export interface HudSnapshot {
   moveCallout: string | null;
   speechBubbles: ComicSpeechBubble[];
   canSkipIntro: boolean;
+  isEndlessMode?: boolean;
+  endlessStreak?: number;
+  endlessBestStreak?: number;
 }

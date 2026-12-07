@@ -24,13 +24,16 @@ import {
 import { getActiveStrikeTrailInfo } from './characters/kinematics';
 import { StrikeTrailRibbon } from './characters/strikeTrail';
 import {
+  applyPlayerRevive,
   buildMatchResultSnapshot,
   computeCpuInput,
   createEmptyInput,
   createMatchState,
+  declinePlayerRevive,
   shouldAllowFloatingCallout,
   stepMatch,
 } from './combat';
+import type { ActiveAuraFlags } from './endgameProgression';
 import {
   DIALOGUE_OUTWARD_NUDGE_PX,
   INTRO_ROUND1_CALLOUT_SECONDS,
@@ -114,6 +117,13 @@ export interface EngineCallbacks {
   onMatchFinish: (result: MatchResultSnapshot) => void;
   onSuperPreviewStateChange?: (isPlaying: boolean) => void;
   onTutorialSignal?: (signal: TutorialTelemetrySignal) => void;
+  onRevivePrompt?: () => void;
+  onEndlessBoutWin?: (info: {
+    remainingHp: number;
+    maxHp: number;
+    remainingShakti: number;
+    defeatedId: FighterId;
+  }) => void;
   deferAssetPreload?: boolean;
 }
 
@@ -384,6 +394,22 @@ export class DesiShowdownEngine {
   // Pooled glowing white-to-gold curved motion trail ribbons (1 per fighter, 18 tris each)
   private strikeTrails: [StrikeTrailRibbon, StrikeTrailRibbon];
 
+  // Pooled 3-match visual auras (Golden Lightning Aura + Fire Punch Trail) & KO Revive VFX
+  private activeP1Auras: ActiveAuraFlags = { goldenLightning: false, firePunch: false };
+  private goldenAuraGroup: THREE.Group;
+  private goldenAuraOuterRing: THREE.Mesh;
+  private goldenAuraInnerRing: THREE.Mesh;
+  private goldenAuraHalo: THREE.Mesh;
+  private goldenAuraBolts: THREE.Mesh[] = [];
+  private goldenAuraSparkTimer = 0;
+  private fireEmberTimer = 0;
+  private revivePromptDispatched = false;
+  private p1ReviveFlashTimer = 0;
+  private endlessMode = false;
+  private endlessStreak = 0;
+  private endlessBestStreak = 0;
+  private endlessBoutWinDispatched = false;
+
   // 3D Projectile visual map + pre-allocated shared geometries/materials/textures (zero mid-fight spikes)
   private projectileMeshes = new Map<number, THREE.Object3D>();
   private activeProjectileIds = new Set<number>();
@@ -613,6 +639,78 @@ export class DesiShowdownEngine {
     this.strikeTrails = [new StrikeTrailRibbon(), new StrikeTrailRibbon()];
     this.scene.add(this.strikeTrails[0].mesh);
     this.scene.add(this.strikeTrails[1].mesh);
+
+    // Pre-pooled 3D Golden Lightning Aura around P1 (zero per-frame allocations)
+    this.goldenAuraGroup = new THREE.Group();
+    this.goldenAuraGroup.visible = false;
+    const outerRingGeo = new THREE.RingGeometry(0.68, 1.05, 32);
+    const outerRingMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.goldenAuraOuterRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+    this.goldenAuraOuterRing.rotation.x = -Math.PI / 2;
+    this.goldenAuraOuterRing.position.y = 0.04;
+    this.goldenAuraGroup.add(this.goldenAuraOuterRing);
+
+    const innerRingGeo = new THREE.RingGeometry(0.32, 0.58, 28);
+    const innerRingMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.goldenAuraInnerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
+    this.goldenAuraInnerRing.rotation.x = -Math.PI / 2;
+    this.goldenAuraInnerRing.position.y = 0.055;
+    this.goldenAuraGroup.add(this.goldenAuraInnerRing);
+
+    const haloGeo = new THREE.CylinderGeometry(0.84, 0.62, 1.95, 20, 1, true);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.065,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.goldenAuraHalo = new THREE.Mesh(haloGeo, haloMat);
+    this.goldenAuraHalo.position.y = 0.98;
+    this.goldenAuraGroup.add(this.goldenAuraHalo);
+
+    const boltGeo = new THREE.BufferGeometry();
+    const boltVerts = new Float32Array([
+      -0.06, 0.0, 0, 0.06, 0.0, 0, 0.13, 0.45, 0,
+      -0.06, 0.0, 0, 0.13, 0.45, 0, 0.01, 0.48, 0,
+      0.01, 0.48, 0, 0.13, 0.45, 0, -0.09, 0.95, 0,
+      0.01, 0.48, 0, -0.09, 0.95, 0, -0.17, 0.92, 0,
+      -0.17, 0.92, 0, -0.09, 0.95, 0, 0.08, 1.55, 0,
+      -0.17, 0.92, 0, 0.08, 1.55, 0, -0.01, 1.55, 0,
+    ]);
+    boltGeo.setAttribute('position', new THREE.BufferAttribute(boltVerts, 3));
+    const boltMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    for (let i = 0; i < 4; i++) {
+      const bolt = new THREE.Mesh(boltGeo, boltMat);
+      const angle = (i / 4) * Math.PI * 2;
+      bolt.position.set(Math.cos(angle) * 0.72, 0.18, Math.sin(angle) * 0.42);
+      bolt.rotation.y = -angle;
+      this.goldenAuraGroup.add(bolt);
+      this.goldenAuraBolts.push(bolt);
+    }
+    this.scene.add(this.goldenAuraGroup);
 
     // Pre-create shared projectile texture, geometries, and materials once at scene init
     this.currencyNoteTex = this.createCurrencyNoteTexture();
@@ -1204,6 +1302,108 @@ export class DesiShowdownEngine {
     }
   }
 
+  public setP1VisualAuras(auras: ActiveAuraFlags): void {
+    this.activeP1Auras = {
+      goldenLightning: Boolean(auras.goldenLightning),
+      firePunch: Boolean(auras.firePunch),
+    };
+    this.strikeTrails[0].setFireMode(this.activeP1Auras.firePunch);
+  }
+
+  public triggerPlayerRevive(): boolean {
+    if (this.matchState.phase !== 'revive_pending') return false;
+    const ok = applyPlayerRevive(this.matchState);
+    if (!ok) return false;
+    this.revivePromptDispatched = false;
+    this.p1ReviveFlashTimer = 2.0;
+    const p1 = this.matchState.fighters[0];
+    this.trauma = Math.min(1, this.trauma + 0.55);
+    this.spawnImpactRing(p1.x, 1.15, true);
+    this.spawnStarburstSparks(p1.x, 1.2, true);
+    this.spawnParticles(p1.x, 1.0, 26, 0xfacc15, 7.2);
+    this.spawnParticles(p1.x, 1.15, 16, 0xffffff, 6.0);
+    audioEngine.playUnlockFanfare();
+    this.moveCalloutText = 'SECOND CHANCE! +50% HP · MAX SUPER';
+    this.moveCalloutTimer = 1.9;
+    this.clearInputs();
+    this.emitHud(true);
+    return true;
+  }
+
+  public declinePlayerRevive(): void {
+    if (this.matchState.phase !== 'revive_pending') return;
+    this.revivePromptDispatched = false;
+    declinePlayerRevive(this.matchState);
+    this.emitHud(true);
+  }
+
+  public continueEndlessNextBout(options: {
+    opponentId: FighterId;
+    stageId: StageId;
+    difficulty: Difficulty;
+    recoveredHp: number;
+    carryShakti: number;
+    opponentHpScale: number;
+    endlessStreak: number;
+    endlessBestStreak: number;
+    reviveEligible: boolean;
+    p1PunchKickMultiplier: number;
+  }): void {
+    this.p2Id = options.opponentId;
+    this.difficulty = options.difficulty;
+    if (options.stageId !== this.stageId) {
+      this.stageId = options.stageId;
+      this.loadStage(options.stageId);
+    }
+    this.loadFighters(this.p1Id, options.opponentId);
+    this.clearProjectiles();
+    this.resetAllSuperVfx();
+    audioEngine.stopSuperAudio();
+    audioEngine.stopDahiKoAudio();
+    this.koBannerAudioTriggered = false;
+
+    this.matchState = createMatchState(this.p1Id, options.opponentId, true);
+    this.matchState.roundsToWin = 1;
+    this.matchState.isEndlessMode = true;
+    this.matchState.endlessStreak = options.endlessStreak;
+    this.matchState.p1ReviveEligible = options.reviveEligible;
+    this.matchState.p1ReviveUsed = !options.reviveEligible;
+    this.matchState.p1PunchKickMultiplier = options.p1PunchKickMultiplier;
+
+    const p1 = this.matchState.fighters[0];
+    const p2 = this.matchState.fighters[1];
+    p1.hp = Math.max(1, Math.min(p1.maxHp, options.recoveredHp));
+    p1.shakti = Math.max(0, Math.min(100, options.carryShakti));
+    if (options.opponentHpScale > 1) {
+      p2.maxHp = Math.round(p2.maxHp * options.opponentHpScale);
+      p2.hp = p2.maxHp;
+    }
+
+    this.endlessMode = true;
+    this.endlessStreak = options.endlessStreak;
+    this.endlessBestStreak = options.endlessBestStreak;
+    this.endlessBoutWinDispatched = false;
+    this.revivePromptDispatched = false;
+    this.resultDispatched = false;
+    this.moveCalloutText = `CHALLENGER #${options.endlessStreak + 1} · FIGHT!`;
+    this.moveCalloutTimer = 1.6;
+    clearAllMidFightDialogues(this.dialogueTracker);
+    this.callbacks.onClearCallouts();
+    this.lastTrackedRound = this.matchState.roundNumber;
+    this.trauma = 0;
+    this.currentScreen = 'playing';
+
+    const initialCam = computeFixedZoomCameraTarget(p1.x, p2.x);
+    this.camPos.set(initialCam.x, initialCam.y, initialCam.z);
+    this.camLook.set(initialCam.lookX, initialCam.lookY, initialCam.lookZ);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camLook);
+    this.camera.updateMatrixWorld(true);
+
+    this.clearInputs();
+    this.emitHud(true);
+  }
+
   public startMatch(
     p1: FighterId,
     p2: FighterId,
@@ -1213,6 +1413,15 @@ export class DesiShowdownEngine {
     initialP1Shakti = 0,
     testOverrides?: { p1RoundsWon?: number; p2RoundsWon?: number; p1Hp?: number; p2Hp?: number },
     syncSeed?: number,
+    endgameOptions?: {
+      p1PunchKickMultiplier?: number;
+      enableRevive?: boolean;
+      isEndlessMode?: boolean;
+      endlessStreak?: number;
+      endlessBestStreak?: number;
+      opponentHpScale?: number;
+      p1StartingHp?: number;
+    },
   ): void {
     this.p1Id = p1;
     this.p2Id = p2;
@@ -1231,6 +1440,41 @@ export class DesiShowdownEngine {
     this.koBannerAudioTriggered = false;
     void audioEngine.preloadAllSuperAudios();
     this.matchState = createMatchState(p1, p2, skipIntro);
+
+    // Apply endgame progression modifiers (boosters, 1-per-match KO revive, Endless Survival mode)
+    this.endlessMode = Boolean(endgameOptions?.isEndlessMode);
+    this.endlessStreak = endgameOptions?.endlessStreak ?? 0;
+    this.endlessBestStreak = endgameOptions?.endlessBestStreak ?? 0;
+    this.endlessBoutWinDispatched = false;
+    this.revivePromptDispatched = false;
+    this.p1ReviveFlashTimer = 0;
+
+    if (this.endlessMode) {
+      this.matchState.roundsToWin = 1;
+      this.matchState.isEndlessMode = true;
+      this.matchState.endlessStreak = this.endlessStreak;
+    }
+    if (typeof endgameOptions?.p1PunchKickMultiplier === 'number') {
+      this.matchState.p1PunchKickMultiplier = endgameOptions.p1PunchKickMultiplier;
+    }
+    this.matchState.p1ReviveEligible = Boolean(
+      endgameOptions?.enableRevive && !this.tutorialActive && this.onlineRole === 'offline',
+    );
+    this.matchState.p1ReviveUsed = false;
+
+    if (typeof endgameOptions?.opponentHpScale === 'number' && endgameOptions.opponentHpScale > 1) {
+      this.matchState.fighters[1].maxHp = Math.round(
+        this.matchState.fighters[1].maxHp * endgameOptions.opponentHpScale,
+      );
+      this.matchState.fighters[1].hp = this.matchState.fighters[1].maxHp;
+    }
+    if (typeof endgameOptions?.p1StartingHp === 'number') {
+      this.matchState.fighters[0].hp = Math.max(
+        1,
+        Math.min(this.matchState.fighters[0].maxHp, endgameOptions.p1StartingHp),
+      );
+    }
+
     if (initialP1Shakti > 0) {
       this.matchState.fighters[0].shakti = Math.min(100, initialP1Shakti);
     }
@@ -2406,6 +2650,9 @@ export class DesiShowdownEngine {
         moveCallout: this.moveCalloutTimer > 0 ? this.moveCalloutText : null,
         speechBubbles,
         canSkipIntro,
+        isEndlessMode: this.endlessMode || undefined,
+        endlessStreak: this.endlessMode ? this.endlessStreak : undefined,
+        endlessBestStreak: this.endlessMode ? this.endlessBestStreak : undefined,
       });
     }
   }
@@ -3258,11 +3505,40 @@ export class DesiShowdownEngine {
               this.emitHud(true, dt);
             }
           }
+        } else if (!isGuestOnline && this.matchState.phase === 'revive_pending') {
+          if (!this.revivePromptDispatched) {
+            this.revivePromptDispatched = true;
+            this.clearInputs();
+            this.emitHud(true, dt);
+            this.callbacks.onRevivePrompt?.();
+          }
+        } else if (
+          !isGuestOnline &&
+          this.endlessMode &&
+          this.matchState.phase === 'finished' &&
+          this.matchState.winnerSlot === 0
+        ) {
+          if (!this.endlessBoutWinDispatched) {
+            this.endlessBoutWinDispatched = true;
+            const p1State = this.matchState.fighters[0];
+            audioEngine.playVictoryFanfare();
+            this.callbacks.onEndlessBoutWin?.({
+              remainingHp: p1State.hp,
+              maxHp: p1State.maxHp,
+              remainingShakti: p1State.shakti,
+              defeatedId: this.p2Id,
+            });
+          }
         } else if (!isGuestOnline && this.matchState.phase === 'finished' && !this.resultDispatched) {
           this.resultDispatched = true;
           this.currentScreen = 'victory';
           audioEngine.playVictoryFanfare();
           const result = buildMatchResultSnapshot(this.matchState, this.stageId, this.difficulty);
+          if (this.endlessMode) {
+            result.isEndlessMode = true;
+            result.endlessStreak = this.endlessStreak;
+            result.endlessBestStreak = this.endlessBestStreak;
+          }
           if (isHostOnline && this.onlineSendPacket) {
             this.onlineSendPacket({ type: 'MATCH_END', result });
           }
@@ -3316,6 +3592,83 @@ export class DesiShowdownEngine {
             rig.root.updateMatrixWorld(true);
           }
           this.strikeTrails[i].update(rig, trailInfo.limb, trailInfo.intensity, dt);
+
+          // Fire Punch Trail 3-match aura: fiery ember sparks erupt from P1's striking fist/foot
+          if (i === 0 && this.activeP1Auras.firePunch && trailInfo.limb !== null && trailInfo.intensity > 0.2) {
+            this.fireEmberTimer -= dt;
+            if (this.fireEmberTimer <= 0) {
+              this.fireEmberTimer = 0.032;
+              const anchor =
+                trailInfo.limb === 'leftFist'
+                  ? rig.leftFistAnchor
+                  : trailInfo.limb === 'rightFist'
+                    ? rig.rightFistAnchor
+                    : trailInfo.limb === 'leftFoot'
+                      ? rig.leftFootAnchor
+                      : rig.rightFootAnchor;
+              anchor.getWorldPosition(_pos);
+              this.spawnParticles(_pos.x, _pos.y, 2, 0xff5a00, 3.6);
+              this.spawnParticles(_pos.x, _pos.y, 1, 0xfef08a, 2.8);
+            }
+          }
+
+          // Golden KO Revive invulnerability flash (2.0s shimmering golden armor pulse)
+          if (i === 0 && this.p1ReviveFlashTimer > 0) {
+            this.p1ReviveFlashTimer = Math.max(0, this.p1ReviveFlashTimer - dt);
+            const pulse = this.p1ReviveFlashTimer > 0 ? 0.35 + Math.abs(Math.sin(this.elapsed * 22)) * 0.55 : 0;
+            for (const mat of rig.flashMaterials) {
+              if (pulse > 0) {
+                mat.emissive.setHex(0xffd700);
+                mat.emissiveIntensity = pulse;
+              } else {
+                mat.emissive.setHex(0x000000);
+                mat.emissiveIntensity = 0;
+              }
+            }
+          }
+        }
+      }
+
+      // 3-Match Golden Lightning Aura around P1 (visible on Select preview, live fight, and victory)
+      const showGoldenAura =
+        this.activeP1Auras.goldenLightning &&
+        (this.currentScreen === 'select' ||
+          this.currentScreen === 'playing' ||
+          this.currentScreen === 'super_preview' ||
+          this.currentScreen === 'victory');
+      this.goldenAuraGroup.visible = showGoldenAura;
+      if (showGoldenAura) {
+        const p1State = this.matchState.fighters[0];
+        this.goldenAuraGroup.position.set(p1State.x, Math.max(0, p1State.y), 0);
+        const pulse = 1 + Math.sin(this.elapsed * 7.5) * 0.08;
+        this.goldenAuraOuterRing.rotation.z = this.elapsed * 1.9;
+        this.goldenAuraOuterRing.scale.set(pulse, pulse, 1);
+        this.goldenAuraInnerRing.rotation.z = -this.elapsed * 3.1;
+        this.goldenAuraHalo.rotation.y = this.elapsed * 2.4;
+        (this.goldenAuraHalo.material as THREE.MeshBasicMaterial).opacity =
+          0.055 + Math.sin(this.elapsed * 10) * 0.025;
+        for (let b = 0; b < this.goldenAuraBolts.length; b++) {
+          const bolt = this.goldenAuraBolts[b];
+          const angle = (b / this.goldenAuraBolts.length) * Math.PI * 2 + this.elapsed * 2.6;
+          const jitter = 0.66 + Math.sin(this.elapsed * 19 + b * 2.1) * 0.14;
+          bolt.position.set(
+            Math.cos(angle) * jitter,
+            0.12 + ((this.elapsed * 1.8 + b * 0.35) % 0.55),
+            Math.sin(angle) * 0.38,
+          );
+          bolt.rotation.y = -angle;
+          bolt.scale.set(
+            0.85 + Math.sin(this.elapsed * 26 + b) * 0.25,
+            0.75 + Math.cos(this.elapsed * 21 + b * 1.7) * 0.3,
+            1,
+          );
+        }
+        this.goldenAuraSparkTimer -= dt;
+        if (this.goldenAuraSparkTimer <= 0) {
+          this.goldenAuraSparkTimer = 0.11;
+          const sx = p1State.x + (Math.random() - 0.5) * 1.1;
+          const sy = Math.max(0, p1State.y) + 0.15 + Math.random() * 1.4;
+          this.spawnParticles(sx, sy, 1, 0xfacc15, 2.1);
         }
       }
 
@@ -3599,6 +3952,17 @@ export class DesiShowdownEngine {
     for (const trail of this.strikeTrails) {
       this.scene.remove(trail.mesh);
       trail.dispose();
+    }
+    this.scene.remove(this.goldenAuraGroup);
+    this.goldenAuraOuterRing.geometry.dispose();
+    (this.goldenAuraOuterRing.material as THREE.Material).dispose();
+    this.goldenAuraInnerRing.geometry.dispose();
+    (this.goldenAuraInnerRing.material as THREE.Material).dispose();
+    this.goldenAuraHalo.geometry.dispose();
+    (this.goldenAuraHalo.material as THREE.Material).dispose();
+    if (this.goldenAuraBolts.length > 0) {
+      this.goldenAuraBolts[0].geometry.dispose();
+      (this.goldenAuraBolts[0].material as THREE.Material).dispose();
     }
     this.stage?.dispose();
     this.rigs.forEach((r) => r?.dispose());

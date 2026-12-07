@@ -21,6 +21,14 @@ import { FullscreenButton } from './FullscreenButton';
 import { shouldShowTouchControls, type DeviceMode } from '../game/deviceMode';
 import type { TutorialMobileHighlight } from '../game/tutorialState';
 
+import type { ActiveAuraFlags } from '../game/endgameProgression';
+
+export interface EndlessTransitionBanner {
+  streak: number;
+  coinsEarned: number;
+  nextOpponentName: string;
+}
+
 interface FightHudProps {
   p1Id: FighterId;
   p2Id: FighterId;
@@ -32,6 +40,9 @@ interface FightHudProps {
   roomCode?: string;
   deviceMode?: DeviceMode | null;
   tutorialHighlight?: TutorialMobileHighlight;
+  activeAuras?: ActiveAuraFlags;
+  powerFistsActive?: boolean;
+  endlessTransitionBanner?: EndlessTransitionBanner | null;
   isFullscreen: boolean;
   fullscreenSupported: boolean;
   onPause: () => void;
@@ -117,6 +128,9 @@ export function FightHud({
   roomCode = '',
   deviceMode = null,
   tutorialHighlight = null,
+  activeAuras,
+  powerFistsActive = false,
+  endlessTransitionBanner = null,
   isFullscreen,
   fullscreenSupported,
   onPause,
@@ -160,9 +174,10 @@ export function FightHud({
     return () => clearTimeout(t);
   }, [p2Pct, p2Trail]);
 
-  // Auto-hide touch controls during pre-fight intros, cinematic Supers, and KO/Victory
+  // Auto-hide touch controls during pre-fight intros, cinematic Supers, Revive modal, and KO/Victory
   const controlsHidden =
     hud.phase === 'intro' ||
+    hud.phase === 'revive_pending' ||
     hud.isSuperCinematic ||
     hud.phase === 'ko_freeze' ||
     hud.phase === 'finished';
@@ -392,6 +407,28 @@ export function FightHud({
                   style={{ width: `${Math.min(100, hud.p1Shakti)}%` }}
                 />
               </div>
+              {(powerFistsActive || activeAuras?.goldenLightning || activeAuras?.firePunch) && (
+                <div
+                  data-testid="p1-active-buffs"
+                  className="mt-1 flex flex-wrap items-center gap-1"
+                >
+                  {powerFistsActive && (
+                    <span className="border border-[#fb923c]/80 bg-[#7c2d12]/85 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fed7aa]">
+                      +20% FISTS
+                    </span>
+                  )}
+                  {activeAuras?.goldenLightning && (
+                    <span className="border border-[#facc15]/80 bg-[#713f12]/85 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fef08a]">
+                      LIGHTNING AURA
+                    </span>
+                  )}
+                  {activeAuras?.firePunch && (
+                    <span className="border border-[#f97316]/80 bg-[#7c2d12]/85 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#ffedd5]">
+                      FIRE TRAIL
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -414,6 +451,14 @@ export function FightHud({
             >
               <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             </button>
+            {hud.isEndlessMode && (
+              <div
+                data-testid="hud-endless-streak"
+                className="mt-0.5 whitespace-nowrap border border-[#facc15]/70 bg-[#7c2d12]/90 px-1.5 py-0.5 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fef08a]"
+              >
+                STREAK {hud.endlessStreak ?? 0} · BEST {hud.endlessBestStreak ?? 0}
+              </div>
+            )}
             {isOnline && roomCode && (
               <div className="mt-0.5 rounded bg-black/65 px-1.5 py-0.5 font-mono-num text-[9px] font-bold tracking-wider text-[#86efac]">
                 #{roomCode}
@@ -690,7 +735,7 @@ export function FightHud({
       {/* =================================================================
           HUGE SLANTED ARCADE CALLOUTS: ROUND 1 / DAHI KHATAM! / <NAME> WINS
           ================================================================= */}
-      {hud.bannerText && (
+      {hud.bannerText && !endlessTransitionBanner && (
         <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center px-4">
           <div
             data-testid="arcade-center-banner"
@@ -704,6 +749,28 @@ export function FightHud({
             }`}
           >
             {hud.bannerText}
+          </div>
+        </div>
+      )}
+
+      {/* Endless Survival Inter-Bout Victory & HP Recovery Banner */}
+      {endlessTransitionBanner && (
+        <div
+          data-testid="endless-transition-banner"
+          className="pointer-events-none fixed inset-0 z-35 flex items-center justify-center px-4"
+        >
+          <div className="border-3 border-[#facc15] bg-[#140e0b]/94 px-6 py-4 text-center shadow-[0_16px_42px_rgba(0,0,0,0.88),6px_6px_0_#dc2626]">
+            <div className="font-display text-xs font-extrabold uppercase tracking-[0.24em] text-[#4ade80]">
+              ENDLESS WIN STREAK: {endlessTransitionBanner.streak}
+            </div>
+            <div className="news-stroke mt-1 font-display text-3xl font-extrabold uppercase italic tracking-wider text-[#facc15] sm:text-5xl">
+              NEXT: {endlessTransitionBanner.nextOpponentName}!
+            </div>
+            <div className="mt-1.5 flex items-center justify-center gap-3 font-mono-num text-xs font-extrabold uppercase text-[#fef3c7] sm:text-sm">
+              <span className="text-[#4ade80]">+30% HP RECOVERED</span>
+              <span className="text-white/40">·</span>
+              <span className="text-[#facc15]">+{endlessTransitionBanner.coinsEarned} COINS</span>
+            </div>
           </div>
         </div>
       )}

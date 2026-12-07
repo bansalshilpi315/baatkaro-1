@@ -7,6 +7,7 @@ import {
   getFighterAdProgress,
   type PlayerProfile,
 } from '../game/playerAccount';
+import { isPokiSdkReady } from '../game/pokiSdk';
 import type { FighterId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 
@@ -42,6 +43,7 @@ export function UnlockFighterModal({
   const adProgress = getFighterAdProgress(playerProfile, fighterId);
   const canAffordCoins = playerProfile.coins >= coinCost;
   const isAlreadyUnlocked = playerProfile.unlockedFighters.includes(fighterId);
+  const pokiAdReady = isPokiSdkReady();
 
   const [watchingAd, setWatchingAd] = useState(false);
   const [adSecondsLeft, setAdSecondsLeft] = useState<number | null>(null);
@@ -164,32 +166,36 @@ export function UnlockFighterModal({
         </div>
 
         {/* Wallet & Ad Progress Strip */}
-        <div className="mt-4 grid grid-cols-2 gap-2 border-y border-white/15 py-2.5 text-xs">
+        <div className="mt-4 flex items-center justify-between gap-2 border-y border-white/15 py-2.5 text-xs">
           <div className="flex items-center gap-1.5 font-mono-num font-bold text-[#facc15]">
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>YOUR COINS: {playerProfile.coins.toLocaleString()}</span>
           </div>
-          <div className="flex items-center justify-end gap-1.5 font-mono-num font-bold text-[#38bdf8]">
-            <Tv className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span data-testid="unlock-modal-ad-progress">
-              ADS: {adProgress.watched}/{requiredAds}
-            </span>
-          </div>
+          {pokiAdReady && (
+            <div className="flex items-center justify-end gap-1.5 font-mono-num font-bold text-[#38bdf8]">
+              <Tv className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span data-testid="unlock-modal-ad-progress">
+                ADS: {adProgress.watched}/{requiredAds}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Rewarded Ad Progress Bar */}
-        <div className="mt-3">
-          <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#d6d3d1]">
-            <span>Rewarded Ad Unlock Progress</span>
-            <span className="font-mono-num text-[#38bdf8]">{adPct}%</span>
+        {/* Rewarded Ad Progress Bar (Hidden pre-approval when PokiSDK is absent) */}
+        {pokiAdReady && (
+          <div className="mt-3">
+            <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#d6d3d1]">
+              <span>Rewarded Ad Unlock Progress</span>
+              <span className="font-mono-num text-[#38bdf8]">{adPct}%</span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden border border-white/20 bg-[#0b0807]">
+              <div
+                className="h-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#facc15] transition-[width] duration-300"
+                style={{ width: `${adPct}%` }}
+              />
+            </div>
           </div>
-          <div className="h-2.5 w-full overflow-hidden border border-white/20 bg-[#0b0807]">
-            <div
-              className="h-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#facc15] transition-[width] duration-300"
-              style={{ width: `${adPct}%` }}
-            />
-          </div>
-        </div>
+        )}
 
         {/* Active Rewarded Ad State */}
         {watchingAd && (
@@ -244,22 +250,24 @@ export function UnlockFighterModal({
             </span>
           </button>
 
-          <button
-            type="button"
-            data-testid="modal-watch-ad-btn"
-            disabled={watchingAd || isAlreadyUnlocked}
-            onClick={() => void handleStartAd()}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/90 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
-            <span>
-              {watchingAd
-                ? adSecondsLeft !== null
-                  ? `Watching Ad (${adSecondsLeft}s)...`
-                  : 'Playing Ad...'
-                : `Watch Ad (${adProgress.watched}/${requiredAds})`}
-            </span>
-          </button>
+          {pokiAdReady && (
+            <button
+              type="button"
+              data-testid="modal-watch-ad-btn"
+              disabled={watchingAd || isAlreadyUnlocked}
+              onClick={() => void handleStartAd()}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/90 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
+              <span>
+                {watchingAd
+                  ? adSecondsLeft !== null
+                    ? `Watching Ad (${adSecondsLeft}s)...`
+                    : 'Playing Ad...'
+                  : `Watch Ad (${adProgress.watched}/${requiredAds})`}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -71,6 +71,7 @@ export class StrikeTrailRibbon {
   private fadeTimer = 0;
   private readonly fadeDuration = 0.11;
   private sampleAccum = 0;
+  private fireMode = false;
 
   constructor() {
     this.geometry = new THREE.BufferGeometry();
@@ -137,6 +138,39 @@ export class StrikeTrailRibbon {
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 8;
+  }
+
+  public setFireMode(enabled: boolean): void {
+    if (this.fireMode === enabled) return;
+    this.fireMode = enabled;
+    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+      const u = i / (TRAIL_SEGMENTS - 1);
+      let r: number;
+      let g: number;
+      let b: number;
+      if (enabled) {
+        // Blazing Fire Punch Trail: hot yellow-white tip -> intense flame orange -> deep ember red
+        r = 1.0 - u * 0.1;
+        g = Math.max(0.08, 0.92 - Math.pow(u, 0.65) * 0.84);
+        b = Math.max(0.02, 0.45 * Math.pow(1 - u, 1.8));
+      } else {
+        // Default white-gold smear
+        r = 1.0;
+        g = 1.0 - u * 0.28;
+        b = Math.max(0.05, 1.0 - Math.pow(u, 0.55) * 0.94);
+      }
+      const v0 = i * 2;
+      const v1 = v0 + 1;
+      this.colors[v0 * 3] = r;
+      this.colors[v0 * 3 + 1] = g;
+      this.colors[v0 * 3 + 2] = b;
+      this.colors[v1 * 3] = r;
+      this.colors[v1 * 3 + 1] = g;
+      this.colors[v1 * 3 + 2] = b;
+    }
+    (this.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+    this.material.blending = enabled ? THREE.AdditiveBlending : THREE.NormalBlending;
+    this.material.needsUpdate = true;
   }
 
   public reset(): void {
@@ -206,7 +240,7 @@ export class StrikeTrailRibbon {
         }
       }
 
-      const width = halfWidth * (0.78 + 0.56 * intensity);
+      const width = halfWidth * (0.78 + 0.56 * intensity) * (this.fireMode ? 1.24 : 1.0);
       this.sampleAccum += dt;
       const movedDistSq =
         this.sampleCount > 0 ? _tipPos.distanceToSquared(this.historyOuter[0]) : 1;

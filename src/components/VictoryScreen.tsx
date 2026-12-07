@@ -10,6 +10,7 @@ interface VictoryScreenProps {
   result: MatchResultSnapshot;
   careerStats: CareerStats;
   onlineRole?: OnlineRole;
+  isNewEndlessBest?: boolean;
   onRematch: () => void;
   onCharacterSelect: () => void;
 }
@@ -29,6 +30,7 @@ export function VictoryScreen({
   result,
   careerStats,
   onlineRole = 'offline',
+  isNewEndlessBest = false,
   onRematch,
   onCharacterSelect,
 }: VictoryScreenProps) {
@@ -43,21 +45,26 @@ export function VictoryScreen({
   const localSlot = onlineRole === 'guest' ? 1 : 0;
   const isLocalWin = result.winnerSlot === localSlot;
   const isDraw = result.winnerSlot === 'draw';
+  const isEndless = Boolean(result.isEndlessMode);
   const editionDate = formatTodayEditionDate();
 
-  const announcementTitle = isDraw
-    ? 'MATCH TIED!'
-    : `${winnerCfg.name.toUpperCase()} WINS!`;
+  const announcementTitle = isEndless
+    ? `STREAK: ${result.endlessStreak ?? 0}`
+    : isDraw
+      ? 'MATCH TIED!'
+      : `${winnerCfg.name.toUpperCase()} WINS!`;
 
-  const announcementEyebrow = isDraw
-    ? 'FINAL VERDICT · DRAW'
-    : onlineRole !== 'offline'
-      ? result.winnerSlot === 0
-        ? '1P (HOST) VICTORY · ONLINE 2P'
-        : '2P (FRIEND) VICTORY · ONLINE 2P'
-      : isLocalWin
-        ? 'P1 VICTORY · BEST OF 3'
-        : 'CPU VICTORY · BEST OF 3';
+  const announcementEyebrow = isEndless
+    ? 'ENDLESS SURVIVAL · RUN COMPLETE'
+    : isDraw
+      ? 'FINAL VERDICT · DRAW'
+      : onlineRole !== 'offline'
+        ? result.winnerSlot === 0
+          ? '1P (HOST) VICTORY · ONLINE 2P'
+          : '2P (FRIEND) VICTORY · ONLINE 2P'
+        : isLocalWin
+          ? 'P1 VICTORY · BEST OF 3'
+          : 'CPU VICTORY · BEST OF 3';
 
   const displayStampText = isDraw
     ? 'DRAW!'
@@ -192,31 +199,56 @@ export function VictoryScreen({
               <span>{result.finishReason === 'ko' ? 'KNOCKOUT' : 'TIME UP'}</span>
             </div>
 
-            {/* Subtle Persisted Career Stats Counter */}
-            <div
-              data-testid="career-stats-counter"
-              aria-label={`Career stats: ${careerStats.wins} wins, ${careerStats.losses} losses${careerStats.draws > 0 ? `, ${careerStats.draws} draws` : ''}`}
-              className="mt-2 flex items-center justify-between gap-2 rounded border border-white/15 bg-black/45 px-2.5 py-1 font-mono-num text-[11px] font-bold uppercase tracking-wider text-white/75 backdrop-blur-xs"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-[#facc15]/85">CAREER</span>
-                <span className="text-white/30">|</span>
-                <span className="text-[#86efac]">{careerStats.wins}W</span>
-                <span className="text-white/35">-</span>
-                <span className="text-[#fca5a5]">{careerStats.losses}L</span>
-                {careerStats.draws > 0 && (
-                  <>
-                    <span className="text-white/35">-</span>
-                    <span className="text-[#fde68a]">{careerStats.draws}D</span>
-                  </>
-                )}
+            {/* Endless Survival Run Summary OR Standard Career Stats */}
+            {isEndless ? (
+              <div
+                data-testid="endless-summary-card"
+                className="mt-2 border-2 border-[#facc15]/80 bg-black/60 p-2.5 font-mono-num text-xs uppercase text-white"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#fde68a]">BEST STREAK</span>
+                  <span className="flex items-center gap-1.5 font-extrabold text-[#facc15]">
+                    {result.endlessBestStreak ?? 0}
+                    {isNewEndlessBest && (
+                      <span className="bg-[#dc2626] px-1.5 py-0.5 text-[9px] text-white">
+                        NEW RECORD!
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="text-[#d6d3d1]">BONUS COINS</span>
+                  <span className="font-extrabold text-[#4ade80]">
+                    +{(result.endlessCoinsEarned ?? 0).toLocaleString()}
+                  </span>
+                </div>
               </div>
-              <span className="text-white/60">
-                {careerStats.currentStreak >= 2
-                  ? `${careerStats.currentStreak} STREAK`
-                  : `${winRate}% WIN`}
-              </span>
-            </div>
+            ) : (
+              <div
+                data-testid="career-stats-counter"
+                aria-label={`Career stats: ${careerStats.wins} wins, ${careerStats.losses} losses${careerStats.draws > 0 ? `, ${careerStats.draws} draws` : ''}`}
+                className="mt-2 flex items-center justify-between gap-2 rounded border border-white/15 bg-black/45 px-2.5 py-1 font-mono-num text-[11px] font-bold uppercase tracking-wider text-white/75 backdrop-blur-xs"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[#facc15]/85">CAREER</span>
+                  <span className="text-white/30">|</span>
+                  <span className="text-[#86efac]">{careerStats.wins}W</span>
+                  <span className="text-white/35">-</span>
+                  <span className="text-[#fca5a5]">{careerStats.losses}L</span>
+                  {careerStats.draws > 0 && (
+                    <>
+                      <span className="text-white/35">-</span>
+                      <span className="text-[#fde68a]">{careerStats.draws}D</span>
+                    </>
+                  )}
+                </div>
+                <span className="text-white/60">
+                  {careerStats.currentStreak >= 2
+                    ? `${careerStats.currentStreak} STREAK`
+                    : `${winRate}% WIN`}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-2.5">
@@ -229,7 +261,7 @@ export function VictoryScreen({
               className="victory-cta-btn relative flex w-full cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-lg border-2 border-[#fef08a] bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#d97706] px-6 py-3 font-display text-2xl font-extrabold uppercase italic tracking-wider text-[#1a0f04] shadow-[0_8px_24px_rgba(245,158,11,0.45),inset_0_2px_2px_rgba(255,255,255,0.65)] transition hover:brightness-110 active:scale-[0.98]"
             >
               <RotateCcw className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
-              <span>REMATCH</span>
+              <span>{isEndless ? 'PLAY ENDLESS AGAIN' : 'REMATCH'}</span>
             </button>
 
             {/* Dark Gold-Bordered CHARACTER SELECT Button */}

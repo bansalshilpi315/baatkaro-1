@@ -192,6 +192,11 @@ export function createMatchState(p1Id: FighterId, p2Id: FighterId, skipIntro = f
     introDuration: ROUND1_INTRO_DURATION,
     koSubPhase: 'none',
     koCalloutText: 'DAHI KHATAM!',
+    p1PunchKickMultiplier: 1,
+    p1ReviveEligible: false,
+    p1ReviveUsed: false,
+    isEndlessMode: false,
+    endlessStreak: 0,
     activeSuperSlot: null,
     activeSuperElapsed: 0,
     activeSuperDuration: 0,
@@ -259,6 +264,44 @@ export function resolveRoundEnd(
   reason: 'ko' | 'timeout',
   freezeDuration = KO_SLOWMO_DURATION,
 ): void {
+  // Intercept P1 KO once per match when KO Revive ("SECOND CHANCE!") is eligible
+  if (
+    reason === 'ko' &&
+    roundWinner === 1 &&
+    state.p1ReviveEligible &&
+    !state.p1ReviveUsed
+  ) {
+    state.phase = 'revive_pending';
+    state.koSubPhase = 'none';
+    state.phaseTimer = 0;
+    state.roundWinnerSlot = null;
+    state.winnerSlot = null;
+    state.finishReason = null;
+    state.activeSuperSlot = null;
+    state.activeSuperElapsed = 0;
+    state.activeSuperDuration = 0;
+    state.sheruSuper = null;
+    state.billaSuper = null;
+    state.netaSuper = null;
+    state.andaSuper = null;
+    state.mausiSuper = null;
+    state.fatherSuper = null;
+    state.samyakSuper = null;
+    state.adiSuper = null;
+    state.krishSuper = null;
+    state.utkarshSuper = null;
+    state.projectiles.length = 0;
+    const p1 = state.fighters[0];
+    p1.hp = 0;
+    p1.action = 'ko';
+    p1.expression = 'ko';
+    p1.vx = 0;
+    p1.vy = 0;
+    p1.y = GROUND_Y;
+    p1.grabTargetSlot = null;
+    return;
+  }
+
   state.phase = 'ko_freeze';
   state.koSubPhase = 'impact_slowmo';
   state.phaseTimer = freezeDuration;
@@ -301,6 +344,76 @@ export function resolveRoundEnd(
   } else {
     state.winnerSlot = null;
   }
+}
+
+/**
+ * Applies the 1-per-match KO Revive ("SECOND CHANCE!"):
+ * Restores 50% HP + 100% Super Bar + 2.0s invulnerability frames and resumes combat.
+ */
+export function applyPlayerRevive(state: MatchState): boolean {
+  if (state.phase !== 'revive_pending' || state.p1ReviveUsed) {
+    return false;
+  }
+  state.p1ReviveUsed = true;
+  state.p1ReviveEligible = false;
+
+  const p1 = state.fighters[0];
+  const p2 = state.fighters[1];
+  p1.hp = Math.max(1, Math.ceil(p1.maxHp * 0.5));
+  p1.shakti = 100;
+  p1.invulnTimer = 2.0;
+  p1.action = 'idle';
+  p1.actionTimer = 0;
+  p1.actionDuration = 0;
+  p1.hasHitCurrentAttack = false;
+  p1.hitstunTimer = 0;
+  p1.blockstunTimer = 0;
+  p1.knockdownTimer = 0;
+  p1.squashedTimer = 0;
+  p1.squashHoldTimer = 0;
+  p1.hitFlashTimer = 0;
+  p1.y = GROUND_Y;
+  p1.vx = 0;
+  p1.vy = 0;
+  p1.expression = 'idle';
+  p1.grabTargetSlot = null;
+
+  // Give P1 breathing room if CPU is standing directly on top of them
+  const dx = p2.x - p1.x;
+  if (Math.abs(dx) < 2.4) {
+    const pushDir = dx >= 0 ? 1 : -1;
+    p2.x = Math.max(ARENA_MIN_X, Math.min(ARENA_MAX_X, p1.x + pushDir * 2.5));
+  }
+  p2.action = 'idle';
+  p2.actionTimer = 0;
+  p2.actionDuration = 0;
+  p2.hasHitCurrentAttack = false;
+  p2.hitstunTimer = 0;
+  p2.blockstunTimer = 0;
+  p2.knockdownTimer = 0;
+  p2.hitFlashTimer = 0;
+  p2.vx = 0;
+  p2.vy = 0;
+  p2.y = GROUND_Y;
+  p2.grabTargetSlot = null;
+
+  state.hitstopTimer = 0;
+  state.projectiles.length = 0;
+  state.phase = 'fighting';
+  state.koSubPhase = 'none';
+  state.roundWinnerSlot = null;
+  state.winnerSlot = null;
+  state.finishReason = null;
+  return true;
+}
+
+/**
+ * Declines the KO Revive (or countdown expired) and proceeds with normal KO resolution.
+ */
+export function declinePlayerRevive(state: MatchState): void {
+  state.p1ReviveUsed = true;
+  state.p1ReviveEligible = false;
+  resolveRoundEnd(state, 1, 'ko');
 }
 
 function resetFighterForNextRound(f: FighterState): void {
@@ -1365,7 +1478,7 @@ export function stepMatch(
     f.squashY += (1 - f.squashY) * Math.min(1, dt * 14);
   }
 
-  if (state.phase === 'finished') {
+  if (state.phase === 'finished' || state.phase === 'revive_pending') {
     return events;
   }
 
@@ -2054,7 +2167,11 @@ export function stepMatch(
                     ? computeTotalSuperDamage(opp.maxHp)
                     : timing.isSpecial
                       ? computeSignatureDamage(opp.maxHp)
-                      : timing.damage,
+                      : f.slot === 0 &&
+                          (f.action === 'punch' || f.action === 'kick' || f.action === 'sweep') &&
+                          (state.p1PunchKickMultiplier ?? 1) > 1
+                        ? Math.round(timing.damage * (state.p1PunchKickMultiplier ?? 1))
+                        : timing.damage,
                   knockbackX: isAndaSquash ? 1.6 : timing.knockbackX,
                   knockbackY: isAndaSquash ? 0 : timing.knockbackY,
                   hitstop: timing.hitstop,

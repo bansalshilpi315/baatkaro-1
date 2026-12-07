@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Coins,
+  Flame,
   HelpCircle,
   Lock,
   MapPin,
   Settings,
+  Sparkles,
   Swords,
+  Trophy,
   Tv,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
 import {
   FIGHTER_CONFIGS,
@@ -17,6 +21,14 @@ import {
   STAGE_LIST,
 } from '../game/characters';
 import { STAGE_AI_TIER } from '../game/combat';
+import {
+  getBoosterCoinCost,
+  INSTANT_SUPER_BOOSTER_COST,
+  POWER_FISTS_BOOSTER_COST,
+  type EndgameState,
+  type GameMode,
+  type MatchBoosters,
+} from '../game/endgameProgression';
 import type { OnlineRole } from '../game/friendRoomProtocol';
 import {
   FIGHTER_UNLOCK_ADS,
@@ -25,6 +37,7 @@ import {
   STAGE_UNLOCK_COSTS,
   type PlayerProfile,
 } from '../game/playerAccount';
+import { isPokiSdkReady } from '../game/pokiSdk';
 import type { Difficulty, FighterId, StageId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 import { FullscreenButton } from './FullscreenButton';
@@ -35,9 +48,13 @@ interface SelectScreenProps {
   p2Id: FighterId;
   stageId: StageId;
   difficulty: Difficulty;
+  gameMode: GameMode;
   onlineRole: OnlineRole;
   roomCode: string;
   playerProfile: PlayerProfile;
+  endgameState: EndgameState;
+  boosters: MatchBoosters;
+  boosterAdBusy?: boolean;
   globalMuted: boolean;
   isFullscreen: boolean;
   fullscreenSupported: boolean;
@@ -45,6 +62,10 @@ interface SelectScreenProps {
   onSelectP2: (id: FighterId) => void;
   onSelectStage: (id: StageId) => void;
   onSelectDifficulty: (d: Difficulty) => void;
+  onChangeGameMode: (mode: GameMode) => void;
+  onToggleBooster: (key: 'instantSuper' | 'powerFists') => void;
+  onWatchBoosterAd: (key: 'instantSuper' | 'powerFists') => Promise<boolean>;
+  onOpenAuraShop: () => void;
   onUnlockFighter: (id: FighterId) => boolean;
   onRequestRewardedAd: (
     id: FighterId,
@@ -84,9 +105,13 @@ export function SelectScreen({
   p2Id,
   stageId,
   difficulty,
+  gameMode,
   onlineRole,
   roomCode,
   playerProfile,
+  endgameState,
+  boosters,
+  boosterAdBusy = false,
   globalMuted,
   isFullscreen,
   fullscreenSupported,
@@ -94,6 +119,10 @@ export function SelectScreen({
   onSelectP2,
   onSelectStage,
   onSelectDifficulty,
+  onChangeGameMode,
+  onToggleBooster,
+  onWatchBoosterAd,
+  onOpenAuraShop,
   onUnlockFighter,
   onRequestRewardedAd,
   onWatchFreeCoinsAd,
@@ -114,18 +143,34 @@ export function SelectScreen({
   const isOnline = onlineRole !== 'offline';
   const isHost = onlineRole === 'host';
   const isGuest = onlineRole === 'guest';
+  const isEndless = !isOnline && gameMode === 'endless';
+  const pokiAdReady = isPokiSdkReady();
 
   const canPickP1 = !isGuest;
-  const canPickP2 = !isHost;
-  const canPickStage = !isGuest;
+  const canPickP2 = !isHost && !isEndless;
+  const canPickStage = !isGuest && !isEndless;
   const canStartFight = !isGuest;
 
   const localSelectedId = isGuest ? p2Id : p1Id;
   const isLocalFighterLocked = !isOnline && !playerProfile.unlockedFighters.includes(localSelectedId);
   const localFighterCost = FIGHTER_UNLOCK_COSTS[localSelectedId] ?? 150;
   const localFighterAds = getFighterAdProgress(playerProfile, localSelectedId);
-  const isStageLocked = !isOnline && activeStageNum > playerProfile.highestStage;
+  const isStageLocked = !isOnline && !isEndless && activeStageNum > playerProfile.highestStage;
   const activeStageCost = STAGE_UNLOCK_COSTS[activeStageNum] ?? 75;
+
+  const totalBoosterCost = getBoosterCoinCost(boosters);
+  const remainingAfterOtherInstant =
+    playerProfile.coins - (boosters.powerFists && !boosters.powerFistsFree ? POWER_FISTS_BOOSTER_COST : 0);
+  const remainingAfterOtherFists =
+    playerProfile.coins - (boosters.instantSuper && !boosters.instantSuperFree ? INSTANT_SUPER_BOOSTER_COST : 0);
+  const canToggleInstantSuper =
+    boosters.instantSuper || remainingAfterOtherInstant >= INSTANT_SUPER_BOOSTER_COST;
+  const canTogglePowerFists =
+    boosters.powerFists || remainingAfterOtherFists >= POWER_FISTS_BOOSTER_COST;
+
+  const goldenMatchesLeft = endgameState.auras.golden_lightning ?? 0;
+  const fireMatchesLeft = endgameState.auras.fire_punch ?? 0;
+  const hasAnyAura = goldenMatchesLeft > 0 || fireMatchesLeft > 0;
 
   const [unlockModalFighterId, setUnlockModalFighterId] = useState<FighterId | null>(null);
 
@@ -141,25 +186,58 @@ export function SelectScreen({
   }, [p2Id]);
 
   const leftTag = isHost ? '1P · YOU (HOST)' : isGuest ? '1P · HOST' : '1P · YOU';
-  const rightTag = isGuest ? '2P · YOU' : isHost ? '2P · FRIEND' : 'CPU';
+  const rightTag = isGuest ? '2P · YOU' : isHost ? '2P · FRIEND' : isEndless ? 'SURVIVAL' : 'CPU';
 
   return (
     <div className="safe-pad-select pointer-events-none fixed inset-0 z-30 flex h-[100dvh] w-full flex-col justify-between overflow-hidden select-none touch-none sm:px-5 sm:py-3.5">
       {/* TOP BROADCAST HEADER */}
       <header className="select-header pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-1.5 sm:gap-2">
-        <div className="select-header-badge flex min-w-0 items-center gap-1.5 border-2 border-[#facc15] bg-[#120d0a]/90 px-2.5 py-1.5 shadow-[4px_4px_0_#0f0a06] sm:gap-2 sm:px-3">
-          <span
-            data-testid="select-mode-indicator"
-            className={`select-mode-pill flex shrink-0 items-center gap-1 px-1.5 py-0.5 font-display text-xs font-extrabold tracking-widest sm:gap-1.5 sm:px-2 ${
-              isOnline ? 'bg-[#16a34a] text-white' : 'bg-[#dc2626] text-white'
-            }`}
-          >
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-white sm:h-2 sm:w-2" aria-hidden="true" />
-            {isOnline ? `ONLINE 2P · #${roomCode}` : 'VS CPU'}
-          </span>
-          <h1 className="select-header-title truncate font-display text-xl font-extrabold uppercase italic tracking-wider text-[#facc15] sm:text-2xl">
-            SELECT FIGHTERS
+        <div className="select-header-badge flex min-w-0 items-center gap-1.5 border-2 border-[#facc15] bg-[#120d0a]/90 px-2 py-1.5 shadow-[4px_4px_0_#0f0a06] sm:gap-2 sm:px-3">
+          {isOnline ? (
+            <span
+              data-testid="select-mode-indicator"
+              className="select-mode-pill flex shrink-0 items-center gap-1 bg-[#16a34a] px-1.5 py-0.5 font-display text-xs font-extrabold tracking-widest text-white sm:gap-1.5 sm:px-2"
+            >
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-white sm:h-2 sm:w-2" aria-hidden="true" />
+              {`ONLINE 2P · #${roomCode}`}
+            </span>
+          ) : (
+            <div
+              data-testid="select-mode-indicator"
+              role="group"
+              aria-label="Game Mode"
+              className="flex shrink-0 items-center border border-white/20 bg-black/50 p-0.5"
+            >
+              <button
+                type="button"
+                data-testid="mode-normal-btn"
+                aria-pressed={!isEndless}
+                onClick={() => onChangeGameMode('normal')}
+                className={`cursor-pointer px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:px-2 sm:text-xs ${
+                  !isEndless ? 'bg-[#dc2626] text-white' : 'text-[#d6d3d1] hover:text-white'
+                }`}
+              >
+                VS CPU
+              </button>
+              <button
+                type="button"
+                data-testid="mode-endless-btn"
+                aria-pressed={isEndless}
+                onClick={() => onChangeGameMode('endless')}
+                className={`inline-flex cursor-pointer items-center gap-1 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:px-2 sm:text-xs ${
+                  isEndless ? 'bg-[#ea580c] text-white' : 'text-[#fde68a] hover:text-white'
+                }`}
+              >
+                <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>ENDLESS</span>
+              </button>
+            </div>
+          )}
+
+          <h1 className="select-header-title hidden truncate font-display text-lg font-extrabold uppercase italic tracking-wider text-[#facc15] sm:block sm:text-2xl">
+            {isEndless ? 'ENDLESS SURVIVAL' : 'SELECT FIGHTERS'}
           </h1>
+
           <span
             data-testid="select-coins-badge"
             className="select-header-coins inline-flex shrink-0 items-center gap-1 border-l border-white/20 pl-2 font-mono-num text-xs font-extrabold text-[#facc15] sm:pl-2.5"
@@ -167,7 +245,33 @@ export function SelectScreen({
             <Coins className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{playerProfile.coins.toLocaleString()}</span>
           </span>
+
+          {/* Repeatable 3-Match Aura Shop Trigger */}
           {!isOnline && (
+            <button
+              type="button"
+              data-testid="open-aura-shop-btn"
+              onClick={onOpenAuraShop}
+              title="Equip 3-Match Visual Auras (Golden Lightning & Fire Punch Trail)"
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:text-xs ${
+                hasAnyAura
+                  ? 'border-[#facc15] bg-[#713f12]/90 text-[#fef08a] hover:bg-[#a16207]'
+                  : 'border-[#facc15]/65 bg-[#1e1510] text-[#facc15] hover:bg-[#facc15] hover:text-[#110b08]'
+              }`}
+            >
+              <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>AURAS</span>
+              {goldenMatchesLeft > 0 && (
+                <span className="font-mono-num text-[10px] text-[#fef08a]">⚡{goldenMatchesLeft}</span>
+              )}
+              {fireMatchesLeft > 0 && (
+                <span className="font-mono-num text-[10px] text-[#fdba74]">🔥{fireMatchesLeft}</span>
+              )}
+            </button>
+          )}
+
+          {/* Free Coins Rewarded Ad (Strictly hidden pre-approval when PokiSDK is absent) */}
+          {!isOnline && pokiAdReady && (
             <button
               type="button"
               data-testid="free-coins-ad-btn"
@@ -180,9 +284,6 @@ export function SelectScreen({
               <span>{freeCoinsAdBusy ? 'AD...' : '+50 COINS'}</span>
             </button>
           )}
-          <span className="hidden border-l border-white/20 pl-2.5 text-xs font-bold uppercase tracking-wide text-[#e7e5e4] lg:inline">
-            {p1Cfg.name} vs {p2Cfg.name}
-          </span>
         </div>
 
         <div className="select-header-actions flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -323,11 +424,15 @@ export function SelectScreen({
                           <Coins className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                           {unlockCost}
                         </span>
-                        <span className="text-white/40">|</span>
-                        <span className="inline-flex items-center gap-0.5 text-[#7dd3fc]">
-                          <Tv className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                          {adProg.watched}/{requiredAds}
-                        </span>
+                        {pokiAdReady && (
+                          <>
+                            <span className="text-white/40">|</span>
+                            <span className="inline-flex items-center gap-0.5 text-[#7dd3fc]">
+                              <Tv className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                              {adProg.watched}/{requiredAds}
+                            </span>
+                          </>
+                        )}
                       </div>
                     ) : (
                       <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#fef08a] sm:text-[11px]">
@@ -368,189 +473,338 @@ export function SelectScreen({
             )}
           </div>
 
-          {/* Live Nameplates sitting cleanly near the bottom of the 3D stage showcase */}
-          <div className="flex w-full max-w-md items-center justify-between gap-2 px-1 sm:px-2">
-            <div className="select-nameplate min-w-0 border-l-4 border-[#facc15] bg-[#120d0a]/85 px-2.5 py-1">
-              <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
-                {p1Cfg.name}
+          {/* Bottom Center: Optional 1-Match Power Boosters + Live Nameplates */}
+          <div className="flex w-full max-w-xl flex-col items-center gap-1.5 px-1 sm:px-2">
+            {!isOnline && (
+              <div
+                data-testid="match-boosters-bar"
+                className="pointer-events-auto flex w-auto max-w-full flex-wrap items-center justify-center gap-1 border border-[#facc15]/55 bg-[#120d0a]/92 px-2 py-1 shadow-[3px_3px_0_#0f0a06] sm:flex-nowrap sm:gap-1.5"
+              >
+                <span className="hidden whitespace-nowrap font-display text-[10px] font-extrabold uppercase tracking-wider text-[#facc15] md:inline">
+                  BOOST:
+                </span>
+
+                {/* Instant Super (500 Coins) */}
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    data-testid="booster-instant-super"
+                    aria-pressed={boosters.instantSuper}
+                    disabled={!canToggleInstantSuper || boosterAdBusy}
+                    onClick={() => onToggleBooster('instantSuper')}
+                    title="Start this match with 100% full Super Bar (500 Coins)"
+                    className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-45 sm:px-2 sm:text-[11px] ${
+                      boosters.instantSuper
+                        ? 'border-[#facc15] bg-[#facc15] text-[#110b08]'
+                        : 'border-white/25 bg-[#1e1814] text-white hover:border-[#facc15]'
+                    }`}
+                  >
+                    <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>INSTANT SUPER</span>
+                    <span className="font-mono-num text-[10px] opacity-90">
+                      {boosters.instantSuperFree ? 'FREE' : INSTANT_SUPER_BOOSTER_COST}
+                    </span>
+                  </button>
+                  {pokiAdReady && !boosters.instantSuper && (
+                    <button
+                      type="button"
+                      data-testid="booster-instant-super-ad"
+                      disabled={boosterAdBusy}
+                      onClick={() => void onWatchBoosterAd('instantSuper')}
+                      title="Watch Ad for Free Instant Super"
+                      className="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap border border-[#38bdf8] bg-[#0c4a6e] px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase text-[#e0f2fe] hover:bg-[#0284c7] disabled:opacity-45"
+                    >
+                      <Tv className="h-2.5 w-2.5" aria-hidden="true" />
+                      <span>AD</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Power Fists (+20% Punch & Kick DMG — 750 Coins) */}
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    data-testid="booster-power-fists"
+                    aria-pressed={boosters.powerFists}
+                    disabled={!canTogglePowerFists || boosterAdBusy}
+                    onClick={() => onToggleBooster('powerFists')}
+                    title="+20% Punch & Kick damage for 1 match (750 Coins)"
+                    className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-45 sm:px-2 sm:text-[11px] ${
+                      boosters.powerFists
+                        ? 'border-[#fb923c] bg-[#ea580c] text-white'
+                        : 'border-white/25 bg-[#1e1814] text-white hover:border-[#fb923c]'
+                    }`}
+                  >
+                    <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>POWER FISTS +20%</span>
+                    <span className="font-mono-num text-[10px] opacity-90">
+                      {boosters.powerFistsFree ? 'FREE' : POWER_FISTS_BOOSTER_COST}
+                    </span>
+                  </button>
+                  {pokiAdReady && !boosters.powerFists && (
+                    <button
+                      type="button"
+                      data-testid="booster-power-fists-ad"
+                      disabled={boosterAdBusy}
+                      onClick={() => void onWatchBoosterAd('powerFists')}
+                      title="Watch Ad for Free Power Fists"
+                      className="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap border border-[#38bdf8] bg-[#0c4a6e] px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase text-[#e0f2fe] hover:bg-[#0284c7] disabled:opacity-45"
+                    >
+                      <Tv className="h-2.5 w-2.5" aria-hidden="true" />
+                      <span>AD</span>
+                    </button>
+                  )}
+                </div>
+
+                {totalBoosterCost > 0 && (
+                  <span
+                    data-testid="boosters-total-cost"
+                    className="shrink-0 whitespace-nowrap font-mono-num text-[10px] font-extrabold text-[#facc15]"
+                  >
+                    -{totalBoosterCost.toLocaleString()}
+                  </span>
+                )}
               </div>
-              <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#facc15]">
-                {p1Cfg.titleBadge}
+            )}
+
+            <div className="flex w-full items-center justify-between gap-2">
+              <div className="select-nameplate min-w-0 border-l-4 border-[#facc15] bg-[#120d0a]/85 px-2.5 py-1">
+                <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
+                  {p1Cfg.name}
+                </div>
+                <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#facc15]">
+                  {p1Cfg.titleBadge}
+                </div>
               </div>
-            </div>
-            <div className="select-nameplate min-w-0 border-r-4 border-[#ef4444] bg-[#120d0a]/85 px-2.5 py-1 text-right">
-              <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
-                {p2Cfg.name}
-              </div>
-              <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#fda4af]">
-                {p2Cfg.titleBadge}
+              <div className="select-nameplate min-w-0 border-r-4 border-[#ef4444] bg-[#120d0a]/85 px-2.5 py-1 text-right">
+                <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
+                  {isEndless ? 'RANDOM CHALLENGERS' : p2Cfg.name}
+                </div>
+                <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#fda4af]">
+                  {isEndless ? `BEST STREAK: ${endgameState.endlessBestStreak}` : p2Cfg.titleBadge}
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* RIGHT: CPU / 2P Portrait Strip (Exact 10-Slot Sequence, Vertically Scrollable) */}
-        <aside
-          data-testid="p2-roster-panel"
-          className="select-strip pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col border-2 border-[#ef4444] bg-[#120d0a]/90 p-2 shadow-[5px_5px_0_#0f0a06] sm:w-[228px]"
-        >
-          <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
-            <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#fda4af]">
-              HP {p2Cfg.maxHp}
-            </span>
-            <span className="flex items-center gap-1 truncate bg-[#dc2626] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white">
-              {!canPickP2 && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
-              <span className="truncate">{rightTag}</span>
-            </span>
-          </div>
-
-          <div
-            data-testid="p2-roster-scroll"
-            className="select-strip-list select-roster-scroll flex min-h-0 flex-1 flex-col gap-1 pr-1"
+        {/* RIGHT: CPU / 2P Portrait Strip OR Endless Survival Rules Card */}
+        {isEndless ? (
+          <aside
+            data-testid="endless-briefing-panel"
+            className="select-strip pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col justify-between overflow-hidden border-2 border-[#f97316] bg-[#120d0a]/92 p-2 shadow-[5px_5px_0_#0f0a06] sm:w-[228px] sm:p-2.5"
           >
-            {ROSTER_SLOTS.map((slot) => {
-              const f = slot.fighter;
-              const selected = f.id === p2Id;
-              return (
-                <button
-                  key={f.id}
-                  ref={(el) => {
-                    p2CardRefs.current[f.id] = el;
-                  }}
-                  type="button"
-                  data-testid={`p2-fighter-${f.id}`}
-                  disabled={!canPickP2}
-                  onClick={() => {
-                    if (canPickP2) onSelectP2(f.id);
-                  }}
-                  aria-label={`Select ${isOnline ? 'Player 2' : 'CPU Opponent'} ${f.name} (${f.maxHp} HP)`}
-                  aria-pressed={selected}
-                  className={`select-fighter-btn flex min-h-[54px] shrink-0 flex-row-reverse items-center gap-2 border-2 px-2 py-1 text-right transition-colors focus-visible:outline-2 focus-visible:outline-white ${
-                    selected
-                      ? 'border-[#ef4444] bg-[#991b1b] shadow-[-3px_3px_0_#ef4444]'
-                      : canPickP2
-                        ? 'cursor-pointer border-white/15 bg-[#1e1814] hover:border-white/55'
-                        : 'cursor-not-allowed border-white/10 bg-[#181310]/70 opacity-65'
-                  }`}
-                >
-                  <FighterPortrait
-                    id={f.id}
-                    alt={f.name}
-                    className="select-fighter-avatar h-10 w-10 shrink-0 border border-black/60 object-cover sm:h-11 sm:w-11"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#fda4af]/90">
-                        {f.maxHp}
-                      </span>
-                      <span className="select-fighter-name truncate font-display text-sm font-extrabold uppercase leading-tight text-white sm:text-base">
-                        {SHORT_NAMES[f.id]}
-                      </span>
-                    </div>
-                    <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#fecdd3] sm:text-[11px]">
-                      {f.special.shortLabel}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="select-strip-footer mt-1.5 shrink-0 border-t border-white/15 pt-1.5 text-right text-[10px] leading-tight text-[#e7e5e4]">
-            <div className="flex items-center justify-between gap-1">
-              {!canPickP2 ? (
-                <span className="shrink-0 text-[9px] font-bold uppercase text-[#a8a29e]">
-                  FRIEND PICKS
-                </span>
-              ) : (
-                <span />
-              )}
-              <span className="truncate font-bold uppercase text-[#fb7185]">{p2Cfg.name}</span>
+            <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
+              <span className="inline-flex items-center gap-1 bg-[#ea580c] px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-white sm:text-xs">
+                <Flame className="h-3 w-3 text-[#fef08a]" aria-hidden="true" />
+                <span>SURVIVAL</span>
+              </span>
+              <span className="inline-flex items-center gap-1 font-mono-num text-xs font-extrabold text-[#facc15]">
+                <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{endgameState.endlessBestStreak}</span>
+              </span>
             </div>
-            <div className="mt-0.5 truncate text-[#d6d3d1]">{p2Cfg.special.name}</div>
-          </div>
-        </aside>
+
+            <div className="select-roster-scroll my-1.5 min-h-0 flex-1 overflow-y-auto pr-0.5">
+              <h2 className="font-display text-base font-extrabold uppercase italic leading-tight text-[#facc15] sm:text-lg">
+                ENDLESS GAUNTLET
+              </h2>
+              <p className="mt-0.5 text-[10px] leading-snug text-[#d6d3d1] sm:text-[11px]">
+                Fight back-to-back random opponents until KO. Every win raises difficulty & bonus coins!
+              </p>
+
+              <ul className="mt-1.5 space-y-1 text-[10px] font-semibold leading-tight text-[#fef3c7] sm:mt-2 sm:space-y-1.5 sm:text-[11px]">
+                <li className="border-l-2 border-[#4ade80] pl-1.5">+30% HP healed after each KO</li>
+                <li className="border-l-2 border-[#facc15] pl-1.5">Escalating Coins (60, 80, 100+)</li>
+                <li className="border-l-2 border-[#fb923c] pl-1.5">1-Round KOs · Faster AI each win</li>
+                <li className="border-l-2 border-[#38bdf8] pl-1.5">Best Streak saved locally</li>
+              </ul>
+            </div>
+
+            <div className="shrink-0 border-t border-white/15 pt-1.5 text-center">
+              <div className="text-[9px] font-bold uppercase tracking-widest text-[#a8a29e] sm:text-[10px]">
+                YOUR RECORD
+              </div>
+              <div
+                data-testid="endless-best-streak-card"
+                className="font-mono-num text-base font-black leading-tight text-[#facc15] sm:text-xl"
+              >
+                {endgameState.endlessBestStreak} {endgameState.endlessBestStreak === 1 ? 'WIN' : 'WINS'}
+              </div>
+            </div>
+          </aside>
+        ) : (
+          <aside
+            data-testid="p2-roster-panel"
+            className="select-strip pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col border-2 border-[#ef4444] bg-[#120d0a]/90 p-2 shadow-[5px_5px_0_#0f0a06] sm:w-[228px]"
+          >
+            <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
+              <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#fda4af]">
+                HP {p2Cfg.maxHp}
+              </span>
+              <span className="flex items-center gap-1 truncate bg-[#dc2626] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white">
+                {!canPickP2 && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                <span className="truncate">{rightTag}</span>
+              </span>
+            </div>
+
+            <div
+              data-testid="p2-roster-scroll"
+              className="select-strip-list select-roster-scroll flex min-h-0 flex-1 flex-col gap-1 pr-1"
+            >
+              {ROSTER_SLOTS.map((slot) => {
+                const f = slot.fighter;
+                const selected = f.id === p2Id;
+                return (
+                  <button
+                    key={f.id}
+                    ref={(el) => {
+                      p2CardRefs.current[f.id] = el;
+                    }}
+                    type="button"
+                    data-testid={`p2-fighter-${f.id}`}
+                    disabled={!canPickP2}
+                    onClick={() => {
+                      if (canPickP2) onSelectP2(f.id);
+                    }}
+                    aria-label={`Select ${isOnline ? 'Player 2' : 'CPU Opponent'} ${f.name} (${f.maxHp} HP)`}
+                    aria-pressed={selected}
+                    className={`select-fighter-btn flex min-h-[54px] shrink-0 flex-row-reverse items-center gap-2 border-2 px-2 py-1 text-right transition-colors focus-visible:outline-2 focus-visible:outline-white ${
+                      selected
+                        ? 'border-[#ef4444] bg-[#991b1b] shadow-[-3px_3px_0_#ef4444]'
+                        : canPickP2
+                          ? 'cursor-pointer border-white/15 bg-[#1e1814] hover:border-white/55'
+                          : 'cursor-not-allowed border-white/10 bg-[#181310]/70 opacity-65'
+                    }`}
+                  >
+                    <FighterPortrait
+                      id={f.id}
+                      alt={f.name}
+                      className="select-fighter-avatar h-10 w-10 shrink-0 border border-black/60 object-cover sm:h-11 sm:w-11"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#fda4af]/90">
+                          {f.maxHp}
+                        </span>
+                        <span className="select-fighter-name truncate font-display text-sm font-extrabold uppercase leading-tight text-white sm:text-base">
+                          {SHORT_NAMES[f.id]}
+                        </span>
+                      </div>
+                      <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#fecdd3] sm:text-[11px]">
+                        {f.special.shortLabel}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="select-strip-footer mt-1.5 shrink-0 border-t border-white/15 pt-1.5 text-right text-[10px] leading-tight text-[#e7e5e4]">
+              <div className="flex items-center justify-between gap-1">
+                {!canPickP2 ? (
+                  <span className="shrink-0 text-[9px] font-bold uppercase text-[#a8a29e]">
+                    FRIEND PICKS
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <span className="truncate font-bold uppercase text-[#fb7185]">{p2Cfg.name}</span>
+              </div>
+              <div className="mt-0.5 truncate text-[#d6d3d1]">{p2Cfg.special.name}</div>
+            </div>
+          </aside>
+        )}
       </div>
 
-      {/* BOTTOM DOCKED CONTROL BAR: Stage Pills | CPU Difficulty (Offline only) | FIGHT! or UNLOCK CTA */}
+      {/* BOTTOM DOCKED CONTROL BAR: Stage Pills | CPU Difficulty (Normal Offline) | FIGHT! or UNLOCK CTA */}
       <footer className="select-footer pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-2 border-2 border-white/20 bg-[#120d0a]/92 px-3 py-2 shadow-[0_6px_0_#0a0705]">
-        {/* Stage Compact Selector */}
-        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
-          <div className="flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#facc15]">
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden md:inline">STAGE:</span>
+        {isEndless ? (
+          <div className="flex min-w-0 items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#fde68a]">
+            <Flame className="h-4 w-4 shrink-0 text-[#f97316]" aria-hidden="true" />
+            <span className="truncate">RANDOM ARENAS · ESCALATING DIFFICULTY · +30% HP PER KO</span>
           </div>
-          <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Select 3D Stage">
-            {STAGE_LIST.map((st, idx) => {
-              const selected = st.id === stageId;
-              const stageLocked = !isOnline && idx + 1 > playerProfile.highestStage;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  disabled={!canPickStage}
-                  onClick={() => {
-                    if (canPickStage) onSelectStage(st.id);
-                  }}
-                  aria-pressed={selected}
-                  aria-label={`Stage ${idx + 1}: ${st.name}${stageLocked ? ' (Locked)' : ''}`}
-                  title={`${st.name} — ${st.subtitle}`}
-                  className={`select-stage-btn inline-flex shrink-0 items-center gap-1 border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wide transition-colors sm:px-2.5 sm:text-sm ${
-                    selected
-                      ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
-                      : canPickStage
-                        ? stageLocked
-                          ? 'cursor-pointer border-white/15 bg-[#181310] text-white/60 hover:border-[#facc15]/60'
-                          : 'cursor-pointer border-white/25 bg-[#1f1915] text-white hover:border-[#facc15]'
-                        : 'cursor-not-allowed border-white/15 bg-[#181310] text-white/45'
-                  }`}
-                >
-                  {stageLocked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
-                  <span>{idx + 1}</span>
-                </button>
-              );
-            })}
-          </div>
-          <span className="hidden max-w-[165px] truncate text-xs font-bold text-[#fde68a] xl:inline">
-            {activeStage.name}
-            {!isOnline && (
-              <span className="ml-1.5 font-mono-num text-[10px] text-[#facc15]">
-                (AI LV.{stageAiTier})
+        ) : (
+          <>
+            {/* Stage Compact Selector */}
+            <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
+              <div className="flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#facc15]">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">STAGE:</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Select 3D Stage">
+                {STAGE_LIST.map((st, idx) => {
+                  const selected = st.id === stageId;
+                  const stageLocked = !isOnline && idx + 1 > playerProfile.highestStage;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      disabled={!canPickStage}
+                      onClick={() => {
+                        if (canPickStage) onSelectStage(st.id);
+                      }}
+                      aria-pressed={selected}
+                      aria-label={`Stage ${idx + 1}: ${st.name}${stageLocked ? ' (Locked)' : ''}`}
+                      title={`${st.name} — ${st.subtitle}`}
+                      className={`select-stage-btn inline-flex shrink-0 items-center gap-1 border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wide transition-colors sm:px-2.5 sm:text-sm ${
+                        selected
+                          ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
+                          : canPickStage
+                            ? stageLocked
+                              ? 'cursor-pointer border-white/15 bg-[#181310] text-white/60 hover:border-[#facc15]/60'
+                              : 'cursor-pointer border-white/25 bg-[#1f1915] text-white hover:border-[#facc15]'
+                            : 'cursor-not-allowed border-white/15 bg-[#181310] text-white/45'
+                      }`}
+                    >
+                      {stageLocked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                      <span>{idx + 1}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="hidden max-w-[165px] truncate text-xs font-bold text-[#fde68a] xl:inline">
+                {activeStage.name}
+                {!isOnline && (
+                  <span className="ml-1.5 font-mono-num text-[10px] text-[#facc15]">
+                    (AI LV.{stageAiTier})
+                  </span>
+                )}
               </span>
-            )}
-          </span>
-        </div>
+            </div>
 
-        {/* CPU Difficulty Selector (Hidden in Friend Room 2P mode) */}
-        {!isOnline && (
-          <div
-            data-testid="cpu-difficulty-selector"
-            className="flex shrink-0 items-center gap-1"
-            role="group"
-            aria-label="CPU Difficulty"
-          >
-            <span className="hidden font-display text-xs font-extrabold uppercase tracking-wider text-[#a8a29e] md:inline">
-              CPU:
-            </span>
-            {DIFFICULTIES.map((d) => {
-              const active = difficulty === d.id;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => onSelectDifficulty(d.id)}
-                  aria-pressed={active}
-                  className={`select-diff-btn cursor-pointer shrink-0 border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-2.5 sm:text-sm ${
-                    active
-                      ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
-                      : 'border-white/25 bg-[#1f1915] text-white hover:border-white/60'
-                  }`}
-                >
-                  {d.label}
-                </button>
-              );
-            })}
-          </div>
+            {/* CPU Difficulty Selector (Hidden in Friend Room 2P mode) */}
+            {!isOnline && (
+              <div
+                data-testid="cpu-difficulty-selector"
+                className="flex shrink-0 items-center gap-1"
+                role="group"
+                aria-label="CPU Difficulty"
+              >
+                <span className="hidden font-display text-xs font-extrabold uppercase tracking-wider text-[#a8a29e] md:inline">
+                  CPU:
+                </span>
+                {DIFFICULTIES.map((d) => {
+                  const active = difficulty === d.id;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => onSelectDifficulty(d.id)}
+                      aria-pressed={active}
+                      className={`select-diff-btn cursor-pointer shrink-0 border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-2.5 sm:text-sm ${
+                        active
+                          ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
+                          : 'border-white/25 bg-[#1f1915] text-white hover:border-white/60'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
 
         {/* Right Action: Dual Unlock Modal CTA (if locked) or FIGHT! Button */}
@@ -560,8 +814,8 @@ export function SelectScreen({
               type="button"
               data-testid="unlock-fighter-btn"
               onClick={() => setUnlockModalFighterId(localSelectedId)}
-              aria-label={`Unlock ${p1Cfg.name} (${localFighterCost} coins or ${localFighterAds.watched}/${localFighterAds.required} ads)`}
-              title={`Unlock ${p1Cfg.name} with Coins or Ads`}
+              aria-label={`Unlock ${p1Cfg.name} (${localFighterCost} coins${pokiAdReady ? ` or ${localFighterAds.watched}/${localFighterAds.required} ads` : ''})`}
+              title={`Unlock ${p1Cfg.name}`}
               className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#facc15] px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#0f0a06] shadow-[4px_4px_0_#dc2626] hover:bg-[#fde047] sm:px-5 sm:text-xl"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -588,7 +842,7 @@ export function SelectScreen({
               className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#dc2626] px-6 py-1.5 font-display text-2xl font-extrabold uppercase italic tracking-wider text-white shadow-[4px_4px_0_#facc15] transition-transform hover:-translate-y-0.5 hover:bg-[#ef4444] active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-white sm:px-8"
             >
               <Swords className="h-4 w-4 text-[#facc15] sm:h-5 sm:w-5" aria-hidden="true" />
-              <span>FIGHT!</span>
+              <span>{isEndless ? 'START ENDLESS!' : 'FIGHT!'}</span>
             </button>
           ) : (
             <div
