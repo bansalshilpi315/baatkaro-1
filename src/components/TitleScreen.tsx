@@ -78,8 +78,8 @@ export function TitleScreen({
             type="button"
             data-testid="title-settings-btn"
             onClick={onOpenSettings}
-            aria-label="Settings and Account"
-            title="Settings & Account Login"
+            aria-label="Settings"
+            title="Arcade Settings"
             className="title-util-btn flex h-10 w-10 cursor-pointer items-center justify-center border-2 border-[#facc15] bg-[#14100d]/90 text-[#facc15] transition-colors hover:bg-[#facc15] hover:text-[#0f0a06]"
           >
             <Settings className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
@@ -162,7 +162,7 @@ export function TitleScreen({
             x="370"
             y="100"
             textAnchor="middle"
-            fontFamily="Barlow Condensed, Arial Narrow, Impact, sans-serif"
+            fontFamily="Impact, Arial Black, Segoe UI, system-ui, sans-serif"
             fontWeight="800"
             fontStyle="italic"
             fontSize="94"
@@ -179,7 +179,7 @@ export function TitleScreen({
             x="365"
             y="165"
             textAnchor="middle"
-            fontFamily="Barlow Condensed, Arial Narrow, sans-serif"
+            fontFamily="Impact, Arial Black, Segoe UI, system-ui, sans-serif"
             fontWeight="800"
             fontSize="36"
             letterSpacing="6.5"

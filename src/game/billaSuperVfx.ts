@@ -64,8 +64,8 @@ function createRoachMesh(variant: 'leader_purple' | 'chubby_blue' | 'tall_green'
   const cfg =
     variant === 'leader_purple'
       ? {
-          bodyColor: 0xc026d3, // Vibrant purple-pink leader
-          bellyColor: 0xf472b6,
+          bodyColor: 0xef4444, // Vibrant crimson-gold chaos critter
+          bellyColor: 0xfde047,
           shellScale: [0.22, 0.16, 0.34] as [number, number, number],
           headY: 0.08,
           headZ: 0.25,
@@ -75,8 +75,8 @@ function createRoachMesh(variant: 'leader_purple' | 'chubby_blue' | 'tall_green'
         }
       : variant === 'chubby_blue'
         ? {
-            bodyColor: 0x0284c7, // Chubby sky-cobalt blue cockroach
-            bellyColor: 0x7dd3fc,
+            bodyColor: 0xf59e0b, // Chubby amber-orange chaos critter
+            bellyColor: 0xfef3c7,
             shellScale: [0.31, 0.24, 0.32] as [number, number, number],
             headY: 0.12,
             headZ: 0.24,
@@ -85,8 +85,8 @@ function createRoachMesh(variant: 'leader_purple' | 'chubby_blue' | 'tall_green'
             legLen: 0.14,
           }
         : {
-            bodyColor: 0x16a34a, // Tall skinny emerald-lime green cockroach
-            bellyColor: 0x86efac,
+            bodyColor: 0x14b8a6, // Tall agile teal-mint chaos critter
+            bellyColor: 0x99f6e4,
             shellScale: [0.16, 0.28, 0.4] as [number, number, number],
             headY: 0.2,
             headZ: 0.28,
@@ -489,7 +489,7 @@ export class BillaSuperVfx {
       const originZ = this.launchOriginCaptured ? this.launchOrigin.z : 0.16;
 
       if (t < 2.1) {
-        // Phase 2 (1.2s - 2.1s): Burst right out of Blue Billa's eyes in fast zippy arcs toward opponent!
+        // Phase 2 (1.2s - 2.1s): Burst right out of Billa Boss's eyes in fast zippy arcs toward opponent!
         const pRaw = (t - 1.2) / 0.9;
         for (let i = 0; i < 3; i++) {
           const r = this.roaches[i];

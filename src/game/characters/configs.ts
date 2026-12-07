@@ -40,18 +40,18 @@ export const FIGHTER_CONFIGS: Record<FighterId, FighterConfig> = {
   },
   billa: {
     id: 'billa',
-    name: 'Blue Billa',
-    tagline: 'Lanky Sky-Blue Cat · Giant Flyswatter Chaos',
-    titleBadge: 'SWATTER BILLA',
+    name: 'Billa Boss',
+    tagline: 'Ginger Street Tabby · Giant Flyswatter Chaos',
+    titleBadge: 'BILLA BOSS',
     maxHp: 150,
     walkSpeed: 5.1,
     jumpVelocity: 11.4,
     punchDamage: 8,
     kickDamage: 12,
     grabDamage: 14,
-    accentHex: '#55BCE8',
-    secondaryHex: '#4ADE80',
-    skinHex: '#55BCE8',
+    accentHex: '#F28C28',
+    secondaryHex: '#DC2626',
+    skinHex: '#F28C28',
     special: {
       id: 'swatter_throw',
       name: 'Swatter Throw',
@@ -404,7 +404,7 @@ export type RosterSlot = PlayableRosterSlot;
 
 /**
  * Exact 10-slot Character Select sequence (All 10 Playable):
- * 1. Sheru Bhai (155 HP) | 2. Blue Billa (150 HP) | 3. Utkarsh (125 HP)
+ * 1. Sheru Bhai (155 HP) | 2. Billa Boss (150 HP) | 3. Utkarsh (125 HP)
  * 4. Anda Bhai (145 HP) | 5. Krish (140 HP) | 6. Adi (160 HP)
  * 7. Laddoo Mausi (165 HP) | 8. Garib Sena Neta (175 HP) | 9. Samyak (185 HP) | 10. Principal Man (200 HP)
  */
@@ -461,7 +461,7 @@ export const STAGE_CONFIGS: Record<StageId, StageConfig> = {
   railway: {
     id: 'railway',
     name: 'Railway Station Platform',
-    subtitle: 'Platform 9¾ · Chai-Samosa Stall · Express Pass',
+    subtitle: 'Platform No. 9 · Chai-Samosa Stall · Express Pass',
     accentHex: '#3B82F6',
     headlines: [
       'SUPERFAST EXPRESS ARRIVES ON TIME JUST TO WITNESS THIS KO!',

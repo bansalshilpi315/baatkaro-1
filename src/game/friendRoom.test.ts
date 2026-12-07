@@ -28,8 +28,7 @@ test('4-digit room code generation, sanitization, and PeerJS ID prefixing preven
   assert.equal(sanitizeRoomCode('ab48-29xyz'), '4829');
   assert.equal(isValidRoomCode('482'), false);
   assert.equal(isValidRoomCode('4829'), true);
-  assert.ok(PEER_ICE_SERVERS.some((s) => String(s.urls).includes('stun.l.google.com:19302')));
-  assert.ok(PEER_ICE_SERVERS.some((s) => String(s.urls).includes('stun1.l.google.com:19302')));
+  assert.equal(PEER_ICE_SERVERS.length, 0);
 });
 
 test('Host RemoteInputBuffer persists Guest held movement while consuming one-shot attack taps exactly once', () => {

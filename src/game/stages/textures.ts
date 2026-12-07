@@ -272,7 +272,7 @@ export function createDynamicNewsScreen(anisotropy = 4): DynamicNewsScreen {
 
     ctx.fillStyle = '#111827';
     ctx.font = 'bold 36px sans-serif';
-    ctx.fillText('DESI SHOWDOWN · 9 PM MAHA-DEBATE LIVE', 512, 249);
+    ctx.fillText('OG SHERU: STREET BRAWL · 9 PM LIVE', 512, 249);
   };
 
   drawStaticTop();
@@ -424,7 +424,7 @@ export function createStationBoardTexture(anisotropy = 4): THREE.CanvasTexture {
   ctx.fillText('BAKWAS JUNCTION', 512, 134);
 
   ctx.font = 'bold 34px sans-serif';
-  ctx.fillText('PLATFORM NO. 9¾  ·  CHAI-SAMOSA EXPRESS', 512, 188);
+  ctx.fillText('PLATFORM NO. 9  ·  CHAI-SAMOSA EXPRESS', 512, 188);
 
   return finalizeCanvasTexture(c, 1, 1, anisotropy);
 }

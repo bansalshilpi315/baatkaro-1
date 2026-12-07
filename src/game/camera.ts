@@ -168,9 +168,9 @@ export function computeSuperCameraTarget(
   const kind: SuperCameraKind = superKind ?? (isSheruSuper ? 'sheru' : 'generic');
   const fightTarget = computeFixedZoomCameraTarget(attackerX, defenderX);
 
-  // BLUE BILLA ("CHIRKUT CHAOS", 4.5s):
-  // 0.0-1.2s: Dramatic low-angle close-up on Blue Billa's glowing enlarging eyes
-  // 1.2-2.1s: Smooth tracking pan following the 3 cockroaches across the arena
+  // BILLA BOSS ("CHIRKUT CHAOS", 4.5s):
+  // 0.0-1.2s: Dramatic low-angle close-up on Billa Boss's glowing enlarging eyes
+  // 1.2-2.1s: Smooth tracking pan following the 3 street critters across the arena
   // 2.1-4.1s: Dynamic 3D orbit framing the churning smoke-cloud beatdown around defender
   // 4.1-4.5s: Smooth restore to 2.5D fighting camera
   if (kind === 'billa') {

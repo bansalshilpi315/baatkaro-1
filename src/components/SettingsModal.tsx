@@ -44,7 +44,6 @@ interface SettingsModalProps {
   onStartSuperPreview: () => void;
   onSwitchDevice: () => void;
   onReplayTutorial: () => void;
-  onOpenAccount: () => void;
   onClose: () => void;
 }
 
@@ -59,7 +58,6 @@ export function SettingsModal({
   onStartSuperPreview,
   onSwitchDevice,
   onReplayTutorial,
-  onOpenAccount,
   onClose,
 }: SettingsModalProps) {
   const [emailCopied, setEmailCopied] = useState(false);
@@ -147,12 +145,12 @@ export function SettingsModal({
           </button>
         </div>
 
-        {/* Player Account & Login Card */}
+        {/* Local Guest Profile & Saved Progress Card (Zero Personal Data Collection) */}
         <div className="mb-3.5 flex items-center justify-between gap-3 border border-[#facc15]/40 bg-[#1a1410] px-3.5 py-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#a8a29e]">
               <User className="h-3 w-3 text-[#facc15]" aria-hidden="true" />
-              <span>PLAYER ACCOUNT</span>
+              <span>PLAYER PROFILE</span>
             </div>
             <div className="mt-0.5 flex items-center gap-2">
               <span
@@ -168,14 +166,12 @@ export function SettingsModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="settings-account-btn"
-            onClick={onOpenAccount}
-            className="cursor-pointer whitespace-nowrap shrink-0 border-2 border-[#0f0a06] bg-[#dc2626] px-3.5 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-white shadow-[3px_3px_0_#facc15] transition hover:bg-[#ef4444]"
+          <span
+            data-testid="settings-local-save-badge"
+            className="whitespace-nowrap shrink-0 border border-[#22c55e]/60 bg-[#14532d]/55 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#bbf7d0]"
           >
-            {profile.mode === 'guest' ? 'SIGN IN / UP' : 'ACCOUNT'}
-          </button>
+            AUTO-SAVED
+          </span>
         </div>
 
         {/* Primary Glowing Gold Action: TEST SUPERS BEFORE FIGHTING */}

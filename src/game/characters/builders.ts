@@ -455,11 +455,11 @@ function addLionSuitLimbs(
   shoeLeatherMat: THREE.MeshStandardMaterial,
   shoeSoleMat: THREE.MeshStandardMaterial,
 ): void {
-  // Tailored off-white blazer sleeves + gold luxury wristwatch on left wrist (+X) + warm tan clawed lion paws
+  // Tailored bright-white blazer sleeves + dark charcoal cuff trim + gold wristwatch + golden-tan clawed paws
   const upperArmGeo = new THREE.CapsuleGeometry(0.125, 0.23, 6, 12);
   const lowerArmGeo = new THREE.CapsuleGeometry(0.108, 0.21, 6, 12);
   const cuffGeo = new THREE.CylinderGeometry(0.114, 0.108, 0.068, 12);
-  const cuffTrimGeo = new THREE.TorusGeometry(0.111, 0.009, 6, 16);
+  const cuffTrimGeo = new THREE.TorusGeometry(0.112, 0.013, 6, 16);
   const wristFurGeo = new THREE.TorusGeometry(0.094, 0.03, 6, 12);
   const pawPalmGeo = new THREE.SphereGeometry(0.132, 12, 10);
   const pawFingerGeo = new THREE.SphereGeometry(0.052, 8, 8);
@@ -543,6 +543,7 @@ function addLionSuitLimbs(
     const palm = new THREE.Mesh(pawPalmGeo, pawFurMat);
     palm.scale.set(1.06, 0.94, 1.04);
     palm.castShadow = true;
+    palm.name = side === -1 ? 'sheru_paw_palm_r' : 'sheru_paw_palm_l';
     pawGroup.add(palm);
 
     // 3 sculpted furry lion paw fingers with curved dark claws
@@ -606,7 +607,7 @@ function addLionSuitLimbs(
     hemTrim.position.y = -0.34;
     knee.add(hemTrim);
 
-    // Hybrid White Dress Shoe (#EFEFEF) + Dark Sole (#221C18) + Tan Clawed Lion Toes (#D6C5A9)
+    // Hybrid Dark Espresso Dress Shoe (#25201D) + White Trim/Laces (#F4F4F6) + Thick Dark Sole (#1A1715) + Golden-Tan Lion Toes (#C4A47C)
     const footGroup = new THREE.Group();
     footGroup.position.set(0, -0.39, 0.055);
     footGroup.name = legIdx === 0 ? 'sheru_right_shoe_paw' : 'sheru_left_shoe_paw';
@@ -615,18 +616,24 @@ function addLionSuitLimbs(
     const shoeUpper = new THREE.Mesh(shoeUpperGeo, shoeLeatherMat);
     shoeUpper.position.set(0, 0.014, -0.025);
     shoeUpper.castShadow = true;
+    shoeUpper.name = legIdx === 0 ? 'sheru_shoe_upper_r' : 'sheru_shoe_upper_l';
     footGroup.add(shoeUpper);
 
-    // Crisp subtle shoelaces across the dress shoe vamp
+    // Crisp white collar trim & white shoelaces contrasting sharply against dark espresso leather
+    const shoeCollarTrim = new THREE.Mesh(new THREE.BoxGeometry(0.232, 0.018, 0.276), blazerMat);
+    shoeCollarTrim.position.set(0, 0.074, -0.025);
+    footGroup.add(shoeCollarTrim);
+
     for (let i = 0; i < 3; i++) {
-      const lace = new THREE.Mesh(shoeLaceGeo, trimMat);
-      lace.position.set(0, 0.084 - i * 0.007, 0.012 + i * 0.032);
+      const lace = new THREE.Mesh(shoeLaceGeo, blazerMat);
+      lace.position.set(0, 0.086 - i * 0.006, 0.012 + i * 0.032);
       footGroup.add(lace);
     }
 
-    // Dark brown/black dress sole & stacked heel (#221C18)
+    // Thick dark dress sole & stacked heel (#1A1715)
     const sole = new THREE.Mesh(shoeSoleGeo, shoeSoleMat);
     sole.position.set(0, -0.062, 0.024);
+    sole.name = legIdx === 0 ? 'sheru_shoe_sole_r' : 'sheru_shoe_sole_l';
     footGroup.add(sole);
 
     const heel = new THREE.Mesh(shoeHeelGeo, shoeSoleMat);
@@ -659,7 +666,7 @@ function addLionSuitLimbs(
 /**
  * Sharp, expressive, stylized procedural 3D white lion head for Sheru Bhai
  * matching both reference images and Sheru's portrait icon (zero blurry textures, zero GLB):
- * - Generous readable arcade head-to-body ratio matching Blue Billa
+ * - Generous readable arcade head-to-body ratio matching Billa Boss
  * - Layered spiky/fluffy royal mane in off-white (#F0ECE1) + warm shadow depth (#DCD5C5)
  * - Light cream sculpted lion face (#F7F3E8), strong snout, dark lion nose (#3A2626),
  *   rounded ears with tan inner ear, expressive mouth & strong chin/beard tuft
@@ -677,15 +684,16 @@ function buildSheruStylizedHead(
 ): THREE.Group {
   const headRoot = new THREE.Group();
   headRoot.name = 'sheru_stylized_head';
-  // Generous stylized arcade head scale matching Blue Billa's expressive silhouette readability
+  // Generous stylized arcade head scale matching Billa Boss's expressive silhouette readability
   headRoot.scale.setScalar(1.1);
   rig.head.add(headRoot);
 
-  // === 1. SCULPTED LIGHT-CREAM LION CRANIUM, BROW, SNOUT & EXPRESSIVE JAW (#F7F3E8) ===
+  // === 1. SCULPTED WARM-CREAM LION CRANIUM, BROW, SNOUT & EXPRESSIVE JAW (#EADCC4) ===
   const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.39, 18, 16), furFaceMat);
   cranium.position.set(0, 0.23, 0.02);
   cranium.scale.set(0.98, 1.02, 1.04);
   cranium.castShadow = true;
+  cranium.name = 'sheru_face_cranium';
   headRoot.add(cranium);
 
   // Sculpted proud lion brow ridge above sunglasses
@@ -880,10 +888,11 @@ function buildSheruStylizedHead(
     shadowPuff.position.set(ix, iy, iz);
     shadowPuff.scale.set(0.96, 1.06, 0.86);
     shadowPuff.castShadow = true;
+    if (i === 0) shadowPuff.name = 'sheru_mane_shadow_0';
     maneGroup.add(shadowPuff);
   }
 
-  // Outer lush fluffy + spiky off-white crown ring (#F0ECE1)
+  // Outer lush fluffy + spiky bright ivory crown ring (#F2EFE9)
   const outerCount = 16;
   for (let i = 0; i < outerCount; i++) {
     const angle = (i / outerCount) * Math.PI * 2 + Math.PI / outerCount;
@@ -905,6 +914,7 @@ function buildSheruStylizedHead(
     spike.rotation.z = angle - Math.PI / 2;
     spike.rotation.x = -0.24;
     spike.castShadow = true;
+    if (i === 0) spike.name = 'sheru_mane_outer_0';
     maneGroup.add(spike);
   }
 
@@ -932,59 +942,59 @@ function buildSheruStylizedHead(
 }
 
 function buildSheruBhai(rig: FighterRig): void {
-  // Athletic, broad-shouldered boss proportions matching reference image & Blue Billa readability
+  // Athletic, broad-shouldered boss proportions matching reference image & Billa Boss readability
   rig.leftShoulder.position.set(-0.46, 0.68, 0);
   rig.rightShoulder.position.set(0.46, 0.68, 0);
   rig.head.position.set(0, 0.87, 0);
 
-  // === HIGH-CONTRAST 3-PIECE SUIT PALETTE (CLEAR VISUAL SEPARATION — ZERO FLAT WHITE BLOB!) ===
-  // 1. Off-White Blazer / Coat (#F5F5F2, roughness 0.75) + crisp darker seam/trim outline (#7E7A70)
-  const blazerMat = makeLionMat(0xf5f5f2, 0.75, 0.0, 0.08, rig.flashMaterials);
-  const lapelMat = makeLionMat(0xebe9e3, 0.75, 0.0, 0.08, rig.flashMaterials);
-  const seamTrimMat = makeLionMat(0x7e7a70, 0.85, 0.02, 0.08);
+  // === HIGH-CONTRAST 3-PIECE SUIT PALETTE (CLEAR SEPARATION UNDER BRIGHT GAME LIGHTING) ===
+  // 1. Crisp Bright White Outer Blazer / Coat (#F4F4F6, roughness 0.7, metalness 0.05) + Dark Charcoal Trim (#3A3A44)
+  const blazerMat = makeLionMat(0xf4f4f6, 0.7, 0.05, 0.1, rig.flashMaterials);
+  const lapelMat = makeLionMat(0xefeff2, 0.7, 0.05, 0.1, rig.flashMaterials);
+  const seamTrimMat = makeLionMat(0x3a3a44, 0.72, 0.08, 0.14);
 
-  // 2. Warm Cream / Champagne Inner Waistcoat / Vest (#E4DAC2) — distinct contrast against blazer
-  const vestMat = makeLionMat(0xe4dac2, 0.88, 0.0, 0.05, rig.flashMaterials);
-  const vestPlacketMat = makeLionMat(0xb3a382, 0.85, 0.0, 0.08);
-  const pocketSquareMat = makeLionMat(0xc4ad85, 0.76, 0.04, 0.14);
+  // 2. Clearly Darker Warm Champagne-Gold / Tan Inner Waistcoat / Vest (#C8B58A, roughness 0.65)
+  const vestMat = makeLionMat(0xc8b58a, 0.65, 0.04, 0.1, rig.flashMaterials);
+  const vestPlacketMat = makeLionMat(0x8e7b54, 0.72, 0.04, 0.1);
+  const pocketSquareMat = makeLionMat(0xc8b58a, 0.65, 0.05, 0.14);
 
-  // 3. Dark Brown/Black Leather Waist Belt (#2A221B) separating upper torso from pants
-  const beltMat = makeLionMat(0x2a221b, 0.44, 0.08, 0.22);
+  // 3. Bold Dark Brown/Black Waist Belt (#1E1A17) separating torso/vest from slate-grey pants
+  const beltMat = makeLionMat(0x1e1a17, 0.42, 0.08, 0.22);
 
-  // 4. Cooler Light-Grey/Off-White Tailored Pants (#D4D6DC) — clearly distinct from coat & vest
-  const trouserMat = makeLionMat(0xd4d6dc, 0.88, 0.0, 0.05, rig.flashMaterials);
+  // 4. Distinct Cool Light-Slate / Silver-Grey Pants (#9EA5B4, roughness 0.8)
+  const trouserMat = makeLionMat(0x9ea5b4, 0.8, 0.02, 0.06, rig.flashMaterials);
 
-  // 5. Warm Beige/Tan Furry Lion Paws & Toes (#D6C5A9) + Dark Claws (#281C14)
-  const pawFurMat = makeLionMat(0xd6c5a9, 0.82, 0.0, 0.08, rig.flashMaterials);
-  const pawShadeMat = makeLionMat(0xb69f7c, 0.86, 0.0, 0.08, rig.flashMaterials);
-  const clawMat = makeLionMat(0x281c14, 0.42, 0.08, 0.24);
+  // 5. Warm Golden-Tan Lion Paws & Toes (#C4A47C) + Dark Claws (#221D1A)
+  const pawFurMat = makeLionMat(0xc4a47c, 0.78, 0.0, 0.08, rig.flashMaterials);
+  const pawShadeMat = makeLionMat(0xa0825b, 0.82, 0.0, 0.08, rig.flashMaterials);
+  const clawMat = makeLionMat(0x221d1a, 0.4, 0.08, 0.24);
 
-  // 6. White Dress Shoes (#EFEFEF) + Dark Brown/Black Soles (#221C18)
-  const shoeLeatherMat = makeLionMat(0xefefef, 0.46, 0.06, 0.18, rig.flashMaterials);
-  const shoeSoleMat = makeLionMat(0x221c18, 0.76, 0.05, 0.12);
+  // 6. Dark Espresso-Brown/Black Dress Shoes (#25201D) + Thick Dark Soles (#1A1715) (with white trim/laces)
+  const shoeLeatherMat = makeLionMat(0x25201d, 0.44, 0.08, 0.22, rig.flashMaterials);
+  const shoeSoleMat = makeLionMat(0x1a1715, 0.78, 0.05, 0.12);
 
-  // 7. Sharp Stylized White Lion Head Palette (#F7F3E8 face, #F0ECE1 mane, #DCD5C5 shadow depth, #3A2626 nose)
-  const furFaceMat = makeLionMat(0xf7f3e8, 0.72, 0.0, 0.1, rig.flashMaterials);
-  const maneOuterMat = makeLionMat(0xf0ece1, 0.78, 0.0, 0.08, rig.flashMaterials);
-  const maneShadowMat = makeLionMat(0xdcd5c5, 0.86, 0.0, 0.05, rig.flashMaterials);
+  // 7. Distinct Lion Head Depth: Warmer Cream Face (#EADCC4) vs Bright Ivory Mane (#F2EFE9) & Shadow Mane (#C9BFA8)
+  const furFaceMat = makeLionMat(0xeadcc4, 0.72, 0.0, 0.1, rig.flashMaterials);
+  const maneOuterMat = makeLionMat(0xf2efe9, 0.78, 0.0, 0.08, rig.flashMaterials);
+  const maneShadowMat = makeLionMat(0xc9bfa8, 0.85, 0.0, 0.05, rig.flashMaterials);
   const noseMat = makeLionMat(0x3a2626, 0.38, 0.04, 0.26);
-  const innerEarMat = makeLionMat(0xc8a889, 0.74, 0.0, 0.08);
+  const innerEarMat = makeLionMat(0xb8946e, 0.74, 0.0, 0.08);
 
-  // 8. Shiny Metallic Gold Buttons/Buckle (#FFD700) & Chunky Cuban Chains (#FFC400)
+  // 8. Shiny Metallic Gold Buttons/Buckle (#FFD700, metalness 0.9, roughness 0.15) & Chunky Cuban Chains (#FFBF00, metalness 0.9, roughness 0.2)
   const goldButtonMat = new THREE.MeshStandardMaterial({
     color: 0xffd700,
-    roughness: 0.2,
-    metalness: 0.85,
-    envMapIntensity: 1.5,
+    roughness: 0.15,
+    metalness: 0.9,
+    envMapIntensity: 1.6,
     emissive: new THREE.Color(0x000000),
     emissiveIntensity: 0,
   });
 
   const goldChainMat = new THREE.MeshStandardMaterial({
-    color: 0xffc400,
-    roughness: 0.18,
+    color: 0xffbf00,
+    roughness: 0.2,
     metalness: 0.9,
-    envMapIntensity: 1.6,
+    envMapIntensity: 1.7,
     emissive: new THREE.Color(0x000000),
     emissiveIntensity: 0,
   });
@@ -992,23 +1002,23 @@ function buildSheruBhai(rig: FighterRig): void {
   const pendantFrontMat = new THREE.MeshStandardMaterial({
     map: createOgSheruPendantTexture(),
     color: 0xffffff,
-    roughness: 0.3,
-    metalness: 0.38,
-    envMapIntensity: 0.95,
+    roughness: 0.26,
+    metalness: 0.45,
+    envMapIntensity: 1.05,
     emissive: new THREE.Color(0x2c1d04),
     emissiveIntensity: 0.16,
   });
 
-  // === 1. PELVIS (COOL LIGHT-GREY PANTS), DARK WAIST BELT + GOLD BUCKLE, OPEN BLAZER HEM & TAIL ===
+  // === 1. PELVIS (COOL SLATE-GREY PANTS), BOLD DARK WAIST BELT + GOLD BUCKLE, OPEN BLAZER HEM & TAIL ===
   const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.25, 16), trouserMat);
   pelvisMesh.scale.set(1.05, 1, 0.86);
   pelvisMesh.name = 'sheru_pants_pelvis';
   rig.pelvis.add(pelvisMesh);
 
-  // Dark brown/black waist belt (#2A221B) clearly separating torso/vest from light-grey pants
-  const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.352, 0.352, 0.078, 18), beltMat);
+  // Bold dark brown/black waist belt (#1E1A17) clearly separating upper body from slate-grey pants
+  const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.354, 0.354, 0.092, 18), beltMat);
   waistBelt.position.set(0, 0.095, 0);
-  waistBelt.scale.set(1.06, 1, 0.885);
+  waistBelt.scale.set(1.06, 1, 0.888);
   waistBelt.name = 'sheru_waist_belt';
   rig.pelvis.add(waistBelt);
 
@@ -1124,22 +1134,23 @@ function buildSheruBhai(rig: FighterRig): void {
     lapel.castShadow = true;
     rig.torso.add(lapel);
 
-    // Distinct darker inner edge trim outlining the open blazer against the cream vest
-    const lapelInnerTrim = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.61, 0.1), seamTrimMat);
+    // Distinct dark charcoal inner edge trim (#3A3A44) outlining open white blazer against warm champagne-gold vest
+    const lapelInnerTrim = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.615, 0.104), seamTrimMat);
     lapelInnerTrim.position.set(side * 0.148, 0.42, 0.344);
     lapelInnerTrim.rotation.z = side * 0.175;
     lapelInnerTrim.rotation.y = -side * 0.18;
+    if (side === -1) lapelInnerTrim.name = 'sheru_blazer_trim';
     rig.torso.add(lapelInnerTrim);
 
-    // Subtle outer lapel crease line
-    const lapelOuterTrim = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.52, 0.098), seamTrimMat);
+    // Subtle dark charcoal outer lapel crease line
+    const lapelOuterTrim = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.52, 0.1), seamTrimMat);
     lapelOuterTrim.position.set(side * 0.292, 0.45, 0.326);
     lapelOuterTrim.rotation.z = side * 0.175;
     lapelOuterTrim.rotation.y = -side * 0.18;
     rig.torso.add(lapelOuterTrim);
 
-    // Lower open jacket front vertical trim below lapel down to belt
-    const lowerCoatTrim = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.24, 0.088), seamTrimMat);
+    // Lower open jacket front vertical charcoal trim below lapel down to belt
+    const lowerCoatTrim = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.25, 0.094), seamTrimMat);
     lowerCoatTrim.position.set(side * 0.165, 0.09, 0.338);
     rig.torso.add(lowerCoatTrim);
 
@@ -1273,60 +1284,129 @@ function buildSheruBhai(rig: FighterRig): void {
   rig.handProp = cashBundle;
 }
 
-let sharedBillaBellyTex: THREE.CanvasTexture | null = null;
+let sharedBillaFurTex: THREE.CanvasTexture | null = null;
+let sharedBillaVestTex: THREE.CanvasTexture | null = null;
 let sharedSwatterMeshTex: THREE.CanvasTexture | null = null;
 
-function createBillaBellyTexture(): THREE.CanvasTexture {
-  if (sharedBillaBellyTex) return sharedBillaBellyTex;
+function createBillaTabbyFurTexture(): THREE.CanvasTexture {
+  if (sharedBillaFurTex) return sharedBillaFurTex;
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
 
-  // Blend border into matte sky-blue torso fur
-  ctx.fillStyle = '#55BCE8';
+  // Vibrant ginger-orange tabby fur base (#F28C28)
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#FB9E3A');
+  bg.addColorStop(0.5, '#F28C28');
+  bg.addColorStop(1, '#DC7618');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Crisp light-grey/off-white oval belly patch (#E5E8EC)
-  const cx = 128;
-  const cy = 128;
-  ctx.fillStyle = '#E5E8EC';
-  ctx.strokeStyle = '#1E293B';
+  // Subtle warm tabby fur grain
+  ctx.fillStyle = 'rgba(255, 241, 214, 0.12)';
+  for (let y = 0; y < 256; y += 6) {
+    ctx.fillRect(0, y, 256, 2);
+  }
+
+  // Bold burnt-sienna tiger-stripe bands (#8C340B) for unmistakable street tabby look
+  ctx.fillStyle = '#8C340B';
+  const stripeYs = [28, 76, 128, 178, 224];
+  for (let i = 0; i < stripeYs.length; i++) {
+    const sy = stripeYs[i];
+    ctx.beginPath();
+    ctx.moveTo(0, sy);
+    ctx.quadraticCurveTo(64, sy - 10, 128, sy + 2);
+    ctx.quadraticCurveTo(192, sy + 12, 256, sy - 2);
+    ctx.lineTo(256, sy + 14);
+    ctx.quadraticCurveTo(192, sy + 24, 128, sy + 16);
+    ctx.quadraticCurveTo(64, sy + 4, 0, sy + 14);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  sharedBillaFurTex = tex;
+  return tex;
+}
+
+function createBillaVestTexture(): THREE.CanvasTexture {
+  if (sharedBillaVestTex) return sharedBillaVestTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  // Sleek dark street-brawler vest (#231F36) with warm cream tabby chest V-neck (zero spiral!)
+  ctx.fillStyle = '#231F36';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle stitched denim/canvas weave
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+  ctx.lineWidth = 2;
+  for (let y = 0; y < 256; y += 12) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(256, y);
+    ctx.stroke();
+  }
+
+  // Center warm cream tabby chest fur peeking down open V-neck street vest
+  ctx.fillStyle = '#FFF1D6';
+  ctx.beginPath();
+  ctx.moveTo(86, 14);
+  ctx.lineTo(170, 14);
+  ctx.quadraticCurveTo(156, 136, 128, 224);
+  ctx.quadraticCurveTo(100, 136, 86, 14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Soft ginger chest tuft marks inside cream fur
+  ctx.fillStyle = '#F28C28';
+  ctx.beginPath();
+  ctx.moveTo(128, 72);
+  ctx.lineTo(116, 92);
+  ctx.lineTo(128, 86);
+  ctx.lineTo(140, 92);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bold crimson & gold street vest lapels/trim flanking the cream chest
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(82, 14);
+  ctx.quadraticCurveTo(96, 136, 128, 228);
+  ctx.quadraticCurveTo(160, 136, 174, 14);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#DC2626';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, 86, 102, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(64, 24);
+  ctx.lineTo(78, 232);
+  ctx.moveTo(192, 24);
+  ctx.lineTo(178, 232);
   ctx.stroke();
 
-  // Subtle inner rim highlight
-  ctx.fillStyle = '#F1F5F9';
+  // Gold brawler star emblem on left chest pocket
+  ctx.fillStyle = '#FACC15';
   ctx.beginPath();
-  ctx.ellipse(cx - 8, cy - 12, 66, 80, 0, 0, Math.PI * 2);
+  ctx.arc(46, 114, 14, 0, Math.PI * 2);
   ctx.fill();
-
-  // Distinct bold black Archimedean spiral swirl right in the center of the belly!
-  ctx.strokeStyle = '#111111';
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
+  ctx.fillStyle = '#DC2626';
   ctx.beginPath();
-  const turns = 2.65;
-  const steps = 110;
-  const maxR = 54;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const angle = t * turns * Math.PI * 2 - Math.PI * 0.35;
-    const r = t * maxR;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * (r * 1.08);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
+  ctx.arc(46, 114, 7, 0, Math.PI * 2);
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
-  sharedBillaBellyTex = tex;
+  sharedBillaVestTex = tex;
   return tex;
 }
 
@@ -1371,19 +1451,21 @@ function createSwatterMeshTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function addOggyCatLimbs(
+function addBillaTabbyLimbs(
   rig: FighterRig,
-  skyBlueMat: THREE.MeshStandardMaterial,
-  whiteGloveMat: THREE.MeshStandardMaterial,
+  gingerFurMat: THREE.MeshStandardMaterial,
+  creamPawMat: THREE.MeshStandardMaterial,
+  wrapMat: THREE.MeshStandardMaterial,
+  bandanaRedMat: THREE.MeshStandardMaterial,
   darkLineMat: THREE.MeshStandardMaterial,
 ): void {
-  // === THIN FLEXIBLE SKY-BLUE NOODLE ARMS + OVERSIZED PUFFY WHITE CARTOON GLOVES ===
-  const upperArmGeo = new THREE.CapsuleGeometry(0.064, 0.25, 6, 10);
-  const lowerArmGeo = new THREE.CapsuleGeometry(0.058, 0.24, 6, 10);
-  const cuffGeo = new THREE.TorusGeometry(0.088, 0.032, 8, 12);
-  const palmGeo = new THREE.SphereGeometry(0.145, 12, 10);
-  const fingerGeo = new THREE.SphereGeometry(0.056, 8, 8);
-  const stitchGeo = new THREE.BoxGeometry(0.015, 0.08, 0.016);
+  // === ATHLETIC GINGER TABBY ARMS + STREET-FIGHTER FINGERLESS WRAPS & CREAM CAT PAWS ===
+  const upperArmGeo = new THREE.CapsuleGeometry(0.072, 0.25, 6, 10);
+  const lowerArmGeo = new THREE.CapsuleGeometry(0.065, 0.24, 6, 10);
+  const wristTapeGeo = new THREE.TorusGeometry(0.082, 0.026, 8, 12);
+  const palmGeo = new THREE.SphereGeometry(0.138, 12, 10);
+  const fingerGeo = new THREE.SphereGeometry(0.052, 8, 8);
+  const knuckleGeo = new THREE.BoxGeometry(0.13, 0.055, 0.06);
 
   const armSides: Array<{ shoulder: THREE.Group; elbow: THREE.Group; side: -1 | 1 }> = [
     { shoulder: rig.leftShoulder, elbow: rig.leftElbow, side: -1 },
@@ -1391,98 +1473,100 @@ function addOggyCatLimbs(
   ];
 
   for (const { shoulder, elbow, side } of armSides) {
-    const upper = new THREE.Mesh(upperArmGeo, skyBlueMat);
+    const upper = new THREE.Mesh(upperArmGeo, gingerFurMat);
     upper.position.y = -0.17;
     upper.castShadow = true;
     shoulder.add(upper);
 
-    const lower = new THREE.Mesh(lowerArmGeo, skyBlueMat);
+    const lower = new THREE.Mesh(lowerArmGeo, gingerFurMat);
     lower.position.y = -0.15;
     lower.castShadow = true;
     elbow.add(lower);
 
-    // Oversized puffy white cartoon glove
-    const cuff = new THREE.Mesh(cuffGeo, whiteGloveMat);
+    // Crimson street-fighter wrist tape
+    const cuff = new THREE.Mesh(wristTapeGeo, bandanaRedMat);
     cuff.rotation.x = Math.PI / 2;
-    cuff.position.y = -0.285;
+    cuff.position.y = -0.275;
     elbow.add(cuff);
 
     const gloveGroup = new THREE.Group();
-    gloveGroup.position.set(0, -0.38, 0.025);
+    gloveGroup.position.set(0, -0.375, 0.025);
     elbow.add(gloveGroup);
 
-    const palm = new THREE.Mesh(palmGeo, whiteGloveMat);
-    palm.scale.set(1.08, 0.94, 1.06);
+    // Dark street fingerless brawler wrap over palm
+    const palm = new THREE.Mesh(palmGeo, wrapMat);
+    palm.scale.set(1.06, 0.92, 1.04);
     palm.castShadow = true;
     gloveGroup.add(palm);
 
-    // 3 plump cartoon glove fingers + thumb
-    [-0.075, 0, 0.075].forEach((fx) => {
-      const finger = new THREE.Mesh(fingerGeo, whiteGloveMat);
-      finger.position.set(fx, -0.088, 0.068);
-      finger.scale.set(0.96, 1.25, 1.08);
+    const knucklePad = new THREE.Mesh(knuckleGeo, bandanaRedMat);
+    knucklePad.position.set(0, -0.02, 0.115);
+    gloveGroup.add(knucklePad);
+
+    // Warm cream tabby paw fingers peeking from fingerless wraps
+    [-0.072, 0, 0.072].forEach((fx) => {
+      const finger = new THREE.Mesh(fingerGeo, creamPawMat);
+      finger.position.set(fx, -0.09, 0.065);
+      finger.scale.set(0.92, 1.18, 1.04);
       gloveGroup.add(finger);
     });
-    const thumb = new THREE.Mesh(fingerGeo, whiteGloveMat);
-    thumb.position.set(-side * 0.125, -0.01, 0.06);
-    thumb.scale.set(1.05, 0.95, 1.05);
+    const thumb = new THREE.Mesh(fingerGeo, creamPawMat);
+    thumb.position.set(-side * 0.12, -0.01, 0.058);
+    thumb.scale.set(1.0, 0.94, 1.0);
     gloveGroup.add(thumb);
-
-    // Classic cartoon black back-of-glove accent lines
-    [-0.036, 0.036].forEach((sx) => {
-      const stitch = new THREE.Mesh(stitchGeo, darkLineMat);
-      stitch.position.set(sx, 0.02, -0.145);
-      gloveGroup.add(stitch);
-    });
   }
 
-  // === SHORT STUBBY SKY-BLUE LEGS + FLAT WHITE BARE CARTOON CAT FEET WITH TOE LINES ===
-  const thighGeo = new THREE.CapsuleGeometry(0.088, 0.16, 6, 10);
-  const shinGeo = new THREE.CapsuleGeometry(0.078, 0.15, 6, 10);
-  const footBaseGeo = new THREE.CylinderGeometry(0.132, 0.148, 0.1, 14);
-  const footDomeGeo = new THREE.SphereGeometry(0.132, 10, 8);
-  const toeLineGeo = new THREE.BoxGeometry(0.018, 0.032, 0.145);
+  // === ATHLETIC GINGER TABBY LEGS + CRIMSON-AND-CREAM STREET SNEAKERS ===
+  const thighGeo = new THREE.CapsuleGeometry(0.092, 0.16, 6, 10);
+  const shinGeo = new THREE.CapsuleGeometry(0.08, 0.15, 6, 10);
+  const soleGeo = new THREE.CylinderGeometry(0.132, 0.146, 0.065, 14);
+  const shoeUpperGeo = new THREE.SphereGeometry(0.132, 12, 10);
+  const laceStripeGeo = new THREE.BoxGeometry(0.085, 0.024, 0.09);
 
   [
     [rig.leftHip, rig.leftKnee],
     [rig.rightHip, rig.rightKnee],
   ].forEach(([hip, knee]) => {
-    const thigh = new THREE.Mesh(thighGeo, skyBlueMat);
+    const thigh = new THREE.Mesh(thighGeo, gingerFurMat);
     thigh.position.y = -0.14;
     thigh.castShadow = true;
     hip.add(thigh);
 
-    const shin = new THREE.Mesh(shinGeo, skyBlueMat);
+    const shin = new THREE.Mesh(shinGeo, gingerFurMat);
     shin.position.y = -0.13;
     shin.castShadow = true;
     knee.add(shin);
 
-    // Flat oversized white bare cartoon cat foot
+    // Street-fighter red-and-cream sneaker
     const footGroup = new THREE.Group();
-    footGroup.position.set(0, -0.31, 0.09);
+    footGroup.position.set(0, -0.31, 0.085);
     knee.add(footGroup);
 
-    const flatFoot = new THREE.Mesh(footBaseGeo, whiteGloveMat);
-    flatFoot.scale.set(0.96, 1.0, 1.68);
-    flatFoot.castShadow = true;
-    footGroup.add(flatFoot);
+    const sole = new THREE.Mesh(soleGeo, creamPawMat);
+    sole.position.y = -0.022;
+    sole.scale.set(0.98, 1.0, 1.62);
+    sole.castShadow = true;
+    footGroup.add(sole);
 
-    const footTop = new THREE.Mesh(footDomeGeo, whiteGloveMat);
-    footTop.position.set(0, 0.028, 0.02);
-    footTop.scale.set(0.96, 0.48, 1.56);
-    footGroup.add(footTop);
+    const shoeUpper = new THREE.Mesh(shoeUpperGeo, bandanaRedMat);
+    shoeUpper.position.set(0, 0.032, 0.01);
+    shoeUpper.scale.set(0.95, 0.62, 1.48);
+    shoeUpper.castShadow = true;
+    footGroup.add(shoeUpper);
 
-    // Two crisp dark cartoon toe divider lines on top front of each bare white cat foot
-    [-0.048, 0.048].forEach((tx) => {
-      const toeLine = new THREE.Mesh(toeLineGeo, darkLineMat);
-      toeLine.position.set(tx, 0.046, 0.155);
-      footGroup.add(toeLine);
-    });
+    const laceStrip = new THREE.Mesh(laceStripeGeo, creamPawMat);
+    laceStrip.position.set(0, 0.082, 0.075);
+    laceStrip.rotation.x = 0.25;
+    footGroup.add(laceStrip);
+
+    const toeCap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.06), darkLineMat);
+    toeCap.position.set(0, 0.02, 0.195);
+    footGroup.add(toeCap);
   });
 }
 
-function buildBlueBilla(rig: FighterRig): void {
-  // Grounded proportions for lanky pear body + short stubby legs + noodle arms
+function buildBillaBoss(rig: FighterRig): void {
+  // Grounded agile street-cat proportions (exact bone hierarchy & hitboxes preserved)
   rig.pelvis.position.set(0, 0.68, 0);
   rig.torso.position.set(0, 0.1, 0);
   rig.head.position.set(0, 0.84, 0);
@@ -1495,107 +1579,149 @@ function buildBlueBilla(rig: FighterRig): void {
   rig.leftKnee.position.set(0, -0.28, 0);
   rig.rightKnee.position.set(0, -0.28, 0);
 
-  // Balanced Satin-Matte Sky-Blue Fur (0.62) + Matte Cotton Gloves (0.86) + Metallic Gold Studs (0.85/0.22)
-  const billaFurTex = createFabricWeaveTexture('#55BCE8', 'rgba(20,90,130,0.08)', 'rgba(224,242,254,0.08)', 4);
-  const skyBlueMat = new THREE.MeshStandardMaterial({
+  // Original Vibrant Ginger-Orange Tabby Fur (#F28C28) + Burnt-Sienna Stripes (#8C340B)
+  const billaFurTex = createBillaTabbyFurTexture();
+  const gingerFurMat = new THREE.MeshStandardMaterial({
     map: billaFurTex,
     color: 0xffffff,
-    roughness: 0.62,
+    roughness: 0.64,
     metalness: 0,
-    envMapIntensity: 0.26,
+    envMapIntensity: 0.24,
     emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0,
   });
-  rig.flashMaterials.push(skyBlueMat);
+  rig.flashMaterials.push(gingerFurMat);
 
-  const jetBlackMat = new THREE.MeshStandardMaterial({
-    color: 0x111111,
-    roughness: 0.58,
-    metalness: 0.04,
-    envMapIntensity: 0.28,
-    emissive: new THREE.Color(0x000000),
+  const solidGingerMat = new THREE.MeshStandardMaterial({
+    color: 0xf28c28,
+    roughness: 0.62,
+    metalness: 0,
+    envMapIntensity: 0.24,
+    emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0,
   });
+  rig.flashMaterials.push(solidGingerMat);
 
-  const whiteGloveMat = new THREE.MeshStandardMaterial({
-    color: 0xf5f7fa,
-    roughness: 0.86,
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: 0x8c340b,
+    roughness: 0.68,
+    metalness: 0,
+    envMapIntensity: 0.2,
+  });
+
+  const creamFurMat = new THREE.MeshStandardMaterial({
+    color: 0xfff1d6,
+    roughness: 0.78,
     metalness: 0,
     envMapIntensity: 0.18,
     emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0,
   });
-  rig.flashMaterials.push(whiteGloveMat);
+  rig.flashMaterials.push(creamFurMat);
 
-  // Sculpted Glossy Bright-Red Jellybean Nose Material
-  const redNoseMat = new THREE.MeshStandardMaterial({
-    color: 0xd91e2a,
-    roughness: 0.2,
-    metalness: 0.08,
-    envMapIntensity: 1.0,
+  const darkCharcoalMat = new THREE.MeshStandardMaterial({
+    color: 0x231a17,
+    roughness: 0.42,
+    metalness: 0.05,
+    envMapIntensity: 0.35,
     emissive: new THREE.Color(0x000000),
     emissiveIntensity: 0,
   });
 
-  const yellowStudMat = new THREE.MeshStandardMaterial({
+  const vestClothMat = new THREE.MeshStandardMaterial({
+    color: 0x231f36,
+    roughness: 0.76,
+    metalness: 0.04,
+    envMapIntensity: 0.22,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0,
+  });
+  rig.flashMaterials.push(vestClothMat);
+
+  const bandanaRedMat = new THREE.MeshStandardMaterial({
+    color: 0xdc2626,
+    roughness: 0.65,
+    metalness: 0.04,
+    envMapIntensity: 0.26,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0,
+  });
+  rig.flashMaterials.push(bandanaRedMat);
+
+  const goldTrimMat = new THREE.MeshStandardMaterial({
     color: 0xfacc15,
-    roughness: 0.22,
-    metalness: 0.85,
-    envMapIntensity: 1.2,
+    roughness: 0.24,
+    metalness: 0.82,
+    envMapIntensity: 1.15,
   });
 
   const eyeWhiteMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.3,
+    roughness: 0.28,
     metalness: 0,
     envMapIntensity: 0.25,
   });
 
-  const emeraldIrisMat = new THREE.MeshStandardMaterial({
-    color: 0x10b981,
+  const amberGreenIrisMat = new THREE.MeshStandardMaterial({
+    color: 0x22c55e,
     roughness: 0.22,
     metalness: 0.06,
     envMapIntensity: 0.55,
   });
-  rig.billaEyeGlowMats = [eyeWhiteMat, emeraldIrisMat];
+  rig.billaEyeGlowMats = [eyeWhiteMat, amberGreenIrisMat];
 
-  // === PLUMP PEAR-SHAPED SKY-BLUE TORSO (#55BCE8) ===
-  const pearProfile = [
+  // === ATHLETIC GINGER TABBY TORSO + SLEEK STREET BRAWLER VEST (ZERO BELLY SPIRAL!) ===
+  const torsoProfile = [
     new THREE.Vector2(0.02, -0.14),
     new THREE.Vector2(0.28, -0.12),
-    new THREE.Vector2(0.41, 0.02),
-    new THREE.Vector2(0.44, 0.18),
-    new THREE.Vector2(0.4, 0.36),
-    new THREE.Vector2(0.32, 0.54),
-    new THREE.Vector2(0.23, 0.72),
-    new THREE.Vector2(0.17, 0.84),
+    new THREE.Vector2(0.39, 0.02),
+    new THREE.Vector2(0.41, 0.18),
+    new THREE.Vector2(0.38, 0.36),
+    new THREE.Vector2(0.33, 0.54),
+    new THREE.Vector2(0.25, 0.72),
+    new THREE.Vector2(0.18, 0.84),
     new THREE.Vector2(0.02, 0.85),
   ];
-  const pearTorsoGeo = new THREE.LatheGeometry(pearProfile, 18);
-  const torsoMesh = new THREE.Mesh(pearTorsoGeo, skyBlueMat);
+  const torsoGeo = new THREE.LatheGeometry(torsoProfile, 18);
+  const torsoMesh = new THREE.Mesh(torsoGeo, vestClothMat);
   torsoMesh.scale.set(1.02, 1.0, 0.94);
   torsoMesh.castShadow = true;
   rig.torso.add(torsoMesh);
 
-  // Crisp Light-Grey/Off-White Oval Belly Patch (#E5E8EC) with Black Spiral Swirl (2D Canvas Texture)
-  const bellyTex = createBillaBellyTexture();
-  const bellyMat = new THREE.MeshStandardMaterial({
-    map: bellyTex,
+  // Street Vest Front Panel with Warm Cream Chest Fur & Gold Trim (NO spiral!)
+  const vestTex = createBillaVestTexture();
+  const vestFrontMat = new THREE.MeshStandardMaterial({
+    map: vestTex,
     color: 0xffffff,
-    roughness: 0.78,
-    metalness: 0,
-    envMapIntensity: 0.22,
+    roughness: 0.76,
+    metalness: 0.04,
+    envMapIntensity: 0.24,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const bellyPatch = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 12), bellyMat);
-  bellyPatch.rotation.y = -Math.PI / 2; // Orient canvas u=0.5 directly forward (+Z)
-  bellyPatch.position.set(0, 0.22, 0.275);
-  bellyPatch.scale.set(0.45, 0.98, 0.88);
-  rig.torso.add(bellyPatch);
+  const vestPanel = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), vestFrontMat);
+  vestPanel.rotation.y = -Math.PI / 2;
+  vestPanel.position.set(0, 0.28, 0.255);
+  vestPanel.scale.set(0.46, 0.98, 0.88);
+  rig.torso.add(vestPanel);
 
-  // === THICK CURVED SWAYING SKY-BLUE CAT TAIL ===
+  // Raised Street Vest Collar + Gold Waist Belt Buckle
+  const vestCollar = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.042, 8, 16), bandanaRedMat);
+  vestCollar.rotation.x = Math.PI / 2 + 0.16;
+  vestCollar.position.set(0, 0.74, 0.02);
+  rig.torso.add(vestCollar);
+
+  const beltBand = new THREE.Mesh(new THREE.CylinderGeometry(0.395, 0.395, 0.095, 16), darkCharcoalMat);
+  beltBand.position.set(0, 0.03, 0);
+  beltBand.scale.set(1.03, 1, 0.95);
+  rig.torso.add(beltBand);
+
+  const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.095, 0.06), goldTrimMat);
+  beltBuckle.position.set(0, 0.03, 0.375);
+  rig.torso.add(beltBuckle);
+
+  // === STRIPED GINGER TABBY TAIL WITH CREAM TIP ===
   const tailPivot = new THREE.Group();
   tailPivot.position.set(0, 0.04, -0.35);
   rig.pelvis.add(tailPivot);
@@ -1608,134 +1734,179 @@ function buildBlueBilla(rig: FighterRig): void {
     new THREE.Vector3(0.02, 0.36, -0.54),
     new THREE.Vector3(-0.04, 0.52, -0.48),
   ]);
-  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 14, 0.056, 8, false), skyBlueMat);
+  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 14, 0.058, 8, false), gingerFurMat);
   tailMesh.castShadow = true;
   tailPivot.add(tailMesh);
 
-  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), skyBlueMat);
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.064, 8, 8), creamFurMat);
   tailTip.position.set(-0.04, 0.52, -0.48);
   tailPivot.add(tailTip);
 
-  // === SIGNATURE WIDE HORIZONTALLY FLARED HEAD, POINTY BLACK EARS, VERTICAL GREEN EYES & BIG RED NOSE ===
+  // === ORIGINAL GINGER STREET TABBY HEAD, CRIMSON BANDANA, POINTED TABBY EARS & DARK CAT NOSE ===
   const headMesh = createHeadMesh(rig.face.texture, 0.38);
   headMesh.position.y = 0.21;
-  headMesh.scale.set(1.26, 0.86, 0.9);
+  headMesh.scale.set(1.18, 0.9, 0.92);
   const headMat = headMesh.material as THREE.MeshStandardMaterial;
   headMat.roughness = 0.62;
   headMat.metalness = 0;
-  headMat.envMapIntensity = 0.26;
+  headMat.envMapIntensity = 0.24;
   rig.flashMaterials.push(headMat);
   rig.head.add(headMesh);
 
-  // Sharply Flaring Sky-Blue Left & Right Cheek Cones + Yellow Cheek Studs + 2 Sharp Tapered Black Whiskers
-  const cheekConeGeo = new THREE.ConeGeometry(0.185, 0.34, 10);
-  const studGeo = new THREE.SphereGeometry(0.04, 8, 8);
-  const whiskerGeo = new THREE.ConeGeometry(0.015, 0.34, 6);
+  // Sculpted Warm Cream Cat Muzzle Puffs + Dark Triangular Cat Nose (#231A17 — ZERO red nose!)
+  [-1, 1].forEach((side) => {
+    const muzzlePuff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), creamFurMat);
+    muzzlePuff.position.set(side * 0.088, 0.185, 0.325);
+    muzzlePuff.scale.set(1.12, 0.85, 0.78);
+    rig.head.add(muzzlePuff);
+  });
+
+  const darkCatNose = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.09, 6), darkCharcoalMat);
+  darkCatNose.position.set(0, 0.255, 0.39);
+  darkCatNose.rotation.x = Math.PI * 0.55;
+  darkCatNose.rotation.z = Math.PI;
+  darkCatNose.scale.set(1.22, 0.85, 0.82);
+  darkCatNose.castShadow = true;
+  rig.head.add(darkCatNose);
+
+  // Tufted Ginger Tabby Cheeks + Dark Whiskers + Gold Street Earring
+  const cheekTuftGeo = new THREE.ConeGeometry(0.155, 0.28, 10);
+  const whiskerGeo = new THREE.ConeGeometry(0.012, 0.3, 6);
 
   [-1, 1].forEach((side) => {
-    const cheekFlare = new THREE.Mesh(cheekConeGeo, skyBlueMat);
-    cheekFlare.position.set(side * 0.45, 0.18, 0.035);
-    cheekFlare.rotation.z = -side * Math.PI * 0.48;
-    cheekFlare.scale.set(1.0, 1.0, 0.74);
-    cheekFlare.castShadow = true;
-    rig.head.add(cheekFlare);
+    const cheekTuft = new THREE.Mesh(cheekTuftGeo, solidGingerMat);
+    cheekTuft.position.set(side * 0.42, 0.16, 0.04);
+    cheekTuft.rotation.z = -side * Math.PI * 0.52;
+    cheekTuft.scale.set(0.95, 1.0, 0.72);
+    cheekTuft.castShadow = true;
+    rig.head.add(cheekTuft);
 
-    // Tiny yellow/gold cheek stud on far end of cheek
-    const stud = new THREE.Mesh(studGeo, yellowStudMat);
-    stud.position.set(side * 0.585, 0.18, 0.065);
-    rig.head.add(stud);
+    // Burnt-sienna cheek stripe accent
+    const cheekStripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, 0.04), stripeMat);
+    cheekStripe.position.set(side * 0.35, 0.2, 0.23);
+    cheekStripe.rotation.z = -side * 0.18;
+    rig.head.add(cheekStripe);
 
-    // 2 Sharp tapered jet-black whiskers sticking cleanly out from each cheek stud
     [-1, 1].forEach((wy) => {
-      const whisker = new THREE.Mesh(whiskerGeo, jetBlackMat);
-      whisker.position.set(side * 0.73, 0.18 + wy * 0.048, 0.07);
-      whisker.rotation.z = -side * (Math.PI * 0.5 - wy * 0.26);
+      const whisker = new THREE.Mesh(whiskerGeo, darkCharcoalMat);
+      whisker.position.set(side * 0.52, 0.18 + wy * 0.045, 0.18);
+      whisker.rotation.z = -side * (Math.PI * 0.5 - wy * 0.22);
       rig.head.add(whisker);
     });
   });
 
-  // Narrow, Tall Jet-Black Head Crest Splitting into Two Sharp Vertical Pointy Black Ears (#111111)
-  const crestBase = new THREE.Mesh(new THREE.SphereGeometry(0.205, 14, 10), jetBlackMat);
-  crestBase.position.set(0, 0.49, -0.02);
-  crestBase.scale.set(1.06, 0.72, 0.8);
-  crestBase.castShadow = true;
-  rig.head.add(crestBase);
+  // Crimson Street-Fighter Forehead Bandana (hugs skull flush at forehead above eyes) + Knot & Trailing Tails
+  const bandanaRing = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.044, 10, 24), bandanaRedMat);
+  bandanaRing.rotation.x = Math.PI / 2 + 0.06;
+  bandanaRing.position.set(0, 0.445, -0.005);
+  bandanaRing.scale.set(1.08, 0.86, 1.0);
+  rig.head.add(bandanaRing);
 
-  const pointyEarGeo = new THREE.ConeGeometry(0.105, 0.46, 8);
+  const bandanaGoldBadge = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.058, 0.04), goldTrimMat);
+  bandanaGoldBadge.position.set(0, 0.46, 0.285);
+  rig.head.add(bandanaGoldBadge);
+
+  const bandanaKnot = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), bandanaRedMat);
+  bandanaKnot.position.set(0, 0.435, -0.285);
+  rig.head.add(bandanaKnot);
+
   [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(pointyEarGeo, jetBlackMat);
-    ear.position.set(side * 0.112, 0.74, -0.02);
-    ear.rotation.z = -side * 0.085;
-    ear.scale.set(1.0, 1.0, 0.62);
-    ear.castShadow = true;
-    rig.head.add(ear);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.25, 0.022), bandanaRedMat);
+    tail.position.set(side * 0.072, 0.32, -0.36);
+    tail.rotation.x = 0.45;
+    tail.rotation.z = side * 0.3;
+    rig.head.add(tail);
   });
 
-  // Two Tall Vertical Oval White Eyes Close Together Right in Front of the Black Ears (Emerald-Green Irises + Pupils)
+  // Natural Wide-Set Pointed Ginger Tabby Cat Ears (Seated flush above bandana)
+  const outerEarGeo = new THREE.ConeGeometry(0.122, 0.34, 8);
+  const innerEarGeo = new THREE.ConeGeometry(0.07, 0.22, 6);
+  const earTipGeo = new THREE.ConeGeometry(0.056, 0.115, 6);
+  [-1, 1].forEach((side) => {
+    const ear = new THREE.Mesh(outerEarGeo, solidGingerMat);
+    ear.position.set(side * 0.23, 0.58, -0.015);
+    ear.rotation.z = -side * 0.32;
+    ear.scale.set(1.0, 1.0, 0.64);
+    ear.castShadow = true;
+    rig.head.add(ear);
+
+    const innerEar = new THREE.Mesh(innerEarGeo, creamFurMat);
+    innerEar.position.set(side * 0.22, 0.56, 0.032);
+    innerEar.rotation.z = -side * 0.32;
+    innerEar.scale.set(1.0, 1.0, 0.45);
+    rig.head.add(innerEar);
+
+    const earTip = new THREE.Mesh(earTipGeo, stripeMat);
+    earTip.position.set(side * 0.275, 0.705, -0.015);
+    earTip.rotation.z = -side * 0.32;
+    earTip.scale.set(1.0, 1.0, 0.64);
+    rig.head.add(earTip);
+  });
+
+  // Gold Street Hoop Earring on Left Ear
+  const hoopEarring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.011, 8, 12), goldTrimMat);
+  hoopEarring.position.set(-0.33, 0.5, 0.02);
+  hoopEarring.rotation.y = Math.PI * 0.35;
+  rig.head.add(hoopEarring);
+
+  // Expressive Street-Cat Eyes (Preserves billaEyesGroup, billaPupils, billaEyeGlowMats for Super VFX!)
   const eyesGroup = new THREE.Group();
-  eyesGroup.position.set(0, 0.43, 0.27);
+  eyesGroup.position.set(0, 0.38, 0.295);
   rig.head.add(eyesGroup);
   rig.billaEyesGroup = eyesGroup;
 
-  const rimGeo = new THREE.SphereGeometry(0.104, 12, 10);
-  const scleraGeo = new THREE.SphereGeometry(0.095, 14, 12);
-  const irisGeo = new THREE.SphereGeometry(0.056, 12, 10);
-  const pupilGeo = new THREE.SphereGeometry(0.032, 10, 8);
-  const glintGeo = new THREE.SphereGeometry(0.016, 8, 8);
+  const rimGeo = new THREE.SphereGeometry(0.098, 12, 10);
+  const scleraGeo = new THREE.SphereGeometry(0.088, 14, 12);
+  const irisGeo = new THREE.SphereGeometry(0.054, 12, 10);
+  const pupilGeo = new THREE.SphereGeometry(0.028, 10, 8);
+  const glintGeo = new THREE.SphereGeometry(0.015, 8, 8);
 
   [-1, 1].forEach((side) => {
     const eyeSocket = new THREE.Group();
-    eyeSocket.position.set(side * 0.098, 0, 0);
+    eyeSocket.position.set(side * 0.135, 0, 0);
     eyesGroup.add(eyeSocket);
 
-    const rim = new THREE.Mesh(rimGeo, jetBlackMat);
-    rim.scale.set(0.98, 1.64, 0.36);
+    const rim = new THREE.Mesh(rimGeo, darkCharcoalMat);
+    rim.scale.set(1.08, 1.28, 0.36);
     eyeSocket.add(rim);
 
     const sclera = new THREE.Mesh(scleraGeo, eyeWhiteMat);
     sclera.position.z = 0.012;
-    sclera.scale.set(0.94, 1.56, 0.44);
+    sclera.scale.set(1.02, 1.22, 0.44);
     eyeSocket.add(sclera);
 
-    // Sculpted sly/determined angled 3D eyelid hood & jet-black arcade fighter brow ridge!
-    const eyelidHood = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.085, 0.072), skyBlueMat);
-    eyelidHood.position.set(0, 0.115, 0.032);
-    eyelidHood.rotation.z = side * 0.28;
+    // Determined tabby fighter brow hood
+    const eyelidHood = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.072, 0.072), solidGingerMat);
+    eyelidHood.position.set(0, 0.095, 0.032);
+    eyelidHood.rotation.z = side * 0.26;
     eyeSocket.add(eyelidHood);
 
-    const browRidge = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.034, 0.082), jetBlackMat);
-    browRidge.position.set(0, 0.084, 0.044);
-    browRidge.rotation.z = side * 0.28;
+    const browRidge = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.032, 0.082), stripeMat);
+    browRidge.position.set(0, 0.068, 0.044);
+    browRidge.rotation.z = side * 0.26;
     eyeSocket.add(browRidge);
 
     const pupilGroup = new THREE.Group();
-    pupilGroup.position.set(-side * 0.012, -0.012, 0.044);
+    pupilGroup.position.set(-side * 0.01, -0.01, 0.044);
     eyeSocket.add(pupilGroup);
     rig.billaPupils.push(pupilGroup);
 
-    const iris = new THREE.Mesh(irisGeo, emeraldIrisMat);
-    iris.scale.set(1.04, 1.56, 0.36);
+    const iris = new THREE.Mesh(irisGeo, amberGreenIrisMat);
+    iris.scale.set(1.04, 1.32, 0.36);
     pupilGroup.add(iris);
 
-    const pupil = new THREE.Mesh(pupilGeo, jetBlackMat);
+    const pupil = new THREE.Mesh(pupilGeo, darkCharcoalMat);
     pupil.position.z = 0.012;
-    pupil.scale.set(0.9, 1.42, 0.3);
+    pupil.scale.set(0.75, 1.38, 0.3);
     pupilGroup.add(pupil);
 
     const glint = new THREE.Mesh(glintGeo, eyeWhiteMat);
-    glint.position.set(-0.016, 0.034, 0.02);
+    glint.position.set(-0.015, 0.028, 0.02);
     pupilGroup.add(glint);
   });
 
-  // Oversized Glossy Bright-Red Oval/Jellybean Nose (#D91E2A) Right Below the Eyes
-  const redNose = new THREE.Mesh(new THREE.SphereGeometry(0.132, 16, 12), redNoseMat);
-  redNose.position.set(0, 0.255, 0.38);
-  redNose.scale.set(1.56, 0.88, 0.92);
-  redNose.castShadow = true;
-  rig.head.add(redNose);
-
-  // === NOODLE LIMBS, PUFFY WHITE GLOVES & FLAT WHITE CAT FEET ===
-  addOggyCatLimbs(rig, skyBlueMat, whiteGloveMat, jetBlackMat);
+  // === ATHLETIC GINGER TABBY LIMBS, FINGERLESS WRAPS & STREET SNEAKERS ===
+  addBillaTabbyLimbs(rig, gingerFurMat, creamFurMat, vestClothMat, bandanaRedMat, darkCharcoalMat);
 
   // === CHUNKY 3D NEON-GREEN & YELLOW GIANT FLYSWATTER PROP ("SWATTER SMASH") ===
   const swatter = new THREE.Group();
@@ -6285,7 +6456,7 @@ export function buildFighterRig(id: FighterId): FighterRig {
       rig.rightFootAnchor.position.set(0, -0.39, 0.08);
       break;
     case 'billa':
-      buildBlueBilla(rig);
+      buildBillaBoss(rig);
       rig.leftFistAnchor.position.set(0, -0.38, 0.03);
       rig.rightFistAnchor.position.set(0, -0.38, 0.03);
       rig.leftFootAnchor.position.set(0, -0.31, 0.12);

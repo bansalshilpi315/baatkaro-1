@@ -234,7 +234,7 @@ function paintWhiteLionFace(
   }
 }
 
-function paintBlueBillaFace(
+function paintBillaBossFace(
   ctx: CanvasRenderingContext2D,
   expression: FaceExpression,
 ): void {
@@ -243,28 +243,46 @@ function paintBlueBillaFace(
   const cx = w * 0.5;
   const cy = h * 0.52;
 
-  // Matte sky-blue cat fur base (#55BCE8) matching 3D head & flared cheeks
-  ctx.fillStyle = '#55BCE8';
+  // Vibrant ginger-orange street tabby fur base (#F28C28)
+  ctx.fillStyle = '#F28C28';
   ctx.fillRect(0, 0, w, h);
 
-  // Soft cheek & forehead shading for crisp vinyl-cartoon volume
+  // Warm ginger cheek & forehead shading for stylized arcade volume
   const grad = ctx.createRadialGradient(cx, cy - h * 0.05, w * 0.08, cx, cy, w * 0.62);
-  grad.addColorStop(0, '#6BC9F0');
-  grad.addColorStop(0.65, '#55BCE8');
-  grad.addColorStop(1, '#3A9AC6');
+  grad.addColorStop(0, '#FFB04F');
+  grad.addColorStop(0.65, '#F28C28');
+  grad.addColorStop(1, '#C76512');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle lighter snout-cheek highlight below where the 3D red jellybean nose sits
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  // Signature burnt-sienna tabby "M" stripes on forehead & tiger stripes on cheeks
+  ctx.fillStyle = '#8C340B';
+  [-24, 0, 24].forEach((ox, idx) => {
+    ctx.beginPath();
+    ctx.roundRect(cx + ox - 5, 16, 10, idx === 1 ? 34 : 26, 4);
+    ctx.fill();
+  });
+  [-1, 1].forEach((side) => {
+    [cy - 6, cy + 12].forEach((sy) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 66, sy);
+      ctx.lineTo(cx + side * 116, sy - 6);
+      ctx.lineTo(cx + side * 116, sy + 5);
+      ctx.closePath();
+      ctx.fill();
+    });
+  });
+
+  // Warm cream feline muzzle patch below the dark 3D cat nose
+  ctx.fillStyle = '#FFF1D6';
   ctx.beginPath();
-  ctx.ellipse(cx, cy + 20, w * 0.24, h * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy + 24, w * 0.25, h * 0.14, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Startled cartoon sweat drop on hit/ko
   if (expression === 'hit' || expression === 'ko') {
-    ctx.fillStyle = '#E0F2FE';
-    ctx.strokeStyle = '#0369A1';
+    ctx.fillStyle = '#FEF3C7';
+    ctx.strokeStyle = '#B45309';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(cx + 58, cy - 36);
@@ -276,7 +294,7 @@ function paintBlueBillaFace(
   }
 
   // Cheek smile-dimple creases framing the wide mouth
-  ctx.strokeStyle = '#1E4E6E';
+  ctx.strokeStyle = '#7C2D12';
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   [-1, 1].forEach((side) => {
@@ -2211,7 +2229,7 @@ export function paintFighterFace(
       paintWhiteLionFace(ctx, expression);
       return;
     case 'billa':
-      paintBlueBillaFace(ctx, expression);
+      paintBillaBossFace(ctx, expression);
       return;
     case 'utkarsh':
       paintUtkarshFace(ctx, expression);
@@ -2860,180 +2878,263 @@ function paintSheruLionPortrait(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-function paintBlueBillaPortrait(ctx: CanvasRenderingContext2D): void {
-  // Vibrant lime-to-deep-cobalt cartoon comic backdrop so sky-blue cat pops cleanly
+function paintBillaBossPortrait(ctx: CanvasRenderingContext2D): void {
+  // Warm street-sunset amber-to-crimson backdrop so ginger tabby & dark street vest pop!
   const bg = ctx.createRadialGradient(80, 68, 12, 80, 80, 102);
-  bg.addColorStop(0, '#4ADE80');
-  bg.addColorStop(0.52, '#0284C7');
-  bg.addColorStop(1, '#0F172A');
+  bg.addColorStop(0, '#F59E0B');
+  bg.addColorStop(0.52, '#B91C1C');
+  bg.addColorStop(1, '#181210');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 160, 160);
 
-  // Subtle neck & pear-shaped sky-blue shoulders + off-white belly hint at bottom
-  ctx.fillStyle = '#55BCE8';
+  // Dark charcoal street brawler vest shoulders (#231F36) + gold trim + cream chest fur
+  ctx.fillStyle = '#231F36';
   ctx.strokeStyle = '#111111';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(40, 162);
-  ctx.quadraticCurveTo(46, 128, 80, 126);
-  ctx.quadraticCurveTo(114, 128, 120, 162);
+  ctx.moveTo(28, 162);
+  ctx.quadraticCurveTo(38, 124, 80, 122);
+  ctx.quadraticCurveTo(122, 124, 132, 162);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#E5E8EC';
+  // Warm cream tabby chest peeking from open vest collar
+  ctx.fillStyle = '#FFF1D6';
   ctx.beginPath();
-  ctx.ellipse(80, 158, 22, 18, 0, 0, Math.PI * 2);
+  ctx.moveTo(62, 126);
+  ctx.lineTo(98, 126);
+  ctx.lineTo(88, 162);
+  ctx.lineTo(72, 162);
+  ctx.closePath();
   ctx.fill();
 
-  // Tall, Narrow Jet-Black Top Head Crest Splitting into Two Sharp Vertical Pointy Black Ears
-  ctx.fillStyle = '#111111';
-  ctx.strokeStyle = '#000000';
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
+  // Gold & crimson street vest lapel trim
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(56, 62);
-  ctx.lineTo(54, 13); // Left sharp vertical ear tip
-  ctx.lineTo(75, 42); // Center valley
-  ctx.lineTo(85, 42);
-  ctx.lineTo(106, 13); // Right sharp vertical ear tip
-  ctx.lineTo(104, 62);
+  ctx.moveTo(60, 126);
+  ctx.lineTo(70, 162);
+  ctx.moveTo(100, 126);
+  ctx.lineTo(90, 162);
+  ctx.stroke();
+
+  // Fluttering crimson street bandana tails behind right ear
+  ctx.fillStyle = '#DC2626';
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(116, 56);
+  ctx.lineTo(148, 42);
+  ctx.lineTo(140, 62);
+  ctx.lineTo(150, 74);
+  ctx.lineTo(114, 68);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Wide, Horizontally Flared Sky-Blue Cartoon Cat Head (#55BCE8)
+  // Wide-Set Pointed Ginger Tabby Ears with Cream Inner Ears & Burnt-Sienna Tips
+  [-1, 1].forEach((side) => {
+    const baseX = 80 + side * 26;
+    const tipX = 80 + side * 46;
+    ctx.fillStyle = '#F28C28';
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(baseX - side * 12, 54);
+    ctx.lineTo(tipX, 14);
+    ctx.lineTo(baseX + side * 18, 62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream inner ear
+    ctx.fillStyle = '#FFE4C4';
+    ctx.beginPath();
+    ctx.moveTo(baseX - side * 5, 52);
+    ctx.lineTo(tipX - side * 7, 27);
+    ctx.lineTo(baseX + side * 10, 56);
+    ctx.closePath();
+    ctx.fill();
+
+    // Burnt-sienna tabby ear tip
+    ctx.fillStyle = '#8C340B';
+    ctx.beginPath();
+    ctx.moveTo(tipX, 14);
+    ctx.lineTo(tipX - side * 9, 26);
+    ctx.lineTo(tipX - side * 2, 29);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Gold street hoop earring on left ear
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(36, 48, 5.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bold Stylized Ginger-Orange Street Cat Head (#F28C28)
   const headGrad = ctx.createRadialGradient(80, 86, 10, 80, 92, 58);
-  headGrad.addColorStop(0, '#70CDF2');
-  headGrad.addColorStop(0.7, '#55BCE8');
-  headGrad.addColorStop(1, '#399CC7');
+  headGrad.addColorStop(0, '#FFB357');
+  headGrad.addColorStop(0.68, '#F28C28');
+  headGrad.addColorStop(1, '#C45E0F');
   ctx.fillStyle = headGrad;
   ctx.strokeStyle = '#111111';
   ctx.lineWidth = 3.2;
   ctx.beginPath();
-  ctx.moveTo(56, 60);
-  ctx.quadraticCurveTo(80, 50, 104, 60);
-  ctx.quadraticCurveTo(122, 72, 137, 94); // Sharp right cheek flare
-  ctx.quadraticCurveTo(132, 122, 102, 130);
-  ctx.quadraticCurveTo(80, 136, 58, 130);
-  ctx.quadraticCurveTo(28, 122, 23, 94); // Sharp left cheek flare
-  ctx.quadraticCurveTo(38, 72, 56, 60);
+  ctx.moveTo(48, 54);
+  ctx.quadraticCurveTo(80, 44, 112, 54);
+  ctx.quadraticCurveTo(128, 72, 134, 94);
+  ctx.quadraticCurveTo(126, 122, 100, 130);
+  ctx.quadraticCurveTo(80, 136, 60, 130);
+  ctx.quadraticCurveTo(34, 122, 26, 94);
+  ctx.quadraticCurveTo(32, 72, 48, 54);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Tiny Yellow/Gold Cheek Studs + 2 Sharp Black Tapered Whiskers per side
+  // Bold Burnt-Sienna Tabby Tiger Stripes on Cheeks
+  ctx.fillStyle = '#8C340B';
   [-1, 1].forEach((side) => {
-    const sx = 80 + side * 52;
-    const sy = 96;
-
-    // 2 Sharp tapered black whiskers sticking cleanly outward
-    ctx.fillStyle = '#111111';
-    [-1, 1].forEach((dy) => {
+    [82, 96].forEach((sy) => {
       ctx.beginPath();
-      ctx.moveTo(sx, sy - 2.2);
-      ctx.lineTo(sx + side * 24, sy + dy * 10);
-      ctx.lineTo(sx, sy + 2.2);
+      ctx.moveTo(80 + side * 46, sy - 3);
+      ctx.lineTo(80 + side * 30, sy);
+      ctx.lineTo(80 + side * 46, sy + 4);
       ctx.closePath();
       ctx.fill();
     });
-
-    // Yellow/gold cheek stud
-    ctx.fillStyle = '#FACC15';
-    ctx.strokeStyle = '#713F12';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
   });
 
-  // Two Tall Vertical Oval White Eyes Close Together Right Below Black Ears, with Bright Emerald-Green Irises
+  // Crimson Street Headband Bandana Across Forehead + Gold Center Plate
+  ctx.fillStyle = '#DC2626';
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(39, 58);
+  ctx.quadraticCurveTo(80, 46, 121, 58);
+  ctx.lineTo(124, 71);
+  ctx.quadraticCurveTo(80, 59, 36, 71);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(68, 52, 24, 11);
+  ctx.strokeRect(68, 52, 24, 11);
+
+  // Tapered Dark Cat Whiskers
   [-1, 1].forEach((side) => {
-    const ex = 80 + side * 14;
-    const ey = 61;
+    const sx = 80 + side * 44;
+    const sy = 96;
+    ctx.fillStyle = '#231A17';
+    [-1, 1].forEach((dy) => {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 1.8);
+      ctx.lineTo(sx + side * 24, sy + dy * 9);
+      ctx.lineTo(sx, sy + 1.8);
+      ctx.closePath();
+      ctx.fill();
+    });
+  });
+
+  // Warm Cream Cat Muzzle Patch
+  ctx.fillStyle = '#FFF1D6';
+  ctx.beginPath();
+  ctx.ellipse(80, 102, 26, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Fierce Stylized Street-Cat Eyes (Emerald-Green Irises + Slanted Fighter Brows)
+  [-1, 1].forEach((side) => {
+    const ex = 80 + side * 18;
+    const ey = 77;
 
     ctx.fillStyle = '#FFFFFF';
     ctx.strokeStyle = '#111111';
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.ellipse(ex, ey, 12.5, 20.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey, 12.5, 13.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Bright emerald-green iris
-    ctx.fillStyle = '#10B981';
+    ctx.fillStyle = '#22C55E';
     ctx.strokeStyle = '#064E3B';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(ex - side * 1.5, ey + 2, 7.2, 11.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex - side * 1.2, ey + 1, 6.8, 8.8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Black pupil
-    ctx.fillStyle = '#0B0F19';
+    ctx.fillStyle = '#111827';
     ctx.beginPath();
-    ctx.ellipse(ex - side * 1.5, ey + 2, 3.8, 6.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex - side * 1.2, ey + 1, 3.2, 5.8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crisp white specular catchlight
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(ex - side * 1.5 - 2.2, ey - 3.5, 2.6, 0, Math.PI * 2);
+    ctx.arc(ex - side * 1.2 - 2.2, ey - 2.5, 2.3, 0, Math.PI * 2);
     ctx.fill();
+
+    // Confident angled brow line
+    ctx.strokeStyle = '#7C2D12';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(ex - side * 13, ey - 10);
+    ctx.lineTo(ex + side * 12, ey - 14);
+    ctx.stroke();
   });
 
-  // Wide Cheeky Open Grin (Dark Purple Inner Mouth, Two Tiny White Fangs, Lavender-Pink Tongue)
+  // Wide Cheeky Street-Cat Open Grin with Tiny White Fangs
   ctx.fillStyle = '#4A1259';
   ctx.strokeStyle = '#111111';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.moveTo(48, 102);
-  ctx.quadraticCurveTo(80, 109, 112, 102);
-  ctx.quadraticCurveTo(104, 126, 80, 127);
-  ctx.quadraticCurveTo(56, 126, 48, 102);
+  ctx.moveTo(52, 104);
+  ctx.quadraticCurveTo(80, 110, 108, 104);
+  ctx.quadraticCurveTo(100, 125, 80, 126);
+  ctx.quadraticCurveTo(60, 125, 52, 104);
   ctx.closePath();
   ctx.fill();
 
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = '#F29EDB';
+  ctx.fillStyle = '#F472B6';
   ctx.beginPath();
-  ctx.ellipse(80, 124, 17, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(80, 123, 15, 9, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   ctx.stroke();
 
-  // Two tiny crisp white fangs
   ctx.fillStyle = '#FFFFFF';
   ctx.lineWidth = 2;
-  [-16, 16].forEach((fx) => {
+  [-15, 15].forEach((fx) => {
     ctx.beginPath();
-    ctx.moveTo(80 + fx - 4, 104);
-    ctx.lineTo(80 + fx, 112);
-    ctx.lineTo(80 + fx + 4, 104);
+    ctx.moveTo(80 + fx - 4, 105);
+    ctx.lineTo(80 + fx, 113);
+    ctx.lineTo(80 + fx + 4, 105);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   });
 
-  // Oversized Glossy Bright-Red Oval/Jellybean Nose (#D91E2A) right below the eyes
-  const noseGrad = ctx.createRadialGradient(73, 81, 3, 80, 88, 25);
-  noseGrad.addColorStop(0, '#FF4D5A');
-  noseGrad.addColorStop(0.55, '#D91E2A');
-  noseGrad.addColorStop(1, '#88111B');
-  ctx.fillStyle = noseGrad;
+  // Crisp Dark Triangular Cat Nose (#231A17 — ZERO red jellybean nose!)
+  ctx.fillStyle = '#231A17';
   ctx.strokeStyle = '#111111';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.ellipse(80, 88, 24, 15, 0, 0, Math.PI * 2);
+  ctx.moveTo(69, 91);
+  ctx.quadraticCurveTo(80, 88, 91, 91);
+  ctx.quadraticCurveTo(86, 101, 80, 102);
+  ctx.quadraticCurveTo(74, 101, 69, 91);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Glossy specular shine streak on the red jellybean nose
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  // Subtle nose highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
   ctx.beginPath();
-  ctx.ellipse(72, 82, 7.5, 3.6, -0.25, 0, Math.PI * 2);
+  ctx.ellipse(76, 92.5, 4.2, 2.0, -0.15, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -4572,7 +4673,7 @@ export function getFighterPortraitDataUrl(id: FighterId): string {
       paintSheruLionPortrait(ctx);
       break;
     case 'billa':
-      paintBlueBillaPortrait(ctx);
+      paintBillaBossPortrait(ctx);
       break;
     case 'utkarsh':
       paintUtkarshPortrait(ctx);

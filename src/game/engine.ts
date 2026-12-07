@@ -214,7 +214,7 @@ const INTRO_TAUNTS: Record<FighterId, string[]> = {
 };
 
 const KNOCKDOWN_QUIPS: Record<FighterId, string[]> = {
-  sheru: ['Arre mera Armani suit!', 'Audit karwaunga iska!'],
+  sheru: ['Arre mera designer suit!', 'Audit karwaunga iska!'],
   billa: ['Meow!! Yeh cheating hai!', 'Mera swatter kidhar gaya?!'],
   utkarsh: ['Lucky hit tha — ab speed dekh!', 'Trackpants jhaad li, ab rush dekh!'],
   neta: ['Yeh janta pe atyachaar hai!', 'Chashma bach gaya!'],
@@ -950,8 +950,7 @@ export class DesiShowdownEngine {
       screen === 'title' ||
       screen === 'notice' ||
       screen === 'loading' ||
-      screen === 'device_select' ||
-      screen === 'auth'
+      screen === 'device_select'
     ) {
       // Explicitly exited to menu: reset Super VFX, preview flags, mid-fight dialogues, callouts, and stop active Super audio
       this.previewPendingSuper = false;
@@ -3320,7 +3319,7 @@ export class DesiShowdownEngine {
         }
       }
 
-      // Update Sheru, Blue Billa, and Garib Sena Neta Super 3D VFX & smooth arena spotlight dimming/restoration
+      // Update Sheru, Billa Boss, and Garib Sena Neta Super 3D VFX & smooth arena spotlight dimming/restoration
       const sheruSuper = this.matchState.sheruSuper;
       const sheruSlot = sheruSuper?.attackerSlot ?? 0;
       const sheruRig = sheruSuper?.active ? this.rigs[sheruSlot] : null;

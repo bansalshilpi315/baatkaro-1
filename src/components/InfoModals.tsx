@@ -228,7 +228,7 @@ export function AboutModal({ onClose }: ModalProps) {
             Built with articulated 3D fighters, custom 3D head models, living Desi stages with cheering spectators, signature voice lines with English subtitles, and gapless Web Audio soundtrack playback — 100% self-contained with zero external CDNs.
           </p>
           <div className="border-t border-white/15 pt-3 text-xs text-[#fde68a]">
-            <strong>Full Arcade Edition:</strong> {FIGHTER_LIST.length} Playable Fighters · {STAGE_LIST.length} Living 3D Stages · 5-Stage Progressive CPU AI · 2-Player Online Friend Room · Super Power Test Lab.
+            <strong>Full Arcade Edition:</strong> {FIGHTER_LIST.length} Playable Fighters · {STAGE_LIST.length} Living 3D Stages · 5-Stage Progressive CPU AI · TV / PC / Mobile Ready · Super Power Test Lab.
           </div>
           <div className="flex justify-end pt-1">
             <button

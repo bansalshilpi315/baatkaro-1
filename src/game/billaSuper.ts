@@ -13,8 +13,8 @@ export const BILLA_SUPER_DURATION = 4.5;
 export const BILLA_SUPER_BANNER = 'CHIRKUT CHAOS!';
 
 export type BillaSuperPhase =
-  | 'eye_glow'       // 0.0s - 1.2s: Arena dims, close-up on Blue Billa, eyes enlarge & glow neon green-yellow
-  | 'roach_launch'   // 1.2s - 2.1s: 3 stylized cockroaches burst from Billa's eyes toward opponent
+  | 'eye_glow'       // 0.0s - 1.2s: Arena dims, close-up on Billa Boss, eyes enlarge & glow neon green-yellow
+  | 'roach_launch'   // 1.2s - 2.1s: 3 stylized street critters burst from Billa Boss's eyes toward opponent
   | 'smoke_beatdown' // 2.1s - 4.1s: Swirling cartoon smoke cloud engulfs opponent with timed multi-hit ticks (~45%)
   | 'pop_finisher';  // 4.1s - 4.5s: Comic pop explosion deals remaining ~55%, flat knockdown, roaches zip away
 
@@ -139,7 +139,7 @@ const SMOKE_SPARSE_POPS: Record<number, { word: string; color: string; dx: numbe
 };
 
 /**
- * Advances Blue Billa's 4.5-second choreographed "CHIRKUT CHAOS!" Super.
+ * Advances Billa Boss's 4.5-second choreographed "CHIRKUT CHAOS!" Super.
  * Locks both fighters cleanly, enforces exact 33% maxHP cumulative damage,
  * and launches opponent into a flat knockdown on the 4.1s comic pop explosion.
  */
@@ -198,7 +198,7 @@ export function stepBillaSuper(
     return signals;
   }
 
-  // PHASE 2 (1.2s - 2.1s): 3 Cockroaches Burst Out of Blue Billa's Glowing Eyes
+  // PHASE 2 (1.2s - 2.1s): 3 Street Critters Burst Out of Billa Boss's Glowing Eyes
   if (t < 2.1) {
     if (!superState.roachesLaunched) {
       superState.roachesLaunched = true;
@@ -295,8 +295,8 @@ export function stepBillaSuper(
       color: '#4ADE80',
       headline:
         defender.hp <= 0
-          ? 'BREAKING: BLUE BILLA ENDS MATCH WITH CHIRKUT CHAOS K.O.!'
-          : 'CHIRKUT CHAOS! COCKROACH SMOKE CLOUD SENDS OPPONENT FLYING!',
+          ? 'BREAKING: BILLA BOSS ENDS MATCH WITH CHIRKUT CHAOS K.O.!'
+          : 'CHIRKUT CHAOS! STREET CRITTER SMOKE CLOUD SENDS OPPONENT FLYING!',
     });
   } else {
     // Advance launched opponent knockdown arc cleanly during 4.1s - 4.5s

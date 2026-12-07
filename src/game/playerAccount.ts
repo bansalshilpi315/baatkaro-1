@@ -380,83 +380,9 @@ function writeSession(
   safeSetItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session), storage);
 }
 
-interface FirestoreConfig {
-  projectId: string;
-  apiKey?: string;
-}
-
-function getConfiguredFirestore(): FirestoreConfig | null {
-  try {
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-    const projectId = env?.VITE_FIREBASE_PROJECT_ID?.trim();
-    const apiKey = env?.VITE_FIREBASE_API_KEY?.trim();
-    if (projectId) {
-      return { projectId, apiKey };
-    }
-  } catch {
-    // Node test environment without import.meta.env
-  }
-  return null;
-}
-
 function createDefaultCloudAdapter(): PlayerCloudAdapter | null {
-  const cfg = getConfiguredFirestore();
-  if (!cfg || typeof fetch !== 'function') return null;
-  const baseUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/players`;
-  const keyParam = cfg.apiKey ? `?key=${encodeURIComponent(cfg.apiKey)}` : '';
-
-  return {
-    async getPlayer(normalizedUsername: string): Promise<PlayerAccountRecord | null> {
-      try {
-        const res = await fetch(`${baseUrl}/${encodeURIComponent(normalizedUsername)}${keyParam}`);
-        if (!res.ok) return null;
-        const json = (await res.json()) as {
-          fields?: Record<string, { stringValue?: string; integerValue?: string; arrayValue?: { values?: Array<{ stringValue?: string }> } }>;
-        };
-        const f = json.fields;
-        if (!f || !f.passwordHash?.stringValue) return null;
-        return {
-          displayName: f.displayName?.stringValue || normalizedUsername,
-          passwordHash: f.passwordHash.stringValue,
-          coins: Number(f.coins?.integerValue ?? DEFAULT_GUEST_COINS),
-          unlockedFighters: sanitizeFighters(
-            f.unlockedFighters?.arrayValue?.values?.map((v) => v.stringValue ?? '') ?? [],
-          ),
-          highestStage: Number(f.highestStage?.integerValue ?? 1),
-          wins: Number(f.wins?.integerValue ?? 0),
-          updatedAt: Number(f.updatedAt?.integerValue ?? Date.now()),
-        };
-      } catch {
-        return null;
-      }
-    },
-    async savePlayer(normalizedUsername: string, record: PlayerAccountRecord): Promise<void> {
-      try {
-        const url = `${baseUrl}/${encodeURIComponent(normalizedUsername)}${keyParam}`;
-        await fetch(url, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fields: {
-              displayName: { stringValue: record.displayName },
-              passwordHash: { stringValue: record.passwordHash },
-              coins: { integerValue: String(record.coins) },
-              unlockedFighters: {
-                arrayValue: {
-                  values: record.unlockedFighters.map((id) => ({ stringValue: id })),
-                },
-              },
-              highestStage: { integerValue: String(record.highestStage) },
-              wins: { integerValue: String(record.wins) },
-              updatedAt: { integerValue: String(record.updatedAt) },
-            },
-          }),
-        });
-      } catch {
-        // Offline / restricted fallback already stored locally
-      }
-    },
-  };
+  // 100% self-contained localStorage persistence (zero external network calls)
+  return null;
 }
 
 export async function checkUsernameAvailability(

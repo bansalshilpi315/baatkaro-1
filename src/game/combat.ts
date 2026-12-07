@@ -245,7 +245,7 @@ export function isAnySuperActive(state: MatchState): boolean {
 /**
  * Generic comic hit-text spam is strictly disabled during ALL Super Powers,
  * while permitting each character's signature Super finisher/punchline pop-up
- * (marked `isSuperSignature: true`) and Blue Billa's sparse Phase 3 smoke-cloud pops.
+ * (marked `isSuperSignature: true`) and Billa Boss's sparse Phase 3 smoke-cloud pops.
  */
 export function shouldAllowFloatingCallout(state: MatchState, event?: CombatEvent): boolean {
   if (!isAnySuperActive(state)) return true;
@@ -1523,7 +1523,7 @@ export function stepMatch(
     state.sheruSuper = null;
   }
 
-  // Choreographed 4.5s Blue Billa "CHIRKUT CHAOS" Super sequence locks both fighters & pauses round clock
+  // Choreographed 4.5s Billa Boss "CHIRKUT CHAOS" Super sequence locks both fighters & pauses round clock
   if (state.billaSuper) {
     if (state.billaSuper.active) {
       state.billaSuperSignals = stepBillaSuper(state, state.billaSuper, dt, events);
@@ -2715,9 +2715,9 @@ const WINNER_SATIRE_HEADLINES: Record<FighterId, string[]> = {
     'PAISA FLEX LANDSLIDE — OPPOSITION BANKRUPT!',
   ],
   billa: [
-    'BLUE BILLA SWATTER SWEEP!',
-    'TOON CAT CLEANS HOUSE WITH GIANT SWATTER!',
-    'MOHALLA SHOOK AS BLUE BILLA STEALS THE SHOW!',
+    'BILLA BOSS SWATTER SWEEP!',
+    'GINGER TABBY CLEANS HOUSE WITH GIANT SWATTER!',
+    'MOHALLA SHOOK AS BILLA BOSS STEALS THE SHOW!',
   ],
   neta: [
     'GARIB SENA NETA WINS BY DHARNA!',
@@ -2767,8 +2767,8 @@ const LOSER_CAMP_QUOTES: Record<FighterId, string[]> = {
     '"Our accountants are auditing that last combo immediately." — Team Sheru',
   ],
   billa: [
-    '"The cockroaches tampered with my flyswatter grip!" — Blue Billa Spokesperson',
-    '"Wait till I finish my fish curry, then we rematch!" — Blue Billa Camp',
+    '"Somebody greased my flyswatter grip!" — Billa Boss Spokesperson',
+    '"Wait till I finish my fish curry, then we rematch!" — Billa Boss Camp',
   ],
   utkarsh: [
     '"Just warming up my footwork — wait for the Quick-Step rematch!" — Team Utkarsh',

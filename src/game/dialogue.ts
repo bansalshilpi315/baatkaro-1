@@ -245,14 +245,14 @@ export const DIALOGUE_ENGLISH_SUBTITLES: Record<string, string> = {
   'Tera budget khatam, meri entry shuru!': "Your budget's over — my grand entry begins!",
   'Aaj Sensex bhi neeche, tu bhi neeche!': 'Market is down today, and so are you!',
   'Suit dekh, attitude dekh — ab pitai dekh!': 'Check the suit, check the swagger — now face the beatdown!',
-  'Arre mera Armani suit!': 'Hey, my Armani suit!',
+  'Arre mera designer suit!': 'Hey, my designer suit!',
   'Audit karwaunga iska!': "I'll get this audited!",
   'Ye le 18% GST ke saath pitai!': 'Take this beatdown with 18% tax included!',
   'Tera portfolio laal kar diya bhai!': 'Just turned your portfolio deep red, bro!',
   'Bill tera, swag mera — paisa vasool!': 'Your bill, my swagger — totally worth it!',
   'Full paisa vasool, bhai!': '100% money well spent, bro!',
 
-  // Blue Billa
+  // Billa Boss
   'Aaj teri chhutti, swatter tayyar hai!': "Your day's over — the swatter is ready!",
   'Machhar samjha kya? Phatak se uda dunga!': "Think I'm a mosquito? I'll swat you flying!",
   'Chai garam, swatter kadak — aaja bhid le!': 'Tea is hot, swatter is crisp — bring it on!',

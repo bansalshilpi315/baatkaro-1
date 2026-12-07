@@ -7,10 +7,8 @@ import {
   Settings,
   Swords,
   Tv,
-  Users,
   Volume2,
   VolumeX,
-  Wifi,
 } from 'lucide-react';
 import {
   FIGHTER_CONFIGS,
@@ -59,7 +57,6 @@ interface SelectScreenProps {
   onToggleFullscreen: () => void;
   onOpenHowToPlay: () => void;
   onOpenSettings: () => void;
-  onOpenFriendRoom: () => void;
   onStartFight: () => void;
 }
 
@@ -106,7 +103,6 @@ export function SelectScreen({
   onToggleFullscreen,
   onOpenHowToPlay,
   onOpenSettings,
-  onOpenFriendRoom,
   onStartFight,
 }: SelectScreenProps) {
   const p1Cfg = FIGHTER_CONFIGS[p1Id];
@@ -190,25 +186,6 @@ export function SelectScreen({
         </div>
 
         <div className="select-header-actions flex shrink-0 items-center gap-1 sm:gap-1.5">
-          {/* Prominent FRIEND ROOM Button */}
-          <button
-            type="button"
-            data-testid="friend-room-btn"
-            onClick={onOpenFriendRoom}
-            className={`select-help-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-2 px-2.5 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider shadow-[3px_3px_0_#0f0a06] transition-colors sm:px-3 sm:text-base ${
-              isOnline
-                ? 'border-[#4ade80] bg-[#14532d]/92 text-[#bbf7d0] hover:bg-[#16a34a] hover:text-white'
-                : 'border-[#fef08a] bg-[#dc2626] text-white hover:bg-[#ef4444]'
-            }`}
-          >
-            {isOnline ? (
-              <Wifi className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            ) : (
-              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            )}
-            <span>{isOnline ? `ROOM #${roomCode}` : 'FRIEND ROOM'}</span>
-          </button>
-
           <button
             type="button"
             onClick={onOpenHowToPlay}

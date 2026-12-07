@@ -85,31 +85,75 @@ test('Sheru does NOT load sheru_head.glb and builds high-contrast 3-piece suit w
   assert.ok(names.has('sheru_royal_mane'), 'Layered sculpted royal mane must exist');
   assert.equal(names.has('sheru_glb_head_root'), false, 'No GLB head should mount on Sheru');
 
-  // High-contrast 3-piece suit separation colors
+  // High-contrast 3-piece suit separation colors & PBR properties
+  const blazerMesh = rig.root.getObjectByName('sheru_blazer_torso') as THREE.Mesh;
+  const blazerMat = blazerMesh.material as THREE.MeshStandardMaterial;
+  const vestMesh = rig.root.getObjectByName('sheru_cream_vest') as THREE.Mesh;
+  const vestMat = vestMesh.material as THREE.MeshStandardMaterial;
+  const pantsMesh = rig.root.getObjectByName('sheru_pants_pelvis') as THREE.Mesh;
+  const pantsMat = pantsMesh.material as THREE.MeshStandardMaterial;
+  const buckleMesh = rig.root.getObjectByName('sheru_belt_buckle') as THREE.Mesh;
+  const buckleMat = buckleMesh.material as THREE.MeshStandardMaterial;
+  const pendantMesh = rig.root.getObjectByName('sheru_og_pendant') as THREE.Mesh;
+  const chainMat = pendantMesh.material as THREE.MeshStandardMaterial;
+
   const blazerHex = getMeshHexColor(rig.root, 'sheru_blazer_torso');
+  const trimHex = getMeshHexColor(rig.root, 'sheru_blazer_trim');
   const vestHex = getMeshHexColor(rig.root, 'sheru_cream_vest');
   const beltHex = getMeshHexColor(rig.root, 'sheru_waist_belt');
   const buckleHex = getMeshHexColor(rig.root, 'sheru_belt_buckle');
+  const chainHex = getMeshHexColor(rig.root, 'sheru_og_pendant');
   const pantsHex = getMeshHexColor(rig.root, 'sheru_pants_pelvis');
+  const pawHex = getMeshHexColor(rig.root, 'sheru_paw_palm_l');
+  const shoeHex = getMeshHexColor(rig.root, 'sheru_shoe_upper_l');
+  const soleHex = getMeshHexColor(rig.root, 'sheru_shoe_sole_l');
+  const faceHex = getMeshHexColor(rig.root, 'sheru_face_cranium');
+  const maneOuterHex = getMeshHexColor(rig.root, 'sheru_mane_outer_0');
+  const maneShadowHex = getMeshHexColor(rig.root, 'sheru_mane_shadow_0');
 
-  assert.equal(blazerHex, 0xf5f5f2, 'Blazer should be crisp off-white #F5F5F2');
-  assert.equal(vestHex, 0xe4dac2, 'Waistcoat vest should be warm cream/champagne #E4DAC2');
-  assert.equal(beltHex, 0x2a221b, 'Waist belt should be dark brown/black #2A221B');
-  assert.equal(buckleHex, 0xffd700, 'Belt buckle should be shiny gold #FFD700');
-  assert.equal(pantsHex, 0xd4d6dc, 'Pants should be cooler light-grey #D4D6DC');
+  assert.equal(blazerHex, 0xf4f4f6, 'Blazer should be crisp bright white #F4F4F6');
+  assert.equal(blazerMat.roughness, 0.7);
+  assert.equal(blazerMat.metalness, 0.05);
+  assert.equal(trimHex, 0x3a3a44, 'Blazer lapel/cuff trim should be dark charcoal #3A3A44');
+
+  assert.equal(vestHex, 0xc8b58a, 'Waistcoat vest should be warm champagne-gold / tan #C8B58A');
+  assert.equal(vestMat.roughness, 0.65);
+
+  assert.equal(beltHex, 0x1e1a17, 'Waist belt should be dark brown/black #1E1A17');
+  assert.equal(buckleHex, 0xffd700, 'Belt buckle / vest buttons should be shiny gold #FFD700');
+  assert.equal(buckleMat.metalness, 0.9);
+  assert.equal(buckleMat.roughness, 0.15);
+
+  assert.equal(chainHex, 0xffbf00, 'Cuban chain & OG pendant backing should be gold #FFBF00');
+  assert.equal(chainMat.metalness, 0.9);
+  assert.equal(chainMat.roughness, 0.2);
+
+  assert.equal(pantsHex, 0x9ea5b4, 'Pants should be cool light-slate / silver-grey #9EA5B4');
+  assert.equal(pantsMat.roughness, 0.8);
+
+  assert.equal(pawHex, 0xc4a47c, 'Lion paws should be warm golden-tan #C4A47C');
+  assert.equal(shoeHex, 0x25201d, 'Dress shoes should be dark espresso-brown/black #25201D');
+  assert.equal(soleHex, 0x1a1715, 'Shoe soles should be thick dark #1A1715');
+
+  assert.equal(faceHex, 0xeadcc4, 'Lion face should be warmer cream #EADCC4');
+  assert.equal(maneOuterHex, 0xf2efe9, 'Outer spiky mane should be bright ivory #F2EFE9');
+  assert.equal(maneShadowHex, 0xc9bfa8, 'Inner mane shadow layers should be #C9BFA8');
+
   assert.notEqual(blazerHex, vestHex);
   assert.notEqual(blazerHex, pantsHex);
   assert.notEqual(vestHex, pantsHex);
+  assert.notEqual(faceHex, maneOuterHex);
+  assert.notEqual(maneOuterHex, maneShadowHex);
 
   // Signature accessories & limbs
   assert.ok(names.has('sheru_gold_chains'), 'Chunky metallic gold Cuban chains must exist');
   assert.ok(names.has('sheru_og_pendant'), 'Bold gold OG pendant must exist');
   assert.ok(names.has('sheru_lapel_brooch'), 'Gold lapel brooch must exist');
   assert.ok(names.has('sheru_gold_watch'), 'Gold luxury wristwatch on left wrist must exist');
-  assert.ok(names.has('sheru_right_paw'), 'Tan clawed right lion paw must exist');
-  assert.ok(names.has('sheru_left_paw'), 'Tan clawed left lion paw must exist');
-  assert.ok(names.has('sheru_right_shoe_paw'), 'White dress shoe with tan lion toes (right) must exist');
-  assert.ok(names.has('sheru_left_shoe_paw'), 'White dress shoe with tan lion toes (left) must exist');
+  assert.ok(names.has('sheru_right_paw'), 'Golden-tan clawed right lion paw must exist');
+  assert.ok(names.has('sheru_left_paw'), 'Golden-tan clawed left lion paw must exist');
+  assert.ok(names.has('sheru_right_shoe_paw'), 'Dark dress shoe with golden-tan lion toes (right) must exist');
+  assert.ok(names.has('sheru_left_shoe_paw'), 'Dark dress shoe with golden-tan lion toes (left) must exist');
 
   rig.dispose();
 });

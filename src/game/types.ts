@@ -31,7 +31,6 @@ export type GameScreen =
   | 'notice'
   | 'loading'
   | 'device_select'
-  | 'auth'
   | 'title'
   | 'select'
   | 'super_preview'

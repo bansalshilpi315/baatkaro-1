@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
-import { AuthGateScreen } from './components/AuthGateScreen';
 import { DeviceSelectScreen } from './components/DeviceSelectScreen';
 import { FightHud } from './components/FightHud';
 import { FightTutorialOverlay } from './components/FightTutorialOverlay';
-import { FriendRoomModal } from './components/FriendRoomModal';
 import { AboutModal, HowToPlayModal } from './components/InfoModals';
 import { LoadingScreen } from './components/LoadingScreen';
 import { PauseModal } from './components/PauseModal';
-import { PlayerAccountModal } from './components/PlayerAccountModal';
 import { PortraitGuard } from './components/PortraitGuard';
 import { SatireNoticeModal } from './components/SatireNoticeModal';
 import { SelectScreen } from './components/SelectScreen';
@@ -45,13 +42,10 @@ import {
 } from './game/tutorialState';
 import {
   applyMatchOutcomeToProfile,
-  createPlayerAccount,
   FREE_COINS_AD_REWARD,
   getFighterAdProgress,
   grantRewardedCoins,
   loadActivePlayerProfile,
-  loginPlayerAccount,
-  logoutToGuest,
   recordRewardedAdWatch,
   unlockFighterWithCoins,
   unlockStageWithCoins,
@@ -213,9 +207,7 @@ export default function App() {
   const [howToPlayOpen, setHowToPlayOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [satireNoticeOpen, setSatireNoticeOpen] = useState(false);
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [friendRoomModalOpen, setFriendRoomModalOpen] = useState(false);
   const [friendRoomState, setFriendRoomState] =
     useState<FriendRoomStateSnapshot>(INITIAL_FRIEND_ROOM);
   const [disconnectNotice, setDisconnectNotice] = useState<string | null>(null);
@@ -450,7 +442,6 @@ export default function App() {
       setHowToPlayOpen(false);
       setAboutOpen(false);
       setSettingsOpen(false);
-      setFriendRoomModalOpen(false);
       setMatchResult(null);
       setCallouts([]);
       friendRoomRef.current?.send({
@@ -479,7 +470,6 @@ export default function App() {
       },
       onPeerConnected: (role) => {
         setDisconnectNotice(null);
-        setFriendRoomModalOpen(false);
         engineRef.current?.setOnlineMode(role, (pkt) => {
           manager.send(pkt);
         });
@@ -523,7 +513,6 @@ export default function App() {
           setHowToPlayOpen(false);
           setAboutOpen(false);
           setSettingsOpen(false);
-          setFriendRoomModalOpen(false);
           setMatchResult(null);
           setCallouts([]);
           engineRef.current?.startMatch(
@@ -683,10 +672,7 @@ export default function App() {
       if (isFormFieldTarget(e.target)) return;
       if (screenRef.current === 'loading' || portraitBlockedRef.current) return;
       audioEngine.unlock();
-      if (
-        screenRef.current !== 'auth' &&
-        screenRef.current !== 'device_select'
-      ) {
+      if (screenRef.current !== 'device_select') {
         if (deviceModeRef.current === 'mobile') {
           void tryAutoMobileFullscreen();
         }
@@ -712,7 +698,6 @@ export default function App() {
       !blocked &&
       deviceModeRef.current === 'mobile' &&
       screenRef.current !== 'loading' &&
-      screenRef.current !== 'auth' &&
       screenRef.current !== 'device_select'
     ) {
       void tryAutoMobileFullscreen();
@@ -721,18 +706,13 @@ export default function App() {
 
   const handleLoadingComplete = useCallback(() => {
     const activeDevice = deviceModeRef.current;
-    let nextScreen: GameScreen;
-    if (activeDevice === 'tv') {
-      // TV skips Sign In / Sign Up completely and plays immediately as TV Guest (or active profile)
-      nextScreen = 'title';
-    } else {
-      nextScreen = playerProfileRef.current.mode === 'account' ? 'title' : 'auth';
-    }
+    // Kid-safe instant guest play on all devices (TV, PC, Mobile): zero Sign In / Sign Up gate
+    const nextScreen: GameScreen = 'title';
     audioEngine.setBootReady(true);
     engineRef.current?.setScreen(nextScreen);
     setScreen(nextScreen);
     if (!portraitBlockedRef.current) {
-      if (activeDevice === 'mobile' && nextScreen !== 'auth') {
+      if (activeDevice === 'mobile') {
         void tryAutoMobileFullscreen();
       }
       // Start continuous gapless ./audio/bgm.mp3 immediately if AudioContext is already unlocked
@@ -796,21 +776,6 @@ export default function App() {
     }, 2400);
   }, [deviceSelectReturnScreen]);
 
-  const handleGateGuest = useCallback(() => {
-    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
-      void tryAutoMobileFullscreen();
-    }
-    audioEngine.unlock();
-    audioEngine.playUiClick();
-    if (playerProfileRef.current.mode !== 'guest') {
-      const guest = logoutToGuest();
-      playerProfileRef.current = guest;
-      setPlayerProfile(guest);
-    }
-    engineRef.current?.setScreen('title');
-    setScreen('title');
-  }, []);
-
   const handleOpenSelect = useCallback(() => {
     if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
       void tryAutoMobileFullscreen();
@@ -820,67 +785,9 @@ export default function App() {
     setHowToPlayOpen(false);
     setAboutOpen(false);
     setSatireNoticeOpen(false);
-    setAccountModalOpen(false);
     setSettingsOpen(false);
     engineRef.current?.setScreen('select');
     setScreen('select');
-  }, []);
-
-  const handlePlayAsGuest = useCallback(() => {
-    audioEngine.unlock();
-    audioEngine.playUiClick();
-    if (playerProfileRef.current.mode !== 'guest') {
-      const guest = logoutToGuest();
-      playerProfileRef.current = guest;
-      setPlayerProfile(guest);
-    }
-    setAccountModalOpen(false);
-  }, []);
-
-  const handleCreateAccount = useCallback(async (username: string, password: string) => {
-    audioEngine.unlock();
-    const res = await createPlayerAccount(username, password);
-    if (res.ok && res.profile) {
-      audioEngine.playUiClick();
-      playerProfileRef.current = res.profile;
-      setPlayerProfile(res.profile);
-      setAccountModalOpen(false);
-      if (screenRef.current === 'auth') {
-        engineRef.current?.setScreen('title');
-        setScreen('title');
-      }
-    }
-    return res;
-  }, []);
-
-  const handleLogin = useCallback(async (username: string, password: string) => {
-    audioEngine.unlock();
-    const res = await loginPlayerAccount(username, password);
-    if (res.ok && res.profile) {
-      audioEngine.playUiClick();
-      playerProfileRef.current = res.profile;
-      setPlayerProfile(res.profile);
-      setAccountModalOpen(false);
-      if (screenRef.current === 'auth') {
-        engineRef.current?.setScreen('title');
-        setScreen('title');
-      }
-    }
-    return res;
-  }, []);
-
-  const handleLogout = useCallback(() => {
-    audioEngine.playUiClick();
-    const guest = logoutToGuest();
-    playerProfileRef.current = guest;
-    setPlayerProfile(guest);
-    if (!guest.unlockedFighters.includes(p1IdRef.current)) {
-      setP1Id('sheru');
-    }
-    const stageNum = STAGE_LIST.findIndex((s) => s.id === stageIdRef.current) + 1;
-    if (stageNum > guest.highestStage) {
-      setStageId('mohalla');
-    }
   }, []);
 
   const showAdToast = useCallback((text: string, tone: 'success' | 'error') => {
@@ -1101,7 +1008,6 @@ export default function App() {
     setHowToPlayOpen(false);
     setAboutOpen(false);
     setSettingsOpen(false);
-    setFriendRoomModalOpen(false);
     (document.activeElement as HTMLElement | null)?.blur?.();
     setMatchResult(null);
     setCallouts([]);
@@ -1139,28 +1045,6 @@ export default function App() {
     setScreen('playing');
   }, [p1Id, p2Id, stageId, difficulty]);
 
-  const handleCreateFriendRoom = useCallback(() => {
-    audioEngine.unlock();
-    audioEngine.playUiClick();
-    setDisconnectNotice(null);
-    friendRoomRef.current?.createRoom();
-  }, []);
-
-  const handleJoinFriendRoom = useCallback((code: string) => {
-    audioEngine.unlock();
-    audioEngine.playUiClick();
-    setDisconnectNotice(null);
-    friendRoomRef.current?.joinRoom(code);
-  }, []);
-
-  const handleLeaveFriendRoom = useCallback(() => {
-    audioEngine.playUiClick();
-    friendRoomRef.current?.leaveRoom();
-    engineRef.current?.setOnlineMode('offline');
-    setDisconnectNotice(null);
-    setFriendRoomModalOpen(false);
-  }, []);
-
   const handleReturnToVsCpu = useCallback(() => {
     audioEngine.playUiClick();
     friendRoomRef.current?.leaveRoom();
@@ -1184,7 +1068,6 @@ export default function App() {
     audioEngine.playUiClick();
     setSettingsOpen(false);
     setHowToPlayOpen(false);
-    setFriendRoomModalOpen(false);
     setCallouts([]);
     const inactiveTut = createInitialTutorialState(false);
     tutorialStateRef.current = inactiveTut;
@@ -1228,7 +1111,6 @@ export default function App() {
     setSettingsOpen(false);
     setHowToPlayOpen(false);
     setAboutOpen(false);
-    setFriendRoomModalOpen(false);
     setMatchResult(null);
     setCallouts([]);
 
@@ -1431,24 +1313,12 @@ export default function App() {
     howToPlayOpen ||
     aboutOpen ||
     satireNoticeOpen ||
-    accountModalOpen ||
     settingsOpen ||
-    friendRoomModalOpen ||
     Boolean(disconnectNotice);
 
   const handleMenuBack = useCallback(() => {
     if (disconnectNotice) {
       handleReturnToVsCpu();
-      return;
-    }
-    if (friendRoomModalOpen) {
-      audioEngine.playUiClick();
-      setFriendRoomModalOpen(false);
-      return;
-    }
-    if (accountModalOpen) {
-      audioEngine.playUiClick();
-      setAccountModalOpen(false);
       return;
     }
     if (settingsOpen) {
@@ -1498,10 +1368,8 @@ export default function App() {
     }
   }, [
     aboutOpen,
-    accountModalOpen,
     deviceSelectReturnScreen,
     disconnectNotice,
-    friendRoomModalOpen,
     handlePreviewSelectAndBack,
     handleResume,
     handleReturnToVsCpu,
@@ -1515,7 +1383,7 @@ export default function App() {
     enabled: (screen !== 'playing' && screen !== 'loading') || anyModalOpen,
     deviceMode,
     forceAutoFocus: screen === 'device_select',
-    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${accountModalOpen}-${friendRoomModalOpen}-${Boolean(disconnectNotice)}`,
+    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${Boolean(disconnectNotice)}`,
     onBack: handleMenuBack,
   });
 
@@ -1566,24 +1434,13 @@ export default function App() {
         />
       )}
 
-      {screen === 'auth' && (
-        <AuthGateScreen
-          deviceMode={deviceMode}
-          onSignIn={handleLogin}
-          onSignUp={handleCreateAccount}
-          onSignInAsGuest={handleGateGuest}
-        />
-      )}
-
       {screen === 'title' && (
         <TitleScreen
           globalMuted={globalMuted}
           musicMuted={musicMuted}
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
-          modalOpen={
-            howToPlayOpen || aboutOpen || satireNoticeOpen || accountModalOpen || settingsOpen
-          }
+          modalOpen={howToPlayOpen || aboutOpen || satireNoticeOpen || settingsOpen}
           onStart={handleOpenSelect}
           onOpenSettings={() => {
             audioEngine.unlock();
@@ -1639,11 +1496,6 @@ export default function App() {
             audioEngine.unlock();
             audioEngine.playUiClick();
             setSettingsOpen(true);
-          }}
-          onOpenFriendRoom={() => {
-            audioEngine.unlock();
-            audioEngine.playUiClick();
-            setFriendRoomModalOpen(true);
           }}
           onStartFight={handleStartFight}
         />
@@ -1722,20 +1574,6 @@ export default function App() {
         />
       )}
 
-      {/* Friend Room Modal */}
-      {friendRoomModalOpen && screen === 'select' && (
-        <FriendRoomModal
-          roomState={friendRoomState}
-          onCreateRoom={handleCreateFriendRoom}
-          onJoinRoom={handleJoinFriendRoom}
-          onLeaveRoom={handleLeaveFriendRoom}
-          onClose={() => {
-            audioEngine.playUiClick();
-            setFriendRoomModalOpen(false);
-          }}
-        />
-      )}
-
       {/* Clean Friend Disconnected Banner */}
       {disconnectNotice && (
         <div
@@ -1777,27 +1615,9 @@ export default function App() {
           onStartSuperPreview={handleStartSuperPreview}
           onSwitchDevice={handleOpenSwitchDevice}
           onReplayTutorial={handleReplayTutorial}
-          onOpenAccount={() => {
-            audioEngine.playUiClick();
-            setSettingsOpen(false);
-            setAccountModalOpen(true);
-          }}
           onClose={() => {
             audioEngine.playUiClick();
             setSettingsOpen(false);
-          }}
-        />
-      )}
-      {accountModalOpen && (
-        <PlayerAccountModal
-          profile={playerProfile}
-          onPlayAsGuest={handlePlayAsGuest}
-          onCreateAccount={handleCreateAccount}
-          onLogin={handleLogin}
-          onLogout={handleLogout}
-          onClose={() => {
-            audioEngine.playUiClick();
-            setAccountModalOpen(false);
           }}
         />
       )}

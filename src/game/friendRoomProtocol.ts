@@ -24,10 +24,7 @@ import type {
 
 export const PEER_ID_PREFIX = 'desishowdown-room-';
 
-export const PEER_ICE_SERVERS: RTCIceServer[] = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-];
+export const PEER_ICE_SERVERS: RTCIceServer[] = [];
 
 export type OnlineRole = 'offline' | 'host' | 'guest';
 

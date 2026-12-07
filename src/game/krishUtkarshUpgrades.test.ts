@@ -37,7 +37,6 @@ import type { CombatEvent, FighterId } from './types';
 test('PART 1: Dynamic roster count equals 10 and zero stale hardcoded "7 Fighters" exist in UI modals', () => {
   assert.equal(FIGHTER_LIST.length, 10);
   const filesToAudit = [
-    path.resolve(process.cwd(), 'src/components/PlayerAccountModal.tsx'),
     path.resolve(process.cwd(), 'src/components/InfoModals.tsx'),
     path.resolve(process.cwd(), 'src/components/SettingsModal.tsx'),
   ];
