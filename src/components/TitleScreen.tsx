@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Flame, Music, Settings, Volume2, VolumeX } from 'lucide-react';
+import { ENDLESS_ENTRY_COIN_COST } from '../game/endgameProgression';
+import { formatCoins } from '../game/playerAccount';
 import { FullscreenButton } from './FullscreenButton';
 import { GameLogoBadge } from './GameLogoBadge';
 
@@ -213,10 +215,16 @@ export function TitleScreen({
           >
             <Flame className="h-5 w-5 shrink-0 text-[#facc15]" aria-hidden="true" />
             <span>ENDLESS SURVIVAL</span>
+            <span
+              data-testid="title-endless-entry-badge"
+              className="border border-[#facc15]/80 bg-[#0f0a06] px-1.5 py-0.5 font-mono-num text-[11px] font-extrabold not-italic tracking-normal text-[#facc15]"
+            >
+              Entry: {formatCoins(ENDLESS_ENTRY_COIN_COST)} Coins
+            </span>
             {endlessBestStreak > 0 && (
               <span
                 data-testid="title-endless-best"
-                className="bg-[#0f0a06] px-1.5 py-0.5 font-mono-num text-xs font-extrabold not-italic text-[#facc15]"
+                className="bg-[#facc15] px-1.5 py-0.5 font-mono-num text-[11px] font-extrabold not-italic text-[#0f0a06]"
               >
                 BEST {endlessBestStreak}
               </span>

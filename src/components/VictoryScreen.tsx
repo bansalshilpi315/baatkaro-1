@@ -1,7 +1,9 @@
-import { RotateCcw, Users } from 'lucide-react';
+import { Coins, RotateCcw, Users } from 'lucide-react';
 import { getWinRatePercent, type CareerStats } from '../game/careerStats';
 import { FIGHTER_CONFIGS } from '../game/characters';
+import { ENDLESS_ENTRY_COIN_COST } from '../game/endgameProgression';
 import type { OnlineRole } from '../game/friendRoomProtocol';
+import { formatCoins, sanitizeCoinInt } from '../game/playerAccount';
 import type { MatchResultSnapshot } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 import { GameLogoBadge } from './GameLogoBadge';
@@ -199,7 +201,7 @@ export function VictoryScreen({
               <span>{result.finishReason === 'ko' ? 'KNOCKOUT' : 'TIME UP'}</span>
             </div>
 
-            {/* Endless Survival Run Summary OR Standard Career Stats */}
+            {/* Endless Survival Run Summary OR Normal Mode Coin Reward + Career Stats */}
             {isEndless ? (
               <div
                 data-testid="endless-summary-card"
@@ -219,35 +221,54 @@ export function VictoryScreen({
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <span className="text-[#d6d3d1]">BONUS COINS</span>
                   <span className="font-extrabold text-[#4ade80]">
-                    +{(result.endlessCoinsEarned ?? 0).toLocaleString()}
+                    +{formatCoins(result.endlessCoinsEarned ?? 0)}
                   </span>
                 </div>
               </div>
             ) : (
-              <div
-                data-testid="career-stats-counter"
-                aria-label={`Career stats: ${careerStats.wins} wins, ${careerStats.losses} losses${careerStats.draws > 0 ? `, ${careerStats.draws} draws` : ''}`}
-                className="mt-2 flex items-center justify-between gap-2 rounded border border-white/15 bg-black/45 px-2.5 py-1 font-mono-num text-[11px] font-bold uppercase tracking-wider text-white/75 backdrop-blur-xs"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[#facc15]/85">CAREER</span>
-                  <span className="text-white/30">|</span>
-                  <span className="text-[#86efac]">{careerStats.wins}W</span>
-                  <span className="text-white/35">-</span>
-                  <span className="text-[#fca5a5]">{careerStats.losses}L</span>
-                  {careerStats.draws > 0 && (
-                    <>
-                      <span className="text-white/35">-</span>
-                      <span className="text-[#fde68a]">{careerStats.draws}D</span>
-                    </>
-                  )}
+              <>
+                {sanitizeCoinInt(result.normalCoinsEarned, 0) > 0 && (
+                  <div
+                    data-testid="normal-coin-reward-badge"
+                    className="mt-2 flex items-center justify-between gap-2 border-2 border-[#facc15] bg-[#22170a]/92 px-3 py-1.5 shadow-[3px_3px_0_#0f0a06]"
+                  >
+                    <div className="flex items-center gap-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[#fef08a]">
+                      <Coins className="h-4 w-4 shrink-0 text-[#facc15]" aria-hidden="true" />
+                      <span>MATCH REWARD</span>
+                    </div>
+                    <span
+                      data-testid="normal-coin-reward-amount"
+                      className="font-mono-num text-sm font-black text-[#4ade80]"
+                    >
+                      +{formatCoins(result.normalCoinsEarned)} Coins
+                    </span>
+                  </div>
+                )}
+                <div
+                  data-testid="career-stats-counter"
+                  aria-label={`Career stats: ${careerStats.wins} wins, ${careerStats.losses} losses${careerStats.draws > 0 ? `, ${careerStats.draws} draws` : ''}`}
+                  className="mt-1.5 flex items-center justify-between gap-2 rounded border border-white/15 bg-black/45 px-2.5 py-1 font-mono-num text-[11px] font-bold uppercase tracking-wider text-white/75 backdrop-blur-xs"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[#facc15]/85">CAREER</span>
+                    <span className="text-white/30">|</span>
+                    <span className="text-[#86efac]">{careerStats.wins}W</span>
+                    <span className="text-white/35">-</span>
+                    <span className="text-[#fca5a5]">{careerStats.losses}L</span>
+                    {careerStats.draws > 0 && (
+                      <>
+                        <span className="text-white/35">-</span>
+                        <span className="text-[#fde68a]">{careerStats.draws}D</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-white/60">
+                    {careerStats.currentStreak >= 2
+                      ? `${careerStats.currentStreak} STREAK`
+                      : `${winRate}% WIN`}
+                  </span>
                 </div>
-                <span className="text-white/60">
-                  {careerStats.currentStreak >= 2
-                    ? `${careerStats.currentStreak} STREAK`
-                    : `${winRate}% WIN`}
-                </span>
-              </div>
+              </>
             )}
           </div>
 
@@ -258,10 +279,14 @@ export function VictoryScreen({
               data-start="true"
               data-testid="victory-rematch-btn"
               onClick={onRematch}
-              className="victory-cta-btn relative flex w-full cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-lg border-2 border-[#fef08a] bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#d97706] px-6 py-3 font-display text-2xl font-extrabold uppercase italic tracking-wider text-[#1a0f04] shadow-[0_8px_24px_rgba(245,158,11,0.45),inset_0_2px_2px_rgba(255,255,255,0.65)] transition hover:brightness-110 active:scale-[0.98]"
+              className="victory-cta-btn relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg border-2 border-[#fef08a] bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#d97706] px-5 py-3 font-display text-xl font-extrabold uppercase italic tracking-wider text-[#1a0f04] shadow-[0_8px_24px_rgba(245,158,11,0.45),inset_0_2px_2px_rgba(255,255,255,0.65)] transition hover:brightness-110 active:scale-[0.98] sm:text-2xl"
             >
-              <RotateCcw className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
-              <span>{isEndless ? 'PLAY ENDLESS AGAIN' : 'REMATCH'}</span>
+              <RotateCcw className="h-5 w-5 shrink-0 stroke-[2.6]" aria-hidden="true" />
+              <span>
+                {isEndless
+                  ? `ENDLESS AGAIN (${formatCoins(ENDLESS_ENTRY_COIN_COST)})`
+                  : 'REMATCH (FREE)'}
+              </span>
             </button>
 
             {/* Dark Gold-Bordered CHARACTER SELECT Button */}

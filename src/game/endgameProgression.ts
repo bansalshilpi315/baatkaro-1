@@ -1,7 +1,9 @@
 import { safeGetItem, safeSetItem } from '../utils/safeStorage';
 import {
   ALL_FIGHTER_IDS,
+  formatCoins,
   persistPlayerProfile,
+  sanitizeCoinInt,
   type AccountStorage,
   type PlayerProfile,
 } from './playerAccount';
@@ -26,6 +28,7 @@ export const AURA_COIN_COST = 1500;
 export const AURA_MATCH_DURATION = 3;
 
 // 4. Endless / Survival Mode
+export const ENDLESS_ENTRY_COIN_COST = 100;
 export const ENDLESS_HP_RECOVERY_RATIO = 0.3;
 export const ENDLESS_BASE_KO_COINS = 60;
 export const ENDLESS_STREAK_BONUS_COINS = 20;
@@ -172,31 +175,59 @@ export function getBoosterCoinCost(boosters: MatchBoosters): number {
   return total;
 }
 
+export function canAffordEndlessEntry(coins: unknown): boolean {
+  return sanitizeCoinInt(coins, 0) >= ENDLESS_ENTRY_COIN_COST;
+}
+
 export function spendCoinsFromProfile(
   profile: PlayerProfile,
   amount: number,
   storage?: AccountStorage | null,
 ): { ok: boolean; profile: PlayerProfile; error?: string } {
-  const safeCost = Math.max(0, Math.floor(amount));
+  const safeCost = sanitizeCoinInt(amount, 0);
   if (safeCost === 0) {
     return { ok: true, profile };
   }
-  if (profile.coins < safeCost) {
+  const currentCoins = sanitizeCoinInt(profile.coins, 0);
+  if (currentCoins < safeCost) {
     return {
       ok: false,
       profile,
-      error: `Need ${(safeCost - profile.coins).toLocaleString()} more coins.`,
+      error: `Need ${formatCoins(safeCost - currentCoins)} more coins.`,
     };
   }
   const nextProfile = persistPlayerProfile(
     {
       ...profile,
-      coins: profile.coins - safeCost,
+      coins: currentCoins - safeCost,
     },
     storage,
     null,
   );
   return { ok: true, profile: nextProfile };
+}
+
+export function chargeEndlessEntryFee(
+  profile: PlayerProfile,
+  storage?: AccountStorage | null,
+): { ok: boolean; profile: PlayerProfile; shortfall: number; error?: string } {
+  const currentCoins = sanitizeCoinInt(profile.coins, 0);
+  if (currentCoins < ENDLESS_ENTRY_COIN_COST) {
+    const shortfall = ENDLESS_ENTRY_COIN_COST - currentCoins;
+    return {
+      ok: false,
+      profile,
+      shortfall,
+      error: 'Need 100 Coins to enter Endless Mode! Play Normal Mode for FREE to earn 75 Coins per match.',
+    };
+  }
+  const spend = spendCoinsFromProfile(profile, ENDLESS_ENTRY_COIN_COST, storage);
+  return {
+    ok: spend.ok,
+    profile: spend.profile,
+    shortfall: 0,
+    error: spend.error,
+  };
 }
 
 export function purchaseAuraWithCoins(

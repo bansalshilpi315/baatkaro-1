@@ -149,8 +149,12 @@ export function FightHud({
   const leftRoleLabel = onlineRole === 'host' ? '1P · YOU' : isGuest ? '1P · HOST' : 'P1';
   const rightRoleLabel = isGuest ? '2P · YOU' : onlineRole === 'host' ? '2P · FRIEND' : 'CPU';
 
-  const p1Pct = Math.max(0, Math.min(100, (hud.p1Hp / hud.p1MaxHp) * 100));
-  const p2Pct = Math.max(0, Math.min(100, (hud.p2Hp / hud.p2MaxHp) * 100));
+  const p1HpDisplay = Math.max(0, Math.ceil(hud.p1Hp));
+  const p1MaxHpDisplay = Math.max(1, Math.round(hud.p1MaxHp));
+  const p2HpDisplay = Math.max(0, Math.ceil(hud.p2Hp));
+  const p2MaxHpDisplay = Math.max(1, Math.round(hud.p2MaxHp));
+  const p1Pct = Math.max(0, Math.min(100, (hud.p1Hp / p1MaxHpDisplay) * 100));
+  const p2Pct = Math.max(0, Math.min(100, (hud.p2Hp / p2MaxHpDisplay) * 100));
 
   // Smooth red trailing damage indicator
   const [p1Trail, setP1Trail] = useState(100);
@@ -328,7 +332,7 @@ export function FightHud({
             </div>
 
             <div className="min-w-0 flex-1">
-              {/* Fighter Name + P1 Tag */}
+              {/* Fighter Name + P1 Tag + Live Current/Max HP */}
               <div className="mb-1 flex items-baseline justify-between gap-2 px-0.5">
                 <div className="flex min-w-0 items-baseline gap-1.5">
                   <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[#facc15] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
@@ -338,6 +342,13 @@ export function FightHud({
                     {p1Cfg.name}
                   </span>
                 </div>
+                <span
+                  data-testid="p1-hp-text"
+                  aria-label={`Player 1 health ${p1HpDisplay} out of ${p1MaxHpDisplay}`}
+                  className="hud-hp-num shrink-0 whitespace-nowrap font-mono-num text-xs font-black tracking-tight text-white sm:text-sm"
+                >
+                  {p1HpDisplay} / {p1MaxHpDisplay}
+                </span>
               </div>
 
               {/* Thick Skewed Golden-Yellow HP Bar + Smooth Red Trailing Damage Indicator */}
@@ -469,14 +480,23 @@ export function FightHud({
           {/* ---------------- RIGHT: CPU / 2P HP + ROUNDS + SHAKTI + PORTRAIT ---------------- */}
           <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-2.5">
             <div className="min-w-0 flex-1">
-              {/* Fighter Name + CPU / 2P Tag */}
-              <div className="mb-1 flex items-baseline justify-end gap-1.5 px-0.5">
-                <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] sm:text-xl">
-                  {p2Cfg.name}
+              {/* Live Current/Max HP + Fighter Name + CPU / 2P Tag */}
+              <div className="mb-1 flex items-baseline justify-between gap-2 px-0.5">
+                <span
+                  data-testid="p2-hp-text"
+                  aria-label={`Opponent health ${p2HpDisplay} out of ${p2MaxHpDisplay}`}
+                  className="hud-hp-num shrink-0 whitespace-nowrap font-mono-num text-xs font-black tracking-tight text-white sm:text-sm"
+                >
+                  {p2HpDisplay} / {p2MaxHpDisplay}
                 </span>
-                <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[#facc15] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
-                  {rightRoleLabel}
-                </span>
+                <div className="flex min-w-0 items-baseline justify-end gap-1.5">
+                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] sm:text-xl">
+                    {p2Cfg.name}
+                  </span>
+                  <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[#facc15] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
+                    {rightRoleLabel}
+                  </span>
+                </div>
               </div>
 
               {/* Thick Skewed Golden-Yellow HP Bar (Drains Right-to-Left) */}
@@ -861,7 +881,7 @@ export function FightHud({
                   tutorialHighlight === 'punch' ? 'tutorial-pulse-ring' : ''
                 }`}
               >
-                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                <span className="hud-arc-label font-display text-[15px] font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                   PUNCH
                 </span>
               </button>
@@ -879,7 +899,7 @@ export function FightHud({
                   tutorialHighlight === 'kick' ? 'tutorial-pulse-ring' : ''
                 }`}
               >
-                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                <span className="hud-arc-label font-display text-[15px] font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                   KICK
                 </span>
               </button>
@@ -897,7 +917,7 @@ export function FightHud({
                   tutorialHighlight === 'special_grab' ? 'tutorial-pulse-ring' : ''
                 }`}
               >
-                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                <span className="hud-arc-label font-display text-[15px] font-extrabold uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                   GRAB
                 </span>
               </button>
@@ -959,12 +979,12 @@ export function FightHud({
                       />
                     </svg>
 
-                    <span className="hud-arc-sig-label relative z-10 flex flex-col items-center justify-center px-1 text-center font-display text-[11px] font-extrabold uppercase leading-[0.98] tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                    <span className="hud-arc-sig-label relative z-10 flex flex-col items-center justify-center px-1 text-center font-display text-xs font-extrabold uppercase leading-[0.98] tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                       <span>{line1}</span>
                       {line2 && <span>{line2}</span>}
                     </span>
                     {!sigReady && (
-                      <span className="hud-arc-sig-cd relative z-10 mt-0.5 font-mono-num text-[9px] font-bold leading-none text-purple-200">
+                      <span className="hud-arc-sig-cd relative z-10 mt-0.5 font-mono-num text-[10px] font-bold leading-none text-purple-200">
                         {cdRemaining.toFixed(1)}s
                       </span>
                     )}
@@ -988,11 +1008,11 @@ export function FightHud({
                     : 'cursor-not-allowed border-zinc-400/45 bg-zinc-800/45 text-zinc-300/80'
                 } ${tutorialHighlight === 'super' ? 'tutorial-pulse-ring' : ''}`}
               >
-                <span className="hud-arc-label font-display text-sm font-extrabold uppercase tracking-wider">
+                <span className="hud-arc-label font-display text-[15px] font-extrabold uppercase tracking-wider">
                   SUPER
                 </span>
                 {!localSuperReady && (
-                  <span className="font-mono-num text-[10px] font-bold opacity-80">
+                  <span className="font-mono-num text-[11px] font-bold opacity-85">
                     {localShakti}%
                   </span>
                 )}

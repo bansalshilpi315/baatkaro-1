@@ -4,7 +4,9 @@ import { FIGHTER_CONFIGS } from '../game/characters';
 import {
   FIGHTER_UNLOCK_ADS,
   FIGHTER_UNLOCK_COSTS,
+  formatCoins,
   getFighterAdProgress,
+  sanitizeCoinInt,
   type PlayerProfile,
 } from '../game/playerAccount';
 import { isPokiSdkReady } from '../game/pokiSdk';
@@ -38,11 +40,12 @@ export function UnlockFighterModal({
   onClose,
 }: UnlockFighterModalProps) {
   const cfg = FIGHTER_CONFIGS[fighterId];
-  const coinCost = FIGHTER_UNLOCK_COSTS[fighterId] ?? 150;
+  const safeCoins = sanitizeCoinInt(playerProfile.coins, 0);
+  const coinCost = sanitizeCoinInt(FIGHTER_UNLOCK_COSTS[fighterId] ?? 150, 150);
   const requiredAds = FIGHTER_UNLOCK_ADS[fighterId] ?? 2;
   const adProgress = getFighterAdProgress(playerProfile, fighterId);
-  const canAffordCoins = playerProfile.coins >= coinCost;
-  const isAlreadyUnlocked = playerProfile.unlockedFighters.includes(fighterId);
+  const canAffordCoins = safeCoins >= coinCost;
+  const isAlreadyUnlocked = fighterId === 'sheru' || playerProfile.unlockedFighters.includes(fighterId);
   const pokiAdReady = isPokiSdkReady();
 
   const [watchingAd, setWatchingAd] = useState(false);
@@ -169,7 +172,7 @@ export function UnlockFighterModal({
         <div className="mt-4 flex items-center justify-between gap-2 border-y border-white/15 py-2.5 text-xs">
           <div className="flex items-center gap-1.5 font-mono-num font-bold text-[#facc15]">
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>YOUR COINS: {playerProfile.coins.toLocaleString()}</span>
+            <span>YOUR COINS: {formatCoins(safeCoins)}</span>
           </div>
           {pokiAdReady && (
             <div className="flex items-center justify-end gap-1.5 font-mono-num font-bold text-[#38bdf8]">
@@ -245,8 +248,8 @@ export function UnlockFighterModal({
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {canAffordCoins
-                ? `Unlock with ${coinCost} Coins`
-                : `Need ${coinCost - playerProfile.coins} More Coins (${coinCost})`}
+                ? `Unlock with ${formatCoins(coinCost)} Coins`
+                : `Need ${formatCoins(Math.max(0, coinCost - safeCoins))} More Coins (${formatCoins(coinCost)})`}
             </span>
           </button>
 

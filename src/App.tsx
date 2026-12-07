@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AuraShopModal } from './components/AuraShopModal';
 import { DeviceSelectScreen } from './components/DeviceSelectScreen';
+import { EndlessGateModal } from './components/EndlessGateModal';
 import { FightHud, type EndlessTransitionBanner } from './components/FightHud';
 import { FightTutorialOverlay } from './components/FightTutorialOverlay';
 import { AboutModal, HowToPlayModal } from './components/InfoModals';
@@ -35,10 +36,13 @@ import {
   type DeviceModeSource,
 } from './game/deviceMode';
 import {
+  canAffordEndlessEntry,
+  chargeEndlessEntryFee,
   computeEndlessKoCoins,
   computeEndlessRecoveryHp,
   createEmptyBoosters,
   decrementActiveAurasAfterMatch,
+  ENDLESS_ENTRY_COIN_COST,
   getActiveAuraFlags,
   getBoosterCoinCost,
   KO_REVIVE_COIN_COST,
@@ -68,6 +72,7 @@ import {
   grantRewardedCoins,
   loadActivePlayerProfile,
   recordRewardedAdWatch,
+  sanitizeCoinInt,
   unlockFighterWithCoins,
   unlockStageWithCoins,
   type PlayerProfile,
@@ -198,9 +203,11 @@ export default function App() {
     const savedSelection = loadSelectionPrefs();
     const initialProfile = loadActivePlayerProfile();
     const initialAudioPrefs = loadAudioPrefs();
-    const safeSavedP1: FighterId = initialProfile.unlockedFighters.includes(savedSelection.p1Id)
-      ? savedSelection.p1Id
-      : 'sheru';
+    const safeSavedP1: FighterId =
+      savedSelection.p1Id === 'sheru' ||
+      initialProfile.unlockedFighters.includes(savedSelection.p1Id)
+        ? savedSelection.p1Id
+        : 'sheru';
     const savedStageIdx = STAGE_LIST.findIndex((s) => s.id === savedSelection.stageId);
     const safeSavedStage: StageId =
       savedStageIdx >= 0 && savedStageIdx + 1 <= initialProfile.highestStage
@@ -242,6 +249,7 @@ export default function App() {
   const [activeMatchPowerFists, setActiveMatchPowerFists] = useState(false);
   const [boosterAdBusy, setBoosterAdBusy] = useState(false);
   const [auraShopOpen, setAuraShopOpen] = useState(false);
+  const [endlessGateOpen, setEndlessGateOpen] = useState(false);
   const [revivePromptOpen, setRevivePromptOpen] = useState(false);
   const [reviveAdBusy, setReviveAdBusy] = useState(false);
   const [endlessTransitionBanner, setEndlessTransitionBanner] =
@@ -421,17 +429,24 @@ export default function App() {
             : localPerspectiveOutcome === 0
               ? 'win'
               : 'loss';
-        const stageNumber = Math.max(
-          1,
-          STAGE_LIST.findIndex((s) => s.id === stageIdRef.current) + 1,
-        );
-        const progression = applyMatchOutcomeToProfile(
-          playerProfileRef.current,
-          accountOutcome,
-          stageNumber,
-        );
-        playerProfileRef.current = progression.profile;
-        setPlayerProfile(progression.profile);
+
+        let normalCoinsEarned = 0;
+        let stageClearBonusCoins = 0;
+        if (!result.isEndlessMode) {
+          const stageNumber = Math.max(
+            1,
+            STAGE_LIST.findIndex((s) => s.id === stageIdRef.current) + 1,
+          );
+          const progression = applyMatchOutcomeToProfile(
+            playerProfileRef.current,
+            accountOutcome,
+            stageNumber,
+          );
+          playerProfileRef.current = progression.profile;
+          setPlayerProfile(progression.profile);
+          normalCoinsEarned = sanitizeCoinInt(progression.coinsEarned, 0);
+          stageClearBonusCoins = progression.unlockedNextStage ? 50 : 0;
+        }
 
         // Decrement active 3-match visual auras by 1 after each completed fight & reset 1-match boosters
         const nextEndgame = decrementActiveAurasAfterMatch(endgameStateRef.current);
@@ -447,7 +462,11 @@ export default function App() {
               endlessBestStreak: nextEndgame.endlessBestStreak,
               endlessCoinsEarned: endlessRunRef.current.coinsEarned,
             }
-          : result;
+          : {
+              ...result,
+              normalCoinsEarned,
+              stageClearBonusCoins,
+            };
 
         setIsNewEndlessBest(Boolean(result.isEndlessMode && endlessRunRef.current.isNewBest));
         setMatchResult(finalResult);
@@ -925,35 +944,73 @@ export default function App() {
     }, 2400);
   }, [deviceSelectReturnScreen]);
 
-  const handleOpenSelect = useCallback((mode: GameMode = 'normal') => {
-    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
-      void tryAutoMobileFullscreen();
+  const getSafeUnlockedFighter = useCallback((id: FighterId): FighterId => {
+    if (id === 'sheru' || playerProfileRef.current.unlockedFighters.includes(id)) {
+      return id;
     }
-    audioEngine.unlock();
-    audioEngine.playUiClick();
-    setGameMode(mode);
-    setHowToPlayOpen(false);
-    setAboutOpen(false);
-    setSatireNoticeOpen(false);
-    setSettingsOpen(false);
-    setAuraShopOpen(false);
-    engineRef.current?.setScreen('select');
-    setScreen('select');
+    return 'sheru';
   }, []);
+
+  const getSafeUnlockedStage = useCallback((id: StageId): StageId => {
+    const idx = STAGE_LIST.findIndex((s) => s.id === id);
+    if (idx >= 0 && idx + 1 <= playerProfileRef.current.highestStage) {
+      return id;
+    }
+    return 'mohalla';
+  }, []);
+
+  const handleOpenSelect = useCallback(
+    (mode: GameMode = 'normal') => {
+      if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
+        void tryAutoMobileFullscreen();
+      }
+      audioEngine.unlock();
+      audioEngine.playUiClick();
+      const safeP1 = getSafeUnlockedFighter(p1IdRef.current);
+      const safeStage = getSafeUnlockedStage(stageIdRef.current);
+      setP1Id(safeP1);
+      p1IdRef.current = safeP1;
+      setStageId(safeStage);
+      stageIdRef.current = safeStage;
+      setBoosters(createEmptyBoosters());
+      gameModeRef.current = mode;
+      setGameMode(mode);
+      setEndlessGateOpen(false);
+      setHowToPlayOpen(false);
+      setAboutOpen(false);
+      setSatireNoticeOpen(false);
+      setSettingsOpen(false);
+      setAuraShopOpen(false);
+      engineRef.current?.setScreen('select');
+      engineRef.current?.setPreviewSelection(safeP1, p2IdRef.current, safeStage, difficultyRef.current);
+      setScreen('select');
+    },
+    [getSafeUnlockedFighter, getSafeUnlockedStage],
+  );
 
   const handleOpenSelectNormal = useCallback(() => {
     handleOpenSelect('normal');
   }, [handleOpenSelect]);
 
-  const handleOpenSelectEndless = useCallback(() => {
-    handleOpenSelect('endless');
-  }, [handleOpenSelect]);
-
-  const handleChangeGameMode = useCallback((mode: GameMode) => {
-    audioEngine.unlock();
-    audioEngine.playUiClick();
-    setGameMode(mode);
-  }, []);
+  const handleChangeGameMode = useCallback(
+    (mode: GameMode) => {
+      audioEngine.unlock();
+      audioEngine.playUiClick();
+      setBoosters(createEmptyBoosters());
+      gameModeRef.current = mode;
+      setGameMode(mode);
+      if (mode === 'normal') {
+        const safeP1 = getSafeUnlockedFighter(p1IdRef.current);
+        const safeStage = getSafeUnlockedStage(stageIdRef.current);
+        setP1Id(safeP1);
+        p1IdRef.current = safeP1;
+        setStageId(safeStage);
+        stageIdRef.current = safeStage;
+        engineRef.current?.setPreviewSelection(safeP1, p2IdRef.current, safeStage, difficultyRef.current);
+      }
+    },
+    [getSafeUnlockedFighter, getSafeUnlockedStage],
+  );
 
   const showAdToast = useCallback((text: string, tone: 'success' | 'error') => {
     setAdToast({ text, tone });
@@ -992,7 +1049,8 @@ export default function App() {
       }
       const next: MatchBoosters = { ...prev, [key]: true };
       const needed = getBoosterCoinCost(next);
-      if (needed > playerProfileRef.current.coins) {
+      const availableCoins = sanitizeCoinInt(playerProfileRef.current.coins, 0);
+      if (needed > availableCoins) {
         return prev;
       }
       return next;
@@ -1042,6 +1100,9 @@ export default function App() {
       setPlayerProfile(res.profile);
       endgameStateRef.current = res.endgameState;
       setEndgameState(res.endgameState);
+      if (getBoosterCoinCost(boostersRef.current) > sanitizeCoinInt(res.profile.coins, 0)) {
+        setBoosters(createEmptyBoosters());
+      }
       audioEngine.playUnlockFanfare();
       showAdToast(
         auraId === 'golden_lightning'
@@ -1104,6 +1165,9 @@ export default function App() {
       audioEngine.playUnlockFanfare();
       playerProfileRef.current = res.profile;
       setPlayerProfile(res.profile);
+      if (getBoosterCoinCost(boostersRef.current) > sanitizeCoinInt(res.profile.coins, 0)) {
+        setBoosters(createEmptyBoosters());
+      }
       return true;
     }
     return false;
@@ -1190,6 +1254,9 @@ export default function App() {
       audioEngine.playUiClick();
       playerProfileRef.current = res.profile;
       setPlayerProfile(res.profile);
+      if (getBoosterCoinCost(boostersRef.current) > sanitizeCoinInt(res.profile.coins, 0)) {
+        setBoosters(createEmptyBoosters());
+      }
     }
   }, []);
 
@@ -1258,6 +1325,175 @@ export default function App() {
     [p1Id, p2Id, stageId],
   );
 
+  const launchEndlessMatch = useCallback(
+    (requestedFighterId: FighterId, requestedBoosters: MatchBoosters): boolean => {
+      const safeFighterId = getSafeUnlockedFighter(requestedFighterId);
+      const safeCoins = sanitizeCoinInt(playerProfileRef.current.coins, 0);
+
+      // Strict 100-Coin Entry Fee Gate for Endless Mode
+      if (!canAffordEndlessEntry(safeCoins)) {
+        setEndlessGateOpen(true);
+        return false;
+      }
+
+      const boosterCost = getBoosterCoinCost(requestedBoosters);
+      let effectiveBoosters = requestedBoosters;
+      if (boosterCost > 0 && ENDLESS_ENTRY_COIN_COST + boosterCost > safeCoins) {
+        effectiveBoosters = createEmptyBoosters();
+      }
+
+      const entryCharge = chargeEndlessEntryFee(playerProfileRef.current);
+      if (!entryCharge.ok) {
+        setEndlessGateOpen(true);
+        return false;
+      }
+      let nextProfile = entryCharge.profile;
+
+      const effectiveBoosterCost = getBoosterCoinCost(effectiveBoosters);
+      if (effectiveBoosterCost > 0) {
+        const boosterSpend = spendCoinsFromProfile(nextProfile, effectiveBoosterCost);
+        if (boosterSpend.ok) {
+          nextProfile = boosterSpend.profile;
+        } else {
+          effectiveBoosters = createEmptyBoosters();
+        }
+      }
+
+      playerProfileRef.current = nextProfile;
+      setPlayerProfile(nextProfile);
+
+      if (endlessTransitionTimerRef.current !== null) {
+        window.clearTimeout(endlessTransitionTimerRef.current);
+        endlessTransitionTimerRef.current = null;
+      }
+      setEndlessTransitionBanner(null);
+      setEndlessGateOpen(false);
+      setRevivePromptOpen(false);
+      setReviveAdBusy(false);
+      setAuraShopOpen(false);
+      setHowToPlayOpen(false);
+      setAboutOpen(false);
+      setSettingsOpen(false);
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      setMatchResult(null);
+      setIsNewEndlessBest(false);
+      setCallouts([]);
+
+      gameModeRef.current = 'endless';
+      setGameMode('endless');
+      setP1Id(safeFighterId);
+      p1IdRef.current = safeFighterId;
+
+      const initialShakti = effectiveBoosters.instantSuper ? 100 : 0;
+      const fistsMultiplier = effectiveBoosters.powerFists ? POWER_FISTS_DAMAGE_MULTIPLIER : 1.0;
+      setActiveMatchPowerFists(effectiveBoosters.powerFists);
+      setBoosters(createEmptyBoosters());
+
+      const inactiveTut = createInitialTutorialState(false);
+      tutorialStateRef.current = inactiveTut;
+      setTutorialState(inactiveTut);
+      setTutorialCompleteToast(false);
+      engineRef.current?.setTutorialMode(false);
+
+      const openingBout = pickNextEndlessBout(safeFighterId, null, 0);
+      setP2Id(openingBout.opponentId);
+      setStageId(openingBout.stageId);
+      endlessRunRef.current = {
+        streak: 0,
+        coinsEarned: 0,
+        isNewBest: false,
+        reviveUsed: false,
+        powerFistsMultiplier: fistsMultiplier,
+      };
+      engineRef.current?.startMatch(
+        safeFighterId,
+        openingBout.opponentId,
+        openingBout.stageId,
+        openingBout.difficulty,
+        true,
+        initialShakti,
+        undefined,
+        undefined,
+        {
+          p1PunchKickMultiplier: fistsMultiplier,
+          enableRevive: true,
+          isEndlessMode: true,
+          endlessStreak: 0,
+          endlessBestStreak: endgameStateRef.current.endlessBestStreak,
+          opponentHpScale: openingBout.opponentHpScale,
+        },
+      );
+      setScreen('playing');
+      return true;
+    },
+    [getSafeUnlockedFighter],
+  );
+
+  const handleTitleStartEndless = useCallback(() => {
+    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
+      void tryAutoMobileFullscreen();
+    }
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    launchEndlessMatch(p1IdRef.current, createEmptyBoosters());
+  }, [launchEndlessMatch]);
+
+  const handlePlayNormalFromEndlessGate = useCallback(() => {
+    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
+      void tryAutoMobileFullscreen();
+    }
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    setEndlessGateOpen(false);
+    setAuraShopOpen(false);
+    setHowToPlayOpen(false);
+    setAboutOpen(false);
+    setSettingsOpen(false);
+    setRevivePromptOpen(false);
+    setReviveAdBusy(false);
+    setEndlessTransitionBanner(null);
+    setMatchResult(null);
+    setIsNewEndlessBest(false);
+    setCallouts([]);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+
+    const safeP1 = getSafeUnlockedFighter(p1IdRef.current);
+    const safeStage = getSafeUnlockedStage(stageIdRef.current);
+    const safeP2 = p2IdRef.current;
+
+    gameModeRef.current = 'normal';
+    setGameMode('normal');
+    setP1Id(safeP1);
+    p1IdRef.current = safeP1;
+    setStageId(safeStage);
+    stageIdRef.current = safeStage;
+    setBoosters(createEmptyBoosters());
+    setActiveMatchPowerFists(false);
+
+    const shouldRunTutorial = !tutorialDoneRef.current;
+    const nextTut = createInitialTutorialState(shouldRunTutorial);
+    tutorialStateRef.current = nextTut;
+    setTutorialState(nextTut);
+    setTutorialCompleteToast(false);
+    engineRef.current?.setTutorialMode(shouldRunTutorial, nextTut.step);
+    engineRef.current?.startMatch(
+      safeP1,
+      safeP2,
+      safeStage,
+      difficultyRef.current,
+      shouldRunTutorial,
+      0,
+      undefined,
+      undefined,
+      {
+        p1PunchKickMultiplier: 1.0,
+        enableRevive: !shouldRunTutorial,
+        isEndlessMode: false,
+      },
+    );
+    setScreen('playing');
+  }, [getSafeUnlockedFighter, getSafeUnlockedStage]);
+
   const handleStartFight = useCallback(() => {
     audioEngine.unlock();
     audioEngine.playUiClick();
@@ -1268,23 +1504,24 @@ export default function App() {
       return;
     }
 
-    if (endlessTransitionTimerRef.current !== null) {
-      window.clearTimeout(endlessTransitionTimerRef.current);
-      endlessTransitionTimerRef.current = null;
-    }
-    setEndlessTransitionBanner(null);
-    setRevivePromptOpen(false);
-    setReviveAdBusy(false);
-    setAuraShopOpen(false);
-    setHowToPlayOpen(false);
-    setAboutOpen(false);
-    setSettingsOpen(false);
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    setMatchResult(null);
-    setIsNewEndlessBest(false);
-    setCallouts([]);
-
     if (onlineRoleRef.current === 'host') {
+      if (endlessTransitionTimerRef.current !== null) {
+        window.clearTimeout(endlessTransitionTimerRef.current);
+        endlessTransitionTimerRef.current = null;
+      }
+      setEndlessTransitionBanner(null);
+      setEndlessGateOpen(false);
+      setRevivePromptOpen(false);
+      setReviveAdBusy(false);
+      setAuraShopOpen(false);
+      setHowToPlayOpen(false);
+      setAboutOpen(false);
+      setSettingsOpen(false);
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      setMatchResult(null);
+      setIsNewEndlessBest(false);
+      setCallouts([]);
+
       const inactiveTut = createInitialTutorialState(false);
       tutorialStateRef.current = inactiveTut;
       setTutorialState(inactiveTut);
@@ -1299,95 +1536,89 @@ export default function App() {
         seed,
       });
       engineRef.current?.startMatch(p1Id, p2Id, stageId, 'normal', false, 0, undefined, seed);
-    } else {
-      const isEndless = gameModeRef.current === 'endless';
-      const stageNum = STAGE_LIST.findIndex((s) => s.id === stageId) + 1;
-      if (
-        !playerProfileRef.current.unlockedFighters.includes(p1Id) ||
-        (!isEndless && stageNum > playerProfileRef.current.highestStage)
-      ) {
+      setScreen('playing');
+      return;
+    }
+
+    // Endless Mode: requires 100 Coins entry fee (or opens EndlessGateModal cleanly)
+    if (gameModeRef.current === 'endless') {
+      if (p1Id !== 'sheru' && !playerProfileRef.current.unlockedFighters.includes(p1Id)) {
         return;
       }
+      launchEndlessMatch(p1Id, boostersRef.current);
+      return;
+    }
 
-      // Deduct selected 1-match Power Boosters once at match start & reset selector after match
-      const activeBoosters = boostersRef.current;
-      const boosterCost = getBoosterCoinCost(activeBoosters);
-      if (boosterCost > 0) {
-        const spend = spendCoinsFromProfile(playerProfileRef.current, boosterCost);
-        if (!spend.ok) {
-          showAdToast(spend.error ?? 'Not enough coins for selected boosters.', 'error');
-          return;
-        }
+    // Normal Mode: ALWAYS 100% FREE (0 entry fee); Sheru is ALWAYS unlocked even at 0 coins
+    const stageNum = STAGE_LIST.findIndex((s) => s.id === stageId) + 1;
+    if (p1Id !== 'sheru' && !playerProfileRef.current.unlockedFighters.includes(p1Id)) {
+      return;
+    }
+    const safeStageId: StageId =
+      stageNum >= 1 && stageNum <= playerProfileRef.current.highestStage ? stageId : 'mohalla';
+    if (safeStageId !== stageId) {
+      setStageId(safeStageId);
+      stageIdRef.current = safeStageId;
+    }
+
+    if (endlessTransitionTimerRef.current !== null) {
+      window.clearTimeout(endlessTransitionTimerRef.current);
+      endlessTransitionTimerRef.current = null;
+    }
+    setEndlessTransitionBanner(null);
+    setEndlessGateOpen(false);
+    setRevivePromptOpen(false);
+    setReviveAdBusy(false);
+    setAuraShopOpen(false);
+    setHowToPlayOpen(false);
+    setAboutOpen(false);
+    setSettingsOpen(false);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    setMatchResult(null);
+    setIsNewEndlessBest(false);
+    setCallouts([]);
+
+    // Optional 1-match Power Boosters (OFF by default; never block starting a FREE Normal match)
+    let activeBoosters = boostersRef.current;
+    const boosterCost = getBoosterCoinCost(activeBoosters);
+    if (boosterCost > 0) {
+      const spend = spendCoinsFromProfile(playerProfileRef.current, boosterCost);
+      if (spend.ok) {
         playerProfileRef.current = spend.profile;
         setPlayerProfile(spend.profile);
-      }
-
-      const initialShakti = activeBoosters.instantSuper ? 100 : 0;
-      const fistsMultiplier = activeBoosters.powerFists ? POWER_FISTS_DAMAGE_MULTIPLIER : 1.0;
-      setActiveMatchPowerFists(activeBoosters.powerFists);
-      setBoosters(createEmptyBoosters());
-
-      if (isEndless) {
-        const inactiveTut = createInitialTutorialState(false);
-        tutorialStateRef.current = inactiveTut;
-        setTutorialState(inactiveTut);
-        setTutorialCompleteToast(false);
-        engineRef.current?.setTutorialMode(false);
-
-        const openingBout = pickNextEndlessBout(p1Id, null, 0);
-        setP2Id(openingBout.opponentId);
-        setStageId(openingBout.stageId);
-        endlessRunRef.current = {
-          streak: 0,
-          coinsEarned: 0,
-          isNewBest: false,
-          reviveUsed: false,
-          powerFistsMultiplier: fistsMultiplier,
-        };
-        engineRef.current?.startMatch(
-          p1Id,
-          openingBout.opponentId,
-          openingBout.stageId,
-          openingBout.difficulty,
-          true,
-          initialShakti,
-          undefined,
-          undefined,
-          {
-            p1PunchKickMultiplier: fistsMultiplier,
-            enableRevive: true,
-            isEndlessMode: true,
-            endlessStreak: 0,
-            endlessBestStreak: endgameStateRef.current.endlessBestStreak,
-            opponentHpScale: openingBout.opponentHpScale,
-          },
-        );
       } else {
-        const shouldRunTutorial = !tutorialDoneRef.current;
-        const nextTut = createInitialTutorialState(shouldRunTutorial);
-        tutorialStateRef.current = nextTut;
-        setTutorialState(nextTut);
-        setTutorialCompleteToast(false);
-        engineRef.current?.setTutorialMode(shouldRunTutorial, nextTut.step);
-        engineRef.current?.startMatch(
-          p1Id,
-          p2Id,
-          stageId,
-          difficulty,
-          shouldRunTutorial,
-          initialShakti,
-          undefined,
-          undefined,
-          {
-            p1PunchKickMultiplier: fistsMultiplier,
-            enableRevive: !shouldRunTutorial,
-            isEndlessMode: false,
-          },
-        );
+        activeBoosters = createEmptyBoosters();
       }
     }
+
+    const initialShakti = activeBoosters.instantSuper ? 100 : 0;
+    const fistsMultiplier = activeBoosters.powerFists ? POWER_FISTS_DAMAGE_MULTIPLIER : 1.0;
+    setActiveMatchPowerFists(activeBoosters.powerFists);
+    setBoosters(createEmptyBoosters());
+
+    const shouldRunTutorial = !tutorialDoneRef.current;
+    const nextTut = createInitialTutorialState(shouldRunTutorial);
+    tutorialStateRef.current = nextTut;
+    setTutorialState(nextTut);
+    setTutorialCompleteToast(false);
+    engineRef.current?.setTutorialMode(shouldRunTutorial, nextTut.step);
+    engineRef.current?.startMatch(
+      p1Id,
+      p2Id,
+      safeStageId,
+      difficulty,
+      shouldRunTutorial,
+      initialShakti,
+      undefined,
+      undefined,
+      {
+        p1PunchKickMultiplier: fistsMultiplier,
+        enableRevive: !shouldRunTutorial,
+        isEndlessMode: false,
+      },
+    );
     setScreen('playing');
-  }, [p1Id, p2Id, stageId, difficulty, showAdToast]);
+  }, [p1Id, p2Id, stageId, difficulty, launchEndlessMatch]);
 
   const handleReturnToVsCpu = useCallback(() => {
     audioEngine.playUiClick();
@@ -1610,8 +1841,10 @@ export default function App() {
       endlessTransitionTimerRef.current = null;
     }
     setEndlessTransitionBanner(null);
+    setEndlessGateOpen(false);
     setRevivePromptOpen(false);
     setReviveAdBusy(false);
+    setBoosters(createEmptyBoosters());
     setActiveMatchPowerFists(false);
     setAutoPaused(false);
     const inactiveTut = createInitialTutorialState(false);
@@ -1626,10 +1859,16 @@ export default function App() {
     if (onlineRoleRef.current !== 'offline') {
       friendRoomRef.current?.send({ type: 'BACK_TO_SELECT' });
     }
+    const safeP1 = getSafeUnlockedFighter(p1IdRef.current);
+    const safeStage = getSafeUnlockedStage(stageIdRef.current);
+    setP1Id(safeP1);
+    p1IdRef.current = safeP1;
+    setStageId(safeStage);
+    stageIdRef.current = safeStage;
     engineRef.current?.setScreen('select');
-    engineRef.current?.setPreviewSelection(p1Id, p2Id, stageId, difficulty);
+    engineRef.current?.setPreviewSelection(safeP1, p2Id, safeStage, difficulty);
     setScreen('select');
-  }, [p1Id, p2Id, stageId, difficulty]);
+  }, [p2Id, difficulty, getSafeUnlockedFighter, getSafeUnlockedStage]);
 
   const handleVictoryRematch = useCallback(() => {
     handleStartFight();
@@ -1667,12 +1906,18 @@ export default function App() {
     satireNoticeOpen ||
     settingsOpen ||
     auraShopOpen ||
+    endlessGateOpen ||
     revivePromptOpen ||
     Boolean(disconnectNotice);
 
   const handleMenuBack = useCallback(() => {
     if (revivePromptOpen) {
       handleReviveGiveUp();
+      return;
+    }
+    if (endlessGateOpen) {
+      audioEngine.playUiClick();
+      setEndlessGateOpen(false);
       return;
     }
     if (auraShopOpen) {
@@ -1734,6 +1979,7 @@ export default function App() {
     auraShopOpen,
     deviceSelectReturnScreen,
     disconnectNotice,
+    endlessGateOpen,
     handlePreviewSelectAndBack,
     handleResume,
     handleReturnToVsCpu,
@@ -1748,8 +1994,8 @@ export default function App() {
   useTvSpatialNav({
     enabled: (screen !== 'playing' && screen !== 'loading') || anyModalOpen,
     deviceMode,
-    forceAutoFocus: screen === 'device_select' || revivePromptOpen || auraShopOpen,
-    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${revivePromptOpen}-${Boolean(disconnectNotice)}`,
+    forceAutoFocus: screen === 'device_select' || revivePromptOpen || auraShopOpen || endlessGateOpen,
+    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${Boolean(disconnectNotice)}`,
     onBack: handleMenuBack,
   });
 
@@ -1806,10 +2052,10 @@ export default function App() {
           musicMuted={musicMuted}
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
-          modalOpen={howToPlayOpen || aboutOpen || satireNoticeOpen || settingsOpen}
+          modalOpen={howToPlayOpen || aboutOpen || satireNoticeOpen || settingsOpen || endlessGateOpen}
           endlessBestStreak={endgameState.endlessBestStreak}
           onStart={handleOpenSelectNormal}
-          onStartEndless={handleOpenSelectEndless}
+          onStartEndless={handleTitleStartEndless}
           onOpenSettings={() => {
             audioEngine.unlock();
             audioEngine.playUiClick();
@@ -1977,6 +2223,18 @@ export default function App() {
           onClose={() => {
             audioEngine.playUiClick();
             setAuraShopOpen(false);
+          }}
+        />
+      )}
+
+      {/* Endless Mode 100-Coin Entry Gate Modal */}
+      {endlessGateOpen && (
+        <EndlessGateModal
+          coins={playerProfile.coins}
+          onPlayNormalFree={handlePlayNormalFromEndlessGate}
+          onClose={() => {
+            audioEngine.playUiClick();
+            setEndlessGateOpen(false);
           }}
         />
       )}

@@ -57,7 +57,7 @@ export const STAGE_UNLOCK_COSTS: Record<number, number> = {
 
 export const DEFAULT_GUEST_COINS = 100;
 export const MATCH_WIN_COIN_REWARD = 75;
-export const MATCH_LOSS_COIN_REWARD = 20;
+export const MATCH_LOSS_COIN_REWARD = 25;
 export const STAGE_CLEAR_BONUS_COINS = 50;
 export const FREE_COINS_AD_REWARD = 50;
 
@@ -199,9 +199,31 @@ function sanitizeStage(val: unknown, fallback = 1): number {
   return Math.max(1, Math.min(6, Math.floor(val)));
 }
 
+export function sanitizeCoinInt(val: unknown, fallback = 0): number {
+  const safeFallback =
+    typeof fallback === 'number' && Number.isFinite(fallback) && fallback >= 0
+      ? Math.floor(fallback)
+      : 0;
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val < 0) return safeFallback;
+    return Math.floor(val);
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number.parseInt(trimmed, 10);
+      if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+    }
+  }
+  return safeFallback;
+}
+
+export function formatCoins(val: unknown): string {
+  return sanitizeCoinInt(val, 0).toLocaleString('en-US');
+}
+
 function sanitizeNonNegInt(val: unknown, fallback = 0): number {
-  if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) return fallback;
-  return Math.floor(val);
+  return sanitizeCoinInt(val, fallback);
 }
 
 function sanitizeAdProgress(raw: unknown): RewardedAdProgressMap {
@@ -585,8 +607,12 @@ export function persistPlayerProfile(
   storage?: AccountStorage | null,
   cloudAdapter?: PlayerCloudAdapter | null,
 ): PlayerProfile {
+  const safeCoins = sanitizeCoinInt(profile.coins, 0);
+  const safeUnlocked = sanitizeFighters(profile.unlockedFighters, profile.isCreator);
   const updated: PlayerProfile = {
     ...profile,
+    coins: safeCoins,
+    unlockedFighters: safeUnlocked,
     updatedAt: Date.now(),
   };
 
@@ -655,12 +681,13 @@ export function applyMatchOutcomeToProfile(
       ? MATCH_WIN_COIN_REWARD + (clearedCurrentMax ? STAGE_CLEAR_BONUS_COINS : 0)
       : MATCH_LOSS_COIN_REWARD;
 
+  const currentCoins = sanitizeCoinInt(profile.coins, 0);
   const nextProfile: PlayerProfile = {
     ...profile,
-    coins: profile.coins + coinsEarned,
+    coins: currentCoins + coinsEarned,
     highestStage: nextHighestStage,
     allModesUnlocked: profile.isCreator || nextHighestStage >= 2,
-    wins: outcome === 'win' ? profile.wins + 1 : profile.wins,
+    wins: outcome === 'win' ? sanitizeCoinInt(profile.wins, 0) + 1 : sanitizeCoinInt(profile.wins, 0),
   };
 
   return {
@@ -730,10 +757,11 @@ export function grantRewardedCoins(
   storage?: AccountStorage | null,
   cloudAdapter?: PlayerCloudAdapter | null,
 ): { profile: PlayerProfile; coinsGranted: number } {
-  const safeAmount = Math.max(0, Math.floor(amount));
+  const safeAmount = sanitizeCoinInt(amount, 0);
+  const currentCoins = sanitizeCoinInt(profile.coins, 0);
   const nextProfile: PlayerProfile = {
     ...profile,
-    coins: profile.coins + safeAmount,
+    coins: currentCoins + safeAmount,
   };
   return {
     profile: persistPlayerProfile(nextProfile, storage, cloudAdapter),
@@ -747,20 +775,21 @@ export function unlockFighterWithCoins(
   storage?: AccountStorage | null,
   cloudAdapter?: PlayerCloudAdapter | null,
 ): { ok: boolean; profile: PlayerProfile; error?: string } {
-  if (profile.unlockedFighters.includes(fighterId)) {
+  if (fighterId === 'sheru' || profile.unlockedFighters.includes(fighterId)) {
     return { ok: true, profile };
   }
-  const cost = FIGHTER_UNLOCK_COSTS[fighterId] ?? 150;
-  if (profile.coins < cost) {
+  const cost = sanitizeCoinInt(FIGHTER_UNLOCK_COSTS[fighterId] ?? 150, 150);
+  const currentCoins = sanitizeCoinInt(profile.coins, 0);
+  if (currentCoins < cost) {
     return {
       ok: false,
       profile,
-      error: `Need ${cost - profile.coins} more coins to unlock.`,
+      error: `Need ${formatCoins(cost - currentCoins)} more coins to unlock.`,
     };
   }
   const nextProfile: PlayerProfile = {
     ...profile,
-    coins: profile.coins - cost,
+    coins: currentCoins - cost,
     unlockedFighters: sanitizeFighters([...profile.unlockedFighters, fighterId]),
   };
   return {
@@ -778,17 +807,18 @@ export function unlockStageWithCoins(
   if (stageNumber <= profile.highestStage) {
     return { ok: true, profile };
   }
-  const cost = STAGE_UNLOCK_COSTS[stageNumber] ?? 75;
-  if (profile.coins < cost) {
+  const cost = sanitizeCoinInt(STAGE_UNLOCK_COSTS[stageNumber] ?? 75, 75);
+  const currentCoins = sanitizeCoinInt(profile.coins, 0);
+  if (currentCoins < cost) {
     return {
       ok: false,
       profile,
-      error: `Need ${cost - profile.coins} more coins to unlock Stage ${stageNumber}.`,
+      error: `Need ${formatCoins(cost - currentCoins)} more coins to unlock Stage ${stageNumber}.`,
     };
   }
   const nextProfile: PlayerProfile = {
     ...profile,
-    coins: profile.coins - cost,
+    coins: currentCoins - cost,
     highestStage: Math.max(profile.highestStage, Math.min(6, stageNumber)),
     allModesUnlocked: true,
   };

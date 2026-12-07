@@ -4,6 +4,7 @@ import {
   KO_REVIVE_COIN_COST,
   KO_REVIVE_COUNTDOWN_SECONDS,
 } from '../game/endgameProgression';
+import { formatCoins, sanitizeCoinInt } from '../game/playerAccount';
 import { isPokiSdkReady } from '../game/pokiSdk';
 
 interface ReviveModalProps {
@@ -23,9 +24,10 @@ export function ReviveModal({
 }: ReviveModalProps) {
   const [secondsLeft, setSecondsLeft] = useState(KO_REVIVE_COUNTDOWN_SECONDS);
   const expiredRef = useRef(false);
+  const safeCoins = sanitizeCoinInt(coins, 0);
   const pokiAdReady = isPokiSdkReady();
-  const canAffordCoins = coins >= KO_REVIVE_COIN_COST;
-  const shortfall = Math.max(0, KO_REVIVE_COIN_COST - coins);
+  const canAffordCoins = safeCoins >= KO_REVIVE_COIN_COST;
+  const shortfall = Math.max(0, KO_REVIVE_COIN_COST - safeCoins);
 
   useEffect(() => {
     if (watchingAd || expiredRef.current) return;
@@ -88,7 +90,7 @@ export function ReviveModal({
         {/* Live Coin Wallet */}
         <div className="mt-2.5 flex items-center justify-center gap-1.5 font-mono-num text-xs font-extrabold text-[#facc15]">
           <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>YOUR COINS: {coins.toLocaleString()}</span>
+          <span>YOUR COINS: {formatCoins(safeCoins)}</span>
         </div>
 
         {/* Action Buttons */}
@@ -105,8 +107,8 @@ export function ReviveModal({
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {canAffordCoins
-                ? `REVIVE — ${KO_REVIVE_COIN_COST.toLocaleString()} COINS`
-                : `REVIVE — ${KO_REVIVE_COIN_COST.toLocaleString()} COINS (NEED ${shortfall.toLocaleString()})`}
+                ? `REVIVE — ${formatCoins(KO_REVIVE_COIN_COST)} COINS`
+                : `REVIVE — ${formatCoins(KO_REVIVE_COIN_COST)} COINS (NEED ${formatCoins(shortfall)})`}
             </span>
           </button>
 

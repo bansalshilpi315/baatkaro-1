@@ -335,6 +335,8 @@ export interface MatchResultSnapshot {
   endlessStreak?: number;
   endlessBestStreak?: number;
   endlessCoinsEarned?: number;
+  normalCoinsEarned?: number;
+  stageClearBonusCoins?: number;
 }
 
 export interface HudSnapshot {

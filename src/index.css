@@ -332,11 +332,17 @@
   animation: shaktiReadyPulse 1.25s ease-in-out infinite;
 }
 
-/* Ergonomic 5-button arcade thumb arc (Desktop default, zero overlap) */
+.hud-hp-num {
+  -webkit-text-stroke: 2.5px #0f0a06;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.96);
+}
+
+/* Ergonomic 5-button arcade thumb arc (Tablet / tall mobile touch default, +18% enlarged, zero overlap) */
 .hud-thumb-arc {
   position: relative;
-  width: 14.2rem;
-  height: 9.2rem;
+  width: 16.8rem;
+  height: 10.9rem;
 }
 
 .hud-arc-btn {
@@ -357,38 +363,38 @@
 }
 
 .hud-arc-punch {
-  left: 1.5rem;
-  bottom: 0.7rem;
-  width: 3.9rem;
-  height: 3.9rem;
+  left: 1.75rem;
+  bottom: 0.85rem;
+  width: 4.6rem;
+  height: 4.6rem;
 }
 
 .hud-arc-kick {
-  left: 6.1rem;
+  left: 7.2rem;
   bottom: 0;
-  width: 3.9rem;
-  height: 3.9rem;
+  width: 4.6rem;
+  height: 4.6rem;
 }
 
 .hud-arc-grab {
   left: 0;
-  bottom: 5.15rem;
-  width: 3.55rem;
-  height: 3.55rem;
+  bottom: 6.1rem;
+  width: 4.2rem;
+  height: 4.2rem;
 }
 
 .hud-arc-signature {
-  left: 4.55rem;
-  bottom: 4.75rem;
-  width: 4.25rem;
-  height: 4.25rem;
+  left: 5.4rem;
+  bottom: 5.6rem;
+  width: 5.0rem;
+  height: 5.0rem;
 }
 
 .hud-arc-super {
-  left: 9.75rem;
-  bottom: 3.95rem;
-  width: 4.3rem;
-  height: 4.3rem;
+  left: 11.55rem;
+  bottom: 4.65rem;
+  width: 5.05rem;
+  height: 5.05rem;
 }
 
 /* Scrollable Character Select Fighter Lists (Touch + Wheel + Thin Dark-Gold Scrollbar) */
@@ -709,6 +715,11 @@
     font-size: clamp(0.54rem, 2.2vmin, 0.64rem);
   }
 
+  .hud-hp-num {
+    font-size: clamp(0.66rem, 2.85vmin, 0.82rem);
+    line-height: 1;
+  }
+
   .hud-hp-bar {
     height: clamp(0.78rem, 3.6vmin, 0.98rem);
   }
@@ -763,9 +774,9 @@
     height: clamp(2.1rem, 9.5vmin, 2.6rem);
   }
 
-  /* Responsive 5-button ergonomic arc scaled smoothly via CSS custom unit */
+  /* Responsive 5-button ergonomic arc (+18% enlarged for accurate mobile thumb taps, zero overlap) */
   .hud-thumb-arc {
-    --arc-unit: clamp(0.82rem, 3.7vmin, 1rem);
+    --arc-unit: clamp(0.96rem, 4.35vmin, 1.18rem);
     width: calc(var(--arc-unit) * 11.4);
     height: calc(var(--arc-unit) * 7.45);
   }
@@ -806,16 +817,16 @@
   }
 
   .hud-arc-label {
-    font-size: clamp(0.58rem, 2.5vmin, 0.7rem);
+    font-size: clamp(0.68rem, 3vmin, 0.84rem);
   }
 
   .hud-arc-sig-label {
-    font-size: clamp(0.48rem, 2.1vmin, 0.58rem);
+    font-size: clamp(0.56rem, 2.5vmin, 0.7rem);
     line-height: 0.96;
   }
 
   .hud-arc-sig-cd {
-    font-size: clamp(0.44rem, 1.8vmin, 0.5rem);
+    font-size: clamp(0.5rem, 2.1vmin, 0.6rem);
   }
 
   .hud-arcade-banner {

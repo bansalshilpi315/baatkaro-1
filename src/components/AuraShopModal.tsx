@@ -4,6 +4,7 @@ import {
   type AuraId,
   type EndgameState,
 } from '../game/endgameProgression';
+import { formatCoins, sanitizeCoinInt } from '../game/playerAccount';
 
 interface AuraShopModalProps {
   coins: number;
@@ -18,6 +19,8 @@ export function AuraShopModal({
   onBuyAura,
   onClose,
 }: AuraShopModalProps) {
+  const safeCoins = sanitizeCoinInt(coins, 0);
+
   return (
     <div
       role="dialog"
@@ -57,7 +60,7 @@ export function AuraShopModal({
             className="flex shrink-0 items-center gap-1.5 border border-[#facc15]/60 bg-[#22170d] px-2.5 py-1.5 font-mono-num text-sm font-extrabold text-[#facc15]"
           >
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{coins.toLocaleString()}</span>
+            <span>{formatCoins(safeCoins)}</span>
           </div>
         </div>
 
@@ -70,7 +73,7 @@ export function AuraShopModal({
           {AURA_CATALOG.map((aura, idx) => {
             const matchesLeft = endgameState.auras[aura.id] ?? 0;
             const isActive = matchesLeft > 0;
-            const canAfford = coins >= aura.cost;
+            const canAfford = safeCoins >= aura.cost;
             const isFire = aura.id === 'fire_punch';
 
             return (
@@ -138,9 +141,9 @@ export function AuraShopModal({
                   <span>
                     {canAfford
                       ? isActive
-                        ? `+${aura.matches} MATCHES (${aura.cost.toLocaleString()})`
-                        : `EQUIP — ${aura.cost.toLocaleString()} COINS`
-                      : `NEED ${(aura.cost - coins).toLocaleString()} MORE`}
+                        ? `+${aura.matches} MATCHES (${formatCoins(aura.cost)})`
+                        : `EQUIP — ${formatCoins(aura.cost)} COINS`
+                      : `NEED ${formatCoins(Math.max(0, aura.cost - safeCoins))} MORE`}
                   </span>
                 </button>
               </div>

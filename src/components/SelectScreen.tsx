@@ -22,6 +22,7 @@ import {
 } from '../game/characters';
 import { STAGE_AI_TIER } from '../game/combat';
 import {
+  ENDLESS_ENTRY_COIN_COST,
   getBoosterCoinCost,
   INSTANT_SUPER_BOOSTER_COST,
   POWER_FISTS_BOOSTER_COST,
@@ -33,7 +34,9 @@ import type { OnlineRole } from '../game/friendRoomProtocol';
 import {
   FIGHTER_UNLOCK_ADS,
   FIGHTER_UNLOCK_COSTS,
+  formatCoins,
   getFighterAdProgress,
+  sanitizeCoinInt,
   STAGE_UNLOCK_COSTS,
   type PlayerProfile,
 } from '../game/playerAccount';
@@ -151,18 +154,22 @@ export function SelectScreen({
   const canPickStage = !isGuest && !isEndless;
   const canStartFight = !isGuest;
 
+  const safeCoins = sanitizeCoinInt(playerProfile.coins, 0);
   const localSelectedId = isGuest ? p2Id : p1Id;
-  const isLocalFighterLocked = !isOnline && !playerProfile.unlockedFighters.includes(localSelectedId);
-  const localFighterCost = FIGHTER_UNLOCK_COSTS[localSelectedId] ?? 150;
+  const isLocalFighterLocked =
+    !isOnline &&
+    localSelectedId !== 'sheru' &&
+    !playerProfile.unlockedFighters.includes(localSelectedId);
+  const localFighterCost = sanitizeCoinInt(FIGHTER_UNLOCK_COSTS[localSelectedId] ?? 150, 150);
   const localFighterAds = getFighterAdProgress(playerProfile, localSelectedId);
   const isStageLocked = !isOnline && !isEndless && activeStageNum > playerProfile.highestStage;
-  const activeStageCost = STAGE_UNLOCK_COSTS[activeStageNum] ?? 75;
+  const activeStageCost = sanitizeCoinInt(STAGE_UNLOCK_COSTS[activeStageNum] ?? 75, 75);
 
   const totalBoosterCost = getBoosterCoinCost(boosters);
   const remainingAfterOtherInstant =
-    playerProfile.coins - (boosters.powerFists && !boosters.powerFistsFree ? POWER_FISTS_BOOSTER_COST : 0);
+    safeCoins - (boosters.powerFists && !boosters.powerFistsFree ? POWER_FISTS_BOOSTER_COST : 0);
   const remainingAfterOtherFists =
-    playerProfile.coins - (boosters.instantSuper && !boosters.instantSuperFree ? INSTANT_SUPER_BOOSTER_COST : 0);
+    safeCoins - (boosters.instantSuper && !boosters.instantSuperFree ? INSTANT_SUPER_BOOSTER_COST : 0);
   const canToggleInstantSuper =
     boosters.instantSuper || remainingAfterOtherInstant >= INSTANT_SUPER_BOOSTER_COST;
   const canTogglePowerFists =
@@ -224,12 +231,16 @@ export function SelectScreen({
                 data-testid="mode-endless-btn"
                 aria-pressed={isEndless}
                 onClick={() => onChangeGameMode('endless')}
+                title={`Endless Survival Mode (Entry: ${formatCoins(ENDLESS_ENTRY_COIN_COST)} Coins)`}
                 className={`inline-flex cursor-pointer items-center gap-1 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:px-2 sm:text-xs ${
                   isEndless ? 'bg-[#ea580c] text-white' : 'text-[#fde68a] hover:text-white'
                 }`}
               >
                 <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>ENDLESS</span>
+                <span className="hidden bg-black/50 px-1 py-0.2 font-mono-num text-[9px] font-extrabold text-[#facc15] md:inline">
+                  {formatCoins(ENDLESS_ENTRY_COIN_COST)}
+                </span>
               </button>
             </div>
           )}
@@ -243,7 +254,7 @@ export function SelectScreen({
             className="select-header-coins inline-flex shrink-0 items-center gap-1 border-l border-white/20 pl-2 font-mono-num text-xs font-extrabold text-[#facc15] sm:pl-2.5"
           >
             <Coins className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{playerProfile.coins.toLocaleString()}</span>
+            <span>{formatCoins(safeCoins)}</span>
           </span>
 
           {/* Repeatable 3-Match Aura Shop Trigger */}
@@ -361,8 +372,11 @@ export function SelectScreen({
             {ROSTER_SLOTS.map((slot) => {
               const f = slot.fighter;
               const selected = f.id === p1Id;
-              const locked = !isOnline && !playerProfile.unlockedFighters.includes(f.id);
-              const unlockCost = FIGHTER_UNLOCK_COSTS[f.id] ?? 150;
+              const locked =
+                !isOnline &&
+                f.id !== 'sheru' &&
+                !playerProfile.unlockedFighters.includes(f.id);
+              const unlockCost = sanitizeCoinInt(FIGHTER_UNLOCK_COSTS[f.id] ?? 150, 150);
               const requiredAds = FIGHTER_UNLOCK_ADS[f.id] ?? 0;
               const adProg = getFighterAdProgress(playerProfile, f.id);
 
@@ -422,7 +436,7 @@ export function SelectScreen({
                       <div className="select-fighter-special mt-0.5 flex items-center gap-1.5 truncate font-mono-num text-[9px] font-extrabold text-[#fef08a] sm:text-[10px]">
                         <span className="inline-flex items-center gap-0.5 text-[#facc15]">
                           <Coins className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                          {unlockCost}
+                          {formatCoins(unlockCost)}
                         </span>
                         {pokiAdReady && (
                           <>
@@ -561,7 +575,7 @@ export function SelectScreen({
                     data-testid="boosters-total-cost"
                     className="shrink-0 whitespace-nowrap font-mono-num text-[10px] font-extrabold text-[#facc15]"
                   >
-                    -{totalBoosterCost.toLocaleString()}
+                    -{formatCoins(totalBoosterCost)}
                   </span>
                 )}
               </div>
@@ -614,10 +628,12 @@ export function SelectScreen({
               </p>
 
               <ul className="mt-1.5 space-y-1 text-[10px] font-semibold leading-tight text-[#fef3c7] sm:mt-2 sm:space-y-1.5 sm:text-[11px]">
+                <li className="border-l-2 border-[#facc15] pl-1.5">
+                  Entry: {formatCoins(ENDLESS_ENTRY_COIN_COST)} Coins per run
+                </li>
                 <li className="border-l-2 border-[#4ade80] pl-1.5">+30% HP healed after each KO</li>
-                <li className="border-l-2 border-[#facc15] pl-1.5">Escalating Coins (60, 80, 100+)</li>
-                <li className="border-l-2 border-[#fb923c] pl-1.5">1-Round KOs · Faster AI each win</li>
-                <li className="border-l-2 border-[#38bdf8] pl-1.5">Best Streak saved locally</li>
+                <li className="border-l-2 border-[#fb923c] pl-1.5">Escalating Coins (60, 80, 100+)</li>
+                <li className="border-l-2 border-[#38bdf8] pl-1.5">1-Round KOs · Faster AI each win</li>
               </ul>
             </div>
 
@@ -825,24 +841,33 @@ export function SelectScreen({
             <button
               type="button"
               data-testid="unlock-stage-btn"
-              disabled={playerProfile.coins < activeStageCost}
+              disabled={safeCoins < activeStageCost}
               onClick={() => onUnlockStage(activeStageNum)}
-              aria-label={`Unlock Stage ${activeStageNum} for ${activeStageCost} coins`}
-              title={`Unlock Stage ${activeStageNum} for ${activeStageCost} coins`}
+              aria-label={`Unlock Stage ${activeStageNum} for ${formatCoins(activeStageCost)} coins`}
+              title={`Unlock Stage ${activeStageNum} for ${formatCoins(activeStageCost)} coins`}
               className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#facc15] px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#0f0a06] shadow-[4px_4px_0_#dc2626] hover:bg-[#fde047] disabled:cursor-not-allowed disabled:opacity-55 sm:px-5 sm:text-xl"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>UNLOCK S{activeStageNum} ({activeStageCost})</span>
+              <span>UNLOCK S{activeStageNum} ({formatCoins(activeStageCost)})</span>
             </button>
           ) : canStartFight ? (
             <button
               type="button"
               data-start="true"
+              data-testid={isEndless ? 'start-endless-btn' : 'start-normal-btn'}
               onClick={onStartFight}
-              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#dc2626] px-6 py-1.5 font-display text-2xl font-extrabold uppercase italic tracking-wider text-white shadow-[4px_4px_0_#facc15] transition-transform hover:-translate-y-0.5 hover:bg-[#ef4444] active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-white sm:px-8"
+              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#dc2626] px-5 py-1.5 font-display text-xl font-extrabold uppercase italic tracking-wider text-white shadow-[4px_4px_0_#facc15] transition-transform hover:-translate-y-0.5 hover:bg-[#ef4444] active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-white sm:px-7 sm:text-2xl"
             >
               <Swords className="h-4 w-4 text-[#facc15] sm:h-5 sm:w-5" aria-hidden="true" />
               <span>{isEndless ? 'START ENDLESS!' : 'FIGHT!'}</span>
+              {isEndless && (
+                <span
+                  data-testid="select-endless-entry-badge"
+                  className="ml-1 bg-[#0f0a06]/90 px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold not-italic tracking-normal text-[#facc15]"
+                >
+                  Entry: {formatCoins(ENDLESS_ENTRY_COIN_COST)} Coins
+                </span>
+              )}
             </button>
           ) : (
             <div

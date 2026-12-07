@@ -10,12 +10,15 @@ import {
 import {
   AURA_COIN_COST,
   AURA_MATCH_DURATION,
+  canAffordEndlessEntry,
+  chargeEndlessEntryFee,
   computeEndlessDifficulty,
   computeEndlessKoCoins,
   computeEndlessRecoveryHp,
   createDefaultEndgameState,
   createEmptyBoosters,
   decrementActiveAurasAfterMatch,
+  ENDLESS_ENTRY_COIN_COST,
   getActiveAuraFlags,
   getBoosterCoinCost,
   INSTANT_SUPER_BOOSTER_COST,
@@ -28,7 +31,15 @@ import {
   recordEndlessBestStreak,
   spendCoinsFromProfile,
 } from './endgameProgression';
-import { loadActivePlayerProfile, type AccountStorage } from './playerAccount';
+import {
+  applyMatchOutcomeToProfile,
+  formatCoins,
+  loadActivePlayerProfile,
+  MATCH_LOSS_COIN_REWARD,
+  MATCH_WIN_COIN_REWARD,
+  sanitizeCoinInt,
+  type AccountStorage,
+} from './playerAccount';
 import { isPokiSdkReady, triggerRewardedAd } from './pokiSdk';
 
 function createMemoryStorage(): AccountStorage {
@@ -303,3 +314,101 @@ test('Endless Survival Mode recovers 30% HP, escalates bonus coins & difficulty,
   const reloaded = loadEndgameState(storage);
   assert.equal(reloaded.endlessBestStreak, 4);
 });
+
+test('Coin sanitization eliminates glitched strings like "33t"/NaN, keeps Sheru unlocked at 0 coins, and defaults boosters OFF', () => {
+  assert.equal(sanitizeCoinInt('33t', 0), 0);
+  assert.equal(sanitizeCoinInt('33t', 100), 100);
+  assert.equal(sanitizeCoinInt(NaN, 0), 0);
+  assert.equal(sanitizeCoinInt(-42, 0), 0);
+  assert.equal(sanitizeCoinInt(Infinity, 0), 0);
+  assert.equal(sanitizeCoinInt('125', 0), 125);
+  assert.equal(sanitizeCoinInt(75.8, 0), 75);
+  assert.equal(formatCoins('33t'), '0');
+  assert.equal(formatCoins(NaN), '0');
+  assert.equal(formatCoins(1500), '1,500');
+
+  // Corrupt localStorage profile with "33t" coins & empty unlockedFighters recovers to clean integer with Sheru unlocked
+  const storage = createMemoryStorage();
+  storage.setItem(
+    'desi_dangal_guest_progress_v1',
+    JSON.stringify({
+      coins: '33t',
+      highestStage: 1,
+      unlockedFighters: [],
+      wins: 0,
+      losses: 0,
+      adWatchProgress: {},
+    }),
+  );
+  const recovered = loadActivePlayerProfile(storage);
+  assert.equal(recovered.coins, 100);
+  assert.equal(Number.isInteger(recovered.coins), true);
+  assert.ok(
+    recovered.unlockedFighters.includes('sheru'),
+    'Starter fighter Sheru Bhai must ALWAYS be unlocked even on corrupt storage',
+  );
+
+  // Explicit 0-coin profile with empty unlockedFighters keeps 0 coins and STILL unlocks Sheru
+  storage.setItem(
+    'desi_dangal_guest_progress_v1',
+    JSON.stringify({
+      coins: 0,
+      highestStage: 1,
+      unlockedFighters: [],
+      wins: 0,
+      losses: 0,
+      adWatchProgress: {},
+    }),
+  );
+  const zeroCoinsProfile = loadActivePlayerProfile(storage);
+  assert.equal(zeroCoinsProfile.coins, 0);
+  assert.ok(
+    zeroCoinsProfile.unlockedFighters.includes('sheru'),
+    'Starter fighter Sheru Bhai must ALWAYS be unlocked even at 0 coins',
+  );
+
+  // Boosters default OFF (false) so they never block starting a match
+  const defaultBoosters = createEmptyBoosters();
+  assert.equal(defaultBoosters.instantSuper, false);
+  assert.equal(defaultBoosters.powerFists, false);
+  assert.equal(getBoosterCoinCost(defaultBoosters), 0);
+});
+
+test('Normal Mode awards +75 Coins on win (+25 on loss) and Endless Mode enforces 100-Coin entry fee gate', () => {
+  const storage = createMemoryStorage();
+  assert.equal(MATCH_WIN_COIN_REWARD, 75);
+  assert.equal(MATCH_LOSS_COIN_REWARD, 25);
+  assert.equal(ENDLESS_ENTRY_COIN_COST, 100);
+
+  // Start a fresh profile at 0 coins (e.g. after spending all coins)
+  const brokeProfile = { ...loadActivePlayerProfile(storage), coins: 25, highestStage: 2 };
+
+  // Endless gate blocks entry below 100 coins without deducting coins
+  assert.equal(canAffordEndlessEntry(brokeProfile.coins), false);
+  const blocked = chargeEndlessEntryFee(brokeProfile, storage);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.shortfall, 75);
+  assert.equal(blocked.profile.coins, 25);
+
+  // Winning a Normal Mode match awards +75 Coins (stage 1 replay, no stage-clear bonus) -> 25 + 75 = 100 Coins!
+  const winRes = applyMatchOutcomeToProfile(brokeProfile, 'win', 1, storage);
+  assert.equal(winRes.coinsEarned, 75);
+  assert.equal(winRes.profile.coins, 100);
+
+  // Losing a Normal Mode match still awards +25 Coins cleanly
+  const lossRes = applyMatchOutcomeToProfile(brokeProfile, 'loss', 1, storage);
+  assert.equal(lossRes.coinsEarned, 25);
+  assert.equal(lossRes.profile.coins, 50);
+
+  // Now with 100 Coins, Endless Mode entry succeeds and deducts exactly 100 Coins
+  assert.equal(canAffordEndlessEntry(winRes.profile.coins), true);
+  const entered = chargeEndlessEntryFee(winRes.profile, storage);
+  assert.equal(entered.ok, true);
+  assert.equal(entered.shortfall, 0);
+  assert.equal(entered.profile.coins, 0);
+
+  // Verify persistence in storage
+  const persisted = loadActivePlayerProfile(storage);
+  assert.equal(persisted.coins, 0);
+});
+
