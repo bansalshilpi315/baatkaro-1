@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatPreloadStatusLabel,
+  LAZY_GLB_URLS,
   PRELOAD_AUDIO_URLS,
   PRELOAD_GLB_URLS,
   PRELOAD_PORTRAIT_URLS,
@@ -130,24 +131,18 @@ test('Dual Unlock System (Coins OR Ads) enforces exact costs/ad counts, persists
   assert.equal(accountProfile.unlockedFighters.includes('adi'), true);
 });
 
-test('Unified startup preloader covers all 5 GLB head models, 10 PNG portraits, /logo.png, and 12 MP3 audio files including bgm.mp3', () => {
-  assert.equal(PRELOAD_GLB_URLS.length, 5);
-  assert.equal(PRELOAD_PORTRAIT_URLS.length, 10);
-  assert.equal(PRELOAD_AUDIO_URLS.length, 12);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 28);
+test('Lightweight startup preloads only ./logo.png and keeps all 5 GLB heads on-demand lazy loaded', () => {
+  assert.equal(PRELOAD_GLB_URLS.length, 0);
+  assert.equal(PRELOAD_PORTRAIT_URLS.length, 0);
+  assert.equal(PRELOAD_AUDIO_URLS.length, 0);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 1);
   assert.equal(
-    formatPreloadStatusLabel(11, TOTAL_STARTUP_PRELOAD_ASSETS),
-    'Loading 3D Models, Portraits & Audio (11 / 28)...',
+    formatPreloadStatusLabel(1, TOTAL_STARTUP_PRELOAD_ASSETS),
+    'Preparing Arena (1 / 1)...',
   );
-  assert.equal(PRELOAD_GLB_URLS.includes('./models/sheru_head.glb'), false);
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/utkarsh_head.glb'));
-  assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/principal_man.png'));
-  assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/adi.png'));
-  assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/krish.png'));
-  assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/utkarsh.png'));
-  assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/bgm.mp3'));
-  assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/supers/utkarsh.mp3'));
-  assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/supers/dahi.mp3'));
+  assert.equal(LAZY_GLB_URLS.length, 5);
+  assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);
+  assert.ok(LAZY_GLB_URLS.includes('./models/utkarsh_head.glb'));
 });
 
 test('Compact live dialogue formatter enforces single-line punchlines <= 48 chars with zero newlines', () => {

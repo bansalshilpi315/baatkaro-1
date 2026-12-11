@@ -1,0 +1,177 @@
+name: CrazyGames Production Build (<20MB Zip)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-crazygames-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Install optimization helpers (ffmpeg + sharp)
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg zip unzip
+          fi
+          npm install --no-save sharp
+
+      - name: Strip unused assets & aggressively compress dist/ under 20MB
+        run: |
+          set -euo pipefail
+
+          echo "=== Initial dist/ size ==="
+          du -sh dist/
+
+          # 1. Strip unused reference uploads, retired Sheru GLBs, unused textures, sourcemaps
+          rm -rf dist/assets/aistudio
+          rm -f dist/models/sheru.glb dist/models/sheru_head.glb
+          rm -f dist/textures/faces/father.png
+          find dist -type f \( -name '*.map' -o -name '.gitkeep' -o -name '.DS_Store' \) -delete
+
+          # 2. Compress remaining 3D GLB head models (NO Draco compression so standard Three.js GLTFLoader works natively)
+          if [ -d dist/models ]; then
+            for glb in dist/models/*.glb; do
+              [ -f "$glb" ] || continue
+              echo "Optimizing GLB: $glb"
+              tmp_glb="${glb}.opt.glb"
+              if npx --yes @gltf-transform/cli optimize "$glb" "$tmp_glb" \
+                --compress false \
+                --texture-compress webp \
+                --texture-size 512; then
+                mv "$tmp_glb" "$glb"
+              else
+                rm -f "$tmp_glb"
+                echo "Fallback resize on $glb"
+                npx --yes @gltf-transform/cli resize "$glb" "$tmp_glb" --width 512 --height 512 && mv "$tmp_glb" "$glb" || rm -f "$tmp_glb"
+              fi
+            done
+          fi
+
+          # 3. Compress PNG/JPG/WebP textures in dist/ (resize face textures <= 512px, logo <= 256px preserving alpha)
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const sharp = require('sharp');
+
+          async function walk(dir) {
+            const entries = fs.readdirSync(dir, { withFileTypes: true });
+            const files = [];
+            for (const e of entries) {
+              const full = path.join(dir, e.name);
+              if (e.isDirectory()) {
+                files.push(...(await walk(full)));
+              } else {
+                files.push(full);
+              }
+            }
+            return files;
+          }
+
+          (async () => {
+            const files = await walk('dist');
+            for (const file of files) {
+              const ext = path.extname(file).toLowerCase();
+              if (ext !== '.png' && ext !== '.jpg' && ext !== '.jpeg') continue;
+              const base = path.basename(file).toLowerCase();
+              const maxDim = base === 'logo.png' ? 256 : 512;
+              const before = fs.statSync(file).size;
+              try {
+                let pipeline = sharp(file).resize({
+                  width: maxDim,
+                  height: maxDim,
+                  fit: 'inside',
+                  withoutEnlargement: true,
+                });
+                let buf;
+                if (ext === '.png') {
+                  buf = await pipeline
+                    .png({ palette: true, quality: 72, compressionLevel: 9, effort: 8 })
+                    .toBuffer();
+                } else {
+                  buf = await pipeline
+                    .jpeg({ quality: 74, mozjpeg: true })
+                    .toBuffer();
+                }
+                if (buf.length < before) {
+                  fs.writeFileSync(file, buf);
+                  console.log(`Compressed ${file}: ${(before / 1024).toFixed(1)}KB -> ${(buf.length / 1024).toFixed(1)}KB`);
+                }
+              } catch (err) {
+                console.warn(`Skipped ${file}:`, err.message);
+              }
+            }
+          })();
+          EOF
+
+          # 4. Compress MP3 audio files cleanly (96k stereo for BGM, 64k mono for SFX/supers)
+          if [ -d dist/audio ]; then
+            for mp3 in dist/audio/*.mp3; do
+              [ -f "$mp3" ] || continue
+              base="$(basename "$mp3")"
+              tmp_mp3="${mp3}.opt.mp3"
+              if [ "$base" = "bgm.mp3" ]; then
+                ffmpeg -y -loglevel error -i "$mp3" -codec:a libmp3lame -b:a 96k "$tmp_mp3"
+              else
+                ffmpeg -y -loglevel error -i "$mp3" -codec:a libmp3lame -b:a 64k -ac 1 "$tmp_mp3"
+              fi
+              if [ -f "$tmp_mp3" ] && [ "$(stat -c%s "$tmp_mp3")" -lt "$(stat -c%s "$mp3")" ]; then
+                mv "$tmp_mp3" "$mp3"
+              else
+                rm -f "$tmp_mp3"
+              fi
+            done
+          fi
+
+          # 5. Enforce strict < 20 MB unzipped CrazyGames limit (20 * 1024 * 1024 = 20,971,520 bytes)
+          echo "=== Final optimized dist/ breakdown ==="
+          du -sh dist/
+          du -sh dist/* 2>/dev/null || true
+
+          DIST_BYTES=$(du -sb dist | awk '{print $1}')
+          MAX_BYTES=20971520
+          echo "Unzipped dist/ bytes: ${DIST_BYTES} / ${MAX_BYTES}"
+
+          if [ "$DIST_BYTES" -gt "$MAX_BYTES" ]; then
+            echo "::error::Unzipped dist/ exceeds 20MB CrazyGames limit (${DIST_BYTES} bytes > ${MAX_BYTES} bytes)!"
+            exit 1
+          fi
+
+      - name: Create CrazyGames root-level zip package
+        run: |
+          set -euo pipefail
+          rm -f og-sheru-street-brawl-crazygames.zip
+          (cd dist && zip -r -9 ../og-sheru-street-brawl-crazygames.zip .)
+          echo "=== Zip archive size ==="
+          ls -lh og-sheru-street-brawl-crazygames.zip
+          echo "=== Verifying index.html is at zip root ==="
+          unzip -Z1 og-sheru-street-brawl-crazygames.zip | grep -qx 'index.html'
+          echo "Verified: index.html is present at the root of og-sheru-street-brawl-crazygames.zip"
+
+      - name: Upload CrazyGames build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: og-sheru-street-brawl-crazygames
+          path: og-sheru-street-brawl-crazygames.zip
+          retention-days: 30

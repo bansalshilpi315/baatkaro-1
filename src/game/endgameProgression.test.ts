@@ -40,7 +40,17 @@ import {
   sanitizeCoinInt,
   type AccountStorage,
 } from './playerAccount';
-import { isPokiSdkReady, triggerRewardedAd } from './pokiSdk';
+import {
+  cgGameLoadingStart,
+  cgGameLoadingStop,
+  cgGameplayStart,
+  cgGameplayStop,
+  cgHappyTime,
+  cgRequestMidgameAd,
+  cgRequestRewardedAd,
+  isCrazyGamesSdkReady,
+  resetCrazyGamesBridgeStateForTests,
+} from '../utils/crazyGamesBridge';
 
 function createMemoryStorage(): AccountStorage {
   const map = new Map<string, string>();
@@ -52,62 +62,117 @@ function createMemoryStorage(): AccountStorage {
   };
 }
 
-test('Poki SDK helper detects availability cleanly and gates rewarded ads safely', async () => {
+test('CrazyGames bridge detects SDK availability safely, runs no-op fallbacks when absent, and bridges lifecycle + rewarded ads when present', async () => {
   const originalWindow = (globalThis as { window?: unknown }).window;
   try {
-    // When window.PokiSDK is absent, isPokiSdkReady is false and triggerRewardedAd safely returns false
+    resetCrazyGamesBridgeStateForTests();
+    // When window.CrazyGames.SDK is absent, bridge is safe no-op and rewarded ads return false
     (globalThis as { window?: unknown }).window = {};
-    assert.equal(isPokiSdkReady(), false);
+    assert.equal(isCrazyGamesSdkReady(), false);
+    assert.doesNotThrow(() => {
+      cgGameLoadingStart();
+      cgGameLoadingStop();
+      cgGameplayStart();
+      cgGameplayStop();
+      cgHappyTime();
+    });
     let called = false;
-    const resultAbsent = await triggerRewardedAd(() => {
+    const resultAbsent = await cgRequestRewardedAd(() => {
       called = true;
     });
     assert.equal(resultAbsent, false);
     assert.equal(called, false);
+    assert.equal(await cgRequestMidgameAd(), false);
 
-    // When window.PokiSDK is present and rewardedBreak resolves true, onSuccess fires
-    let started = false;
-    let completedWith: boolean | null = null;
+    // When window.CrazyGames.SDK is present, lifecycle & rewarded ad hooks dispatch cleanly
+    resetCrazyGamesBridgeStateForTests();
+    const events: string[] = [];
+    let adStarted = false;
+    let completed = false;
     (globalThis as { window?: unknown }).window = {
-      PokiSDK: {
-        rewardedBreak: async (onStart?: () => void) => {
-          onStart?.();
-          return true;
+      CrazyGames: {
+        SDK: {
+          game: {
+            loadingStart: () => events.push('loadingStart'),
+            loadingStop: () => events.push('loadingStop'),
+            gameplayStart: () => events.push('gameplayStart'),
+            gameplayStop: () => events.push('gameplayStop'),
+            happytime: () => events.push('happytime'),
+          },
+          ad: {
+            requestAd: (
+              type: 'midgame' | 'rewarded',
+              callbacks?: {
+                adStarted?: () => void;
+                adFinished?: () => void;
+                adError?: (err?: unknown) => void;
+              },
+            ) => {
+              events.push(`ad:${type}`);
+              callbacks?.adStarted?.();
+              callbacks?.adFinished?.();
+            },
+          },
         },
       },
     };
-    assert.equal(isPokiSdkReady(), true);
-    const resultGranted = await triggerRewardedAd(
+    assert.equal(isCrazyGamesSdkReady(), true);
+    cgGameLoadingStart();
+    cgGameLoadingStop();
+    cgGameplayStart();
+    cgGameplayStart(); // idempotent duplicate
+    cgHappyTime();
+    cgGameplayStop();
+    assert.deepEqual(events, [
+      'loadingStart',
+      'loadingStop',
+      'gameplayStart',
+      'happytime',
+      'gameplayStop',
+    ]);
+
+    const resultGranted = await cgRequestRewardedAd(
       () => {
         called = true;
       },
+      undefined,
       {
         onBeforeStart: () => {
-          started = true;
+          adStarted = true;
         },
-        onComplete: (granted) => {
-          completedWith = granted;
+        onComplete: () => {
+          completed = true;
         },
       },
     );
     assert.equal(resultGranted, true);
     assert.equal(called, true);
-    assert.equal(started, true);
-    assert.equal(completedWith, true);
+    assert.equal(adStarted, true);
+    assert.equal(completed, true);
 
-    // When rewardedBreak resolves false, onSuccess does NOT fire
+    // When adError fires, onSuccess does NOT fire
     let deniedCalled = false;
     (globalThis as { window?: unknown }).window = {
-      PokiSDK: {
-        rewardedBreak: async () => false,
+      CrazyGames: {
+        SDK: {
+          ad: {
+            requestAd: (
+              _type: 'midgame' | 'rewarded',
+              callbacks?: { adError?: (err?: unknown) => void },
+            ) => {
+              callbacks?.adError?.('adblock');
+            },
+          },
+        },
       },
     };
-    const resultDenied = await triggerRewardedAd(() => {
+    const resultDenied = await cgRequestRewardedAd(() => {
       deniedCalled = true;
     });
     assert.equal(resultDenied, false);
     assert.equal(deniedCalled, false);
   } finally {
+    resetCrazyGamesBridgeStateForTests();
     if (originalWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;
     } else {

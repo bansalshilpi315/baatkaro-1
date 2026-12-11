@@ -14,13 +14,9 @@ import {
   animateFighterRig,
   buildFighterRig,
   FIGHTER_CONFIGS,
-  preloadAdiGlbHead,
-  preloadFatherGlbHead,
-  preloadKrishGlbHead,
-  preloadRealFaceTextures,
-  preloadSamyakGlbHead,
   type FighterRig,
 } from './characters';
+import { releaseUnusedCharacterGpuTextures } from './characterAssetCache';
 import { getActiveStrikeTrailInfo } from './characters/kinematics';
 import { StrikeTrailRibbon } from './characters/strikeTrail';
 import {
@@ -124,6 +120,7 @@ export interface EngineCallbacks {
     remainingShakti: number;
     defeatedId: FighterId;
   }) => void;
+  onComboMilestone?: (combo: number) => void;
   deferAssetPreload?: boolean;
 }
 
@@ -338,6 +335,11 @@ export class DesiShowdownEngine {
   private p2Id: FighterId = 'billa';
   private stageId: StageId = 'mohalla';
   private difficulty: Difficulty = 'normal';
+  private contextLost = false;
+  private hitstopTimer = 0;
+  private shakeImpulseX = 0;
+  private shakeImpulseY = 0;
+  private p1ComboMilestoneNotified = 0;
   private graphics: GraphicsQuality = 'high';
 
   // Camera state
@@ -830,16 +832,6 @@ export class DesiShowdownEngine {
     this.loadStage(this.stageId);
     this.loadFighters(this.p1Id, this.p2Id);
 
-    if (!this.callbacks.deferAssetPreload) {
-      // Preload all Super Power MP3 bytes & optional real face photo textures once at startup
-      void audioEngine.preloadAllSuperAudios();
-      preloadRealFaceTextures();
-      preloadFatherGlbHead();
-      preloadSamyakGlbHead();
-      preloadAdiGlbHead();
-      preloadKrishGlbHead();
-    }
-
     this.prewarmSuperShaders();
 
     // Input & Dynamic Viewport Resize listeners
@@ -848,6 +840,7 @@ export class DesiShowdownEngine {
     window.addEventListener('blur', this.clearInputs);
     document.addEventListener('visibilitychange', this.clearInputs);
     this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
 
     window.addEventListener('resize', this.handleViewportResize);
     window.addEventListener('orientationchange', this.handleViewportResize);
@@ -869,6 +862,28 @@ export class DesiShowdownEngine {
 
   private handleContextLost = (e: Event): void => {
     e.preventDefault();
+    this.contextLost = true;
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
+  };
+
+  private handleContextRestored = (): void => {
+    if (this.disposed) return;
+    this.contextLost = false;
+    try {
+      this.pmremTexture?.dispose();
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.pmremTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      this.scene.environment = this.pmremTexture;
+      pmrem.dispose();
+      this.loadStage(this.stageId);
+      this.loadFighters(this.p1Id, this.p2Id);
+      this.handleResize();
+    } catch {
+      // Best-effort restore
+    }
+    this.lastTime = performance.now();
+    this.tick();
   };
 
   private handleViewportResize = (): void => {
@@ -904,6 +919,9 @@ export class DesiShowdownEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    if (!this.contextLost) {
+      this.renderer.render(this.scene, this.camera);
+    }
   };
 
   public clearInputs = (): void => {
@@ -1196,7 +1214,6 @@ export class DesiShowdownEngine {
     this.prewarmSuperShaders();
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();
-    void audioEngine.preloadAllSuperAudios();
 
     this.matchState = this.createSuperPreviewState(p1);
     this.previewPendingSuper = false;
@@ -1299,6 +1316,15 @@ export class DesiShowdownEngine {
       this.p2Id = p2;
       this.loadFighters(p1, p2);
       this.matchState = createMatchState(p1, p2, false);
+      for (let i = 0; i < 2; i++) {
+        const rig = this.rigs[i];
+        if (rig) {
+          animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 0, false);
+        }
+      }
+      if (!this.contextLost) {
+        this.renderer.render(this.scene, this.camera);
+      }
     }
   }
 
@@ -1434,11 +1460,14 @@ export class DesiShowdownEngine {
     this.clearProjectiles();
     this.resetAllSuperVfx();
     this.prewarmSuperShaders();
-    // Explicit match start/restart: stop any prior Super/KO audio and ensure buffers are preloaded
+    // Explicit match start/restart: stop any prior Super/KO audio and reset hitstop/shake cleanly
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();
     this.koBannerAudioTriggered = false;
-    void audioEngine.preloadAllSuperAudios();
+    this.hitstopTimer = 0;
+    this.shakeImpulseX = 0;
+    this.shakeImpulseY = 0;
+    this.p1ComboMilestoneNotified = 0;
     this.matchState = createMatchState(p1, p2, skipIntro);
 
     // Apply endgame progression modifiers (boosters, 1-per-match KO revive, Endless Survival mode)
@@ -1534,8 +1563,18 @@ export class DesiShowdownEngine {
     this.camera.lookAt(this.camLook);
     this.camera.updateMatrixWorld(true);
 
+    for (let i = 0; i < 2; i++) {
+      const rig = this.rigs[i];
+      if (rig) {
+        animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 0, false);
+      }
+    }
+
     this.clearInputs();
     this.emitHud(true);
+    if (!this.contextLost) {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   private loadStage(id: StageId): void {
@@ -1573,6 +1612,8 @@ export class DesiShowdownEngine {
       this.scene.add(rig.root);
       this.strikeTrails[i].reset();
     }
+    // Keep mobile GPU memory low by freeing unused off-screen character face textures
+    releaseUnusedCharacterGpuTextures([p1, p2]);
   }
 
   private clearProjectiles(): void {
@@ -1616,6 +1657,11 @@ export class DesiShowdownEngine {
       slot.scale = isHeavy ? 0.95 : 0.72;
       slot.color.setHex(i % 2 === 0 ? 0xffffff : 0xfacc15);
     }
+  }
+
+  private spawnDustBurst(x: number, y: number, count = 10): void {
+    this.spawnParticles(x, Math.max(0.08, y), count, 0xe7ddd0, 4.4);
+    this.spawnParticles(x, Math.max(0.12, y + 0.08), Math.max(4, Math.floor(count * 0.6)), 0xd6cbb8, 3.1);
   }
 
   private spawnParticles(x: number, y: number, count: number, colorHex: number, speed = 5.2): void {
@@ -2026,6 +2072,7 @@ export class DesiShowdownEngine {
     for (const ev of events) {
       if (ev.type === 'hit') {
         const attacker = this.matchState.fighters[ev.attackerSlot];
+        const hitDir = attacker ? attacker.facing : 1;
         if (attacker?.id === 'mausi' && attacker.action === 'punch') {
           audioEngine.playBelanBonk();
           this.spawnParticles(ev.x, ev.y, 6, 0xf0c420, 5.0);
@@ -2035,6 +2082,8 @@ export class DesiShowdownEngine {
         this.spawnImpactRing(ev.x, ev.y, false);
         this.spawnStarburstSparks(ev.x, ev.y, false);
         this.trauma = Math.min(1, this.trauma + 0.28);
+        this.shakeImpulseX = hitDir * 0.12;
+        this.shakeImpulseY = 0.05;
       } else if (
         ev.type === 'heavy_hit' ||
         ev.type === 'grab' ||
@@ -2042,7 +2091,12 @@ export class DesiShowdownEngine {
         ev.type === 'dharna_counter'
       ) {
         const attacker = this.matchState.fighters[ev.attackerSlot];
-        if (ev.type === 'heavy_hit' && attacker?.id === 'mausi' && ev.moveCallout === 'BELAN THROW!') {
+        const hitDir = attacker ? attacker.facing : 1;
+        const isKickLike = attacker?.action === 'kick' || attacker?.action === 'sweep';
+        if (ev.type === 'grab' || ev.type === 'grab_throw') {
+          audioEngine.playGrabSlam();
+          this.spawnDustBurst(ev.x, 0.14, 12);
+        } else if (ev.type === 'heavy_hit' && attacker?.id === 'mausi' && ev.moveCallout === 'BELAN THROW!') {
           audioEngine.playBelanBonk();
           this.spawnParticles(ev.x, ev.y, 12, 0xf0c420, 6.4);
           this.spawnParticles(ev.x, ev.y, 8, 0xfff5d6, 5.2);
@@ -2087,12 +2141,22 @@ export class DesiShowdownEngine {
           this.shockwaveRing.visible = true;
           this.shockwaveTimer = this.shockwaveDuration;
           this.spawnParticles(ev.x, ev.y, 14, 0xf97316, 6.2);
+        } else if (isKickLike) {
+          audioEngine.playHeavyKick();
         } else {
           audioEngine.playHeavyHit();
         }
         this.spawnImpactRing(ev.x, ev.y, true);
         this.spawnStarburstSparks(ev.x, ev.y, true);
+        this.spawnDustBurst(ev.x, Math.min(0.45, ev.y * 0.4), 7);
+        // 35-50ms arcade hitstop freeze-frame on heavy kicks, grabs, and heavy finishers
+        this.hitstopTimer = Math.max(
+          this.hitstopTimer,
+          ev.type === 'grab_throw' ? 0.048 : 0.042,
+        );
         this.trauma = Math.min(1, this.trauma + (ev.type === 'grab_throw' ? 0.58 : 0.52));
+        this.shakeImpulseX = hitDir * (ev.type === 'grab_throw' ? 0.28 : 0.22);
+        this.shakeImpulseY = ev.type === 'grab_throw' ? -0.16 : 0.1;
         this.stage?.triggerExcitement(1.5);
         if (
           !isGuestReplay &&
@@ -2211,13 +2275,18 @@ export class DesiShowdownEngine {
                           : caster?.id === 'krish'
                             ? 0xa3e635
                             : 0xfde047;
+        this.hitstopTimer = Math.max(this.hitstopTimer, 0.045);
         this.spawnParticles(ev.x, ev.y, 24, superBurstColor, 8.0);
       } else if (ev.type === 'ko') {
         audioEngine.playKo();
+        audioEngine.playKoBell();
+        this.hitstopTimer = Math.max(this.hitstopTimer, 0.05);
         this.trauma = 1.0;
+        this.shakeImpulseX = (ev.attackerSlot === 0 ? 1 : -1) * 0.34;
         this.stage?.triggerExcitement(1.5);
         this.spawnImpactRing(ev.x, ev.y, true);
         this.spawnStarburstSparks(ev.x, ev.y, true);
+        this.spawnDustBurst(ev.x, 0.16, 12);
         this.spawnParticles(ev.x, ev.y, 20, 0xfacc15, 8.8);
       } else if (ev.type === 'knockdown_land') {
         // Dust puff + subtle thud micro-shake when knocked-down fighter hits the arena floor
@@ -2481,7 +2550,8 @@ export class DesiShowdownEngine {
             ),
           );
         } else if (introPhase.showRoundBanner) {
-          bannerText = 'ROUND 1';
+          bannerText =
+            this.matchState.phaseTimer <= 0.32 ? 'ROUND 1 — FIGHT!' : 'ROUND 1';
           bannerTone = 'round';
         }
       } else {
@@ -2799,7 +2869,7 @@ export class DesiShowdownEngine {
     this.keyLight.target.position.x = this.camPos.x;
     this.keyLight.target.updateMatrixWorld();
 
-    // Trauma camera shake layered cleanly on top
+    // Trauma + directional impact micro-shake layered cleanly on top
     let shakeX = 0;
     let shakeY = 0;
     if (this.trauma > 0) {
@@ -2807,6 +2877,12 @@ export class DesiShowdownEngine {
       const sq = this.trauma * this.trauma;
       shakeX = (Math.random() * 2 - 1) * 0.36 * sq;
       shakeY = (Math.random() * 2 - 1) * 0.26 * sq;
+    }
+    if (Math.abs(this.shakeImpulseX) > 0.001 || Math.abs(this.shakeImpulseY) > 0.001) {
+      shakeX += this.shakeImpulseX;
+      shakeY += this.shakeImpulseY;
+      this.shakeImpulseX = THREE.MathUtils.damp(this.shakeImpulseX, 0, 24, dt);
+      this.shakeImpulseY = THREE.MathUtils.damp(this.shakeImpulseY, 0, 24, dt);
     }
 
     this.camera.position.set(this.camPos.x + shakeX, this.camPos.y + shakeY, this.camPos.z);
@@ -3175,7 +3251,7 @@ export class DesiShowdownEngine {
   }
 
   private tick = (): void => {
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost) return;
 
     if (this.currentScreen === 'loading') {
       this.lastTime = performance.now();
@@ -3306,9 +3382,22 @@ export class DesiShowdownEngine {
           }
 
           this.pendingBroadcastDialogues.length = 0;
-          const events = stepMatch(this.matchState, [p1Input, p2Input], dt);
-          if (events.length > 0) {
-            this.handleCombatEvents(events, false);
+          let events: CombatEvent[] = [];
+          if (this.hitstopTimer > 0) {
+            // Brief 35-50ms hitstop impact freeze-frame: pause fighter sim while shake/particles continue
+            this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+          } else {
+            events = stepMatch(this.matchState, [p1Input, p2Input], dt);
+            if (events.length > 0) {
+              this.handleCombatEvents(events, false);
+            }
+            const p1Combo = this.matchState.fighters[0].comboCount;
+            if (p1Combo < 5) {
+              this.p1ComboMilestoneNotified = 0;
+            } else if (p1Combo >= 5 && this.p1ComboMilestoneNotified < 5) {
+              this.p1ComboMilestoneNotified = p1Combo;
+              this.callbacks.onComboMilestone?.(p1Combo);
+            }
           }
 
           if (
@@ -3936,6 +4025,7 @@ export class DesiShowdownEngine {
     document.removeEventListener('mozfullscreenchange', this.handleViewportResize);
     document.removeEventListener('MSFullscreenChange', this.handleViewportResize);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
 
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();

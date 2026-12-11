@@ -40,7 +40,7 @@ import {
   STAGE_UNLOCK_COSTS,
   type PlayerProfile,
 } from '../game/playerAccount';
-import { isPokiSdkReady } from '../game/pokiSdk';
+import { isCrazyGamesSdkReady } from '../utils/crazyGamesBridge';
 import type { Difficulty, FighterId, StageId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 import { FullscreenButton } from './FullscreenButton';
@@ -147,7 +147,7 @@ export function SelectScreen({
   const isHost = onlineRole === 'host';
   const isGuest = onlineRole === 'guest';
   const isEndless = !isOnline && gameMode === 'endless';
-  const pokiAdReady = isPokiSdkReady();
+  const crazyGamesAdReady = isCrazyGamesSdkReady();
 
   const canPickP1 = !isGuest;
   const canPickP2 = !isHost && !isEndless;
@@ -281,8 +281,8 @@ export function SelectScreen({
             </button>
           )}
 
-          {/* Free Coins Rewarded Ad (Strictly hidden pre-approval when PokiSDK is absent) */}
-          {!isOnline && pokiAdReady && (
+          {/* Free Coins Rewarded Ad (Strictly hidden until CrazyGames SDK is loaded) */}
+          {!isOnline && crazyGamesAdReady && (
             <button
               type="button"
               data-testid="free-coins-ad-btn"
@@ -438,7 +438,7 @@ export function SelectScreen({
                           <Coins className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                           {formatCoins(unlockCost)}
                         </span>
-                        {pokiAdReady && (
+                        {crazyGamesAdReady && (
                           <>
                             <span className="text-white/40">|</span>
                             <span className="inline-flex items-center gap-0.5 text-[#7dd3fc]">
@@ -519,7 +519,7 @@ export function SelectScreen({
                       {boosters.instantSuperFree ? 'FREE' : INSTANT_SUPER_BOOSTER_COST}
                     </span>
                   </button>
-                  {pokiAdReady && !boosters.instantSuper && (
+                  {crazyGamesAdReady && !boosters.instantSuper && (
                     <button
                       type="button"
                       data-testid="booster-instant-super-ad"
@@ -555,7 +555,7 @@ export function SelectScreen({
                       {boosters.powerFistsFree ? 'FREE' : POWER_FISTS_BOOSTER_COST}
                     </span>
                   </button>
-                  {pokiAdReady && !boosters.powerFists && (
+                  {crazyGamesAdReady && !boosters.powerFists && (
                     <button
                       type="button"
                       data-testid="booster-power-fists-ad"
@@ -830,7 +830,7 @@ export function SelectScreen({
               type="button"
               data-testid="unlock-fighter-btn"
               onClick={() => setUnlockModalFighterId(localSelectedId)}
-              aria-label={`Unlock ${p1Cfg.name} (${localFighterCost} coins${pokiAdReady ? ` or ${localFighterAds.watched}/${localFighterAds.required} ads` : ''})`}
+              aria-label={`Unlock ${p1Cfg.name} (${localFighterCost} coins${crazyGamesAdReady ? ` or ${localFighterAds.watched}/${localFighterAds.required} ads` : ''})`}
               title={`Unlock ${p1Cfg.name}`}
               className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#facc15] px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#0f0a06] shadow-[4px_4px_0_#dc2626] hover:bg-[#fde047] sm:px-5 sm:text-xl"
             >

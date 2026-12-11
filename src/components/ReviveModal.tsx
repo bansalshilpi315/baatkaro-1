@@ -5,7 +5,7 @@ import {
   KO_REVIVE_COUNTDOWN_SECONDS,
 } from '../game/endgameProgression';
 import { formatCoins, sanitizeCoinInt } from '../game/playerAccount';
-import { isPokiSdkReady } from '../game/pokiSdk';
+import { isCrazyGamesSdkReady } from '../utils/crazyGamesBridge';
 
 interface ReviveModalProps {
   coins: number;
@@ -25,7 +25,7 @@ export function ReviveModal({
   const [secondsLeft, setSecondsLeft] = useState(KO_REVIVE_COUNTDOWN_SECONDS);
   const expiredRef = useRef(false);
   const safeCoins = sanitizeCoinInt(coins, 0);
-  const pokiAdReady = isPokiSdkReady();
+  const crazyGamesAdReady = isCrazyGamesSdkReady();
   const canAffordCoins = safeCoins >= KO_REVIVE_COIN_COST;
   const shortfall = Math.max(0, KO_REVIVE_COIN_COST - safeCoins);
 
@@ -112,8 +112,8 @@ export function ReviveModal({
             </span>
           </button>
 
-          {/* Option 2 (Visible ONLY when Poki SDK is loaded) */}
-          {pokiAdReady && (
+          {/* Option 2 (Visible ONLY when CrazyGames SDK is loaded) */}
+          {crazyGamesAdReady && (
             <button
               type="button"
               data-testid="revive-ad-btn"
@@ -131,7 +131,7 @@ export function ReviveModal({
           <button
             type="button"
             data-testid="revive-giveup-btn"
-            data-tv-autofocus={!canAffordCoins && !pokiAdReady ? 'true' : undefined}
+            data-tv-autofocus={!canAffordCoins && !crazyGamesAdReady ? 'true' : undefined}
             disabled={watchingAd}
             onClick={onGiveUp}
             className="flex w-full cursor-pointer items-center justify-center gap-2 border border-white/25 bg-[#1c1512] px-4 py-2 font-display text-sm font-extrabold uppercase tracking-widest text-[#d6d3d1] transition hover:border-white/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"

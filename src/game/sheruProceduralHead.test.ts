@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { PRELOAD_GLB_URLS } from './assetPreloader';
+import { LAZY_GLB_URLS, PRELOAD_GLB_URLS } from './assetPreloader';
 import { animateFighterRig, buildFighterRig } from './characters';
 import { createMatchState } from './combat';
 
@@ -71,9 +71,10 @@ function getMeshHexColor(root: THREE.Object3D, name: string): number {
 
 test('Sheru does NOT load sheru_head.glb and builds high-contrast 3-piece suit with distinct blazer, cream vest, dark belt, and light-grey pants', () => {
   assert.equal(
-    PRELOAD_GLB_URLS.some((u) => u.includes('sheru')),
+    PRELOAD_GLB_URLS.some((u) => u.includes('sheru')) ||
+      LAZY_GLB_URLS.some((u) => u.includes('sheru')),
     false,
-    'sheru_head.glb must never be preloaded',
+    'sheru_head.glb must never be preloaded or lazy-loaded',
   );
 
   const rig = buildFighterRig('sheru');

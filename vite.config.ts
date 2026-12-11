@@ -7,6 +7,10 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     base: './',
+    build: {
+      sourcemap: false,
+      minify: 'esbuild' as const,
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -15,7 +19,7 @@ export default defineConfig(() => {
       // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
-        apply: 'build',
+        apply: 'build' as const,
         closeBundle(error?: Error): void {
           if (error) {
             return;

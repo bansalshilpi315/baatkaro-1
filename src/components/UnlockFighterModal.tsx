@@ -9,7 +9,7 @@ import {
   sanitizeCoinInt,
   type PlayerProfile,
 } from '../game/playerAccount';
-import { isPokiSdkReady } from '../game/pokiSdk';
+import { isCrazyGamesSdkReady } from '../utils/crazyGamesBridge';
 import type { FighterId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 
@@ -46,7 +46,7 @@ export function UnlockFighterModal({
   const adProgress = getFighterAdProgress(playerProfile, fighterId);
   const canAffordCoins = safeCoins >= coinCost;
   const isAlreadyUnlocked = fighterId === 'sheru' || playerProfile.unlockedFighters.includes(fighterId);
-  const pokiAdReady = isPokiSdkReady();
+  const crazyGamesAdReady = isCrazyGamesSdkReady();
 
   const [watchingAd, setWatchingAd] = useState(false);
   const [adSecondsLeft, setAdSecondsLeft] = useState<number | null>(null);
@@ -174,7 +174,7 @@ export function UnlockFighterModal({
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>YOUR COINS: {formatCoins(safeCoins)}</span>
           </div>
-          {pokiAdReady && (
+          {crazyGamesAdReady && (
             <div className="flex items-center justify-end gap-1.5 font-mono-num font-bold text-[#38bdf8]">
               <Tv className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span data-testid="unlock-modal-ad-progress">
@@ -184,8 +184,8 @@ export function UnlockFighterModal({
           )}
         </div>
 
-        {/* Rewarded Ad Progress Bar (Hidden pre-approval when PokiSDK is absent) */}
-        {pokiAdReady && (
+        {/* Rewarded Ad Progress Bar (Hidden until CrazyGames SDK is loaded) */}
+        {crazyGamesAdReady && (
           <div className="mt-3">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#d6d3d1]">
               <span>Rewarded Ad Unlock Progress</span>
@@ -253,7 +253,7 @@ export function UnlockFighterModal({
             </span>
           </button>
 
-          {pokiAdReady && (
+          {crazyGamesAdReady && (
             <button
               type="button"
               data-testid="modal-watch-ad-btn"

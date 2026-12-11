@@ -346,8 +346,40 @@ function loadSinglePhotoFace(
 }
 
 /**
- * Preloads and caches cropped 512x512 flat-face CanvasTextures once on load
- * so mobile browsers stay locked at smooth 60 FPS.
+ * Lazily loads and caches a single fighter's 512x512 flat-face CanvasTexture on demand.
+ */
+export function preloadSingleRealFaceTexture(
+  id: FighterId,
+  loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,
+): Promise<void> {
+  if (!isPhotoFaceFighter(id)) {
+    return Promise.resolve();
+  }
+  return loadSinglePhotoFace(id, loaderFactory);
+}
+
+/**
+ * Disposes off-screen/unused GPU face textures for fighters not in `activeIds`
+ * to keep mobile GPU RAM low when switching matches.
+ */
+export function disposeUnusedRealFaceTextures(activeIds: readonly FighterId[]): void {
+  const keep = new Set<FighterId>(activeIds);
+  const photoIds: PhotoFaceFighterId[] = ['father', 'samyak', 'adi', 'krish', 'utkarsh'];
+  for (const id of photoIds) {
+    if (keep.has(id)) continue;
+    const entry = cache[id];
+    if (entry.status === 'loaded') {
+      entry.rawTexture?.dispose();
+      entry.rawTexture = null;
+      entry.croppedTexture?.dispose();
+      entry.croppedTexture = null;
+      entry.status = 'idle';
+    }
+  }
+}
+
+/**
+ * Preloads and caches cropped 512x512 flat-face CanvasTextures on demand.
  */
 export function preloadRealFaceTextures(
   loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,

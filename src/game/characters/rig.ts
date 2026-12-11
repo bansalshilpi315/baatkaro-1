@@ -447,6 +447,14 @@ export function animateFighterRig(
   let rHipZ = pose.rHipZ;
   let rKneeX = pose.rKneeX;
 
+  // Snappy knockback recoil tilt on fresh impact (brief torso & head whip-back without altering hitboxes)
+  if (state.hitFlashTimer > 0 && state.action !== 'super' && state.action !== 'ko') {
+    const recoil = Math.min(1, state.hitFlashTimer / 0.14);
+    torsoRotX -= 0.2 * recoil;
+    headRotX -= 0.18 * recoil;
+    pelvisRotX -= 0.08 * recoil;
+  }
+
   let jointAlpha = 1 - Math.exp(-pose.snapRate * Math.max(dt, 0.008));
   const atkProgress =
     state.actionDuration > 0 ? Math.min(1, state.actionTimer / state.actionDuration) : 0;

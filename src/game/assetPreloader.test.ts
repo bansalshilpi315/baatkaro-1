@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   formatPreloadStatusLabel,
+  LAZY_GLB_URLS,
   PRELOAD_AUDIO_URLS,
   PRELOAD_GLB_URLS,
   PRELOAD_MAX_RETRIES,
@@ -14,33 +15,37 @@ import {
   withPreloadRetry,
 } from './assetPreloader';
 
-test('startup preloader manifest and retry constants cover all 28 assets (5 head GLBs, 10 portraits, /logo.png, 12 audio) with 3 retries', () => {
-  assert.equal(SPLASH_STAGE1_MIN_MS, 2000);
-  assert.equal(PRELOAD_MAX_RETRIES, 3);
-  assert.equal(PRELOAD_RETRY_BACKOFF_MS, 300);
-  assert.equal(STARTUP_ASSET_MANIFEST.glbModels.length, 5);
-  assert.equal(STARTUP_ASSET_MANIFEST.portraits.length, 10);
+test('lightweight startup preloader keeps initial boot <3s with ZERO upfront GLBs/audio and defers 5 head GLBs to on-demand lazy cache', () => {
+  assert.equal(SPLASH_STAGE1_MIN_MS, 650);
+  assert.equal(PRELOAD_MAX_RETRIES, 2);
+  assert.equal(PRELOAD_RETRY_BACKOFF_MS, 200);
+
+  // Zero heavy upfront loads on startup
+  assert.equal(STARTUP_ASSET_MANIFEST.glbModels.length, 0);
+  assert.equal(PRELOAD_GLB_URLS.length, 0);
+  assert.equal(STARTUP_ASSET_MANIFEST.portraits.length, 0);
+  assert.equal(PRELOAD_PORTRAIT_URLS.length, 0);
+  assert.equal(STARTUP_ASSET_MANIFEST.audioFiles.length, 0);
+  assert.equal(PRELOAD_AUDIO_URLS.length, 0);
+
+  // Only ./logo.png is preloaded for instant startup
   assert.equal(STARTUP_ASSET_MANIFEST.brandAssets.length, 1);
-  assert.equal(STARTUP_ASSET_MANIFEST.audioFiles.length, 12);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 28);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 1);
   assert.ok(STARTUP_ASSET_MANIFEST.brandAssets.includes('./logo.png'));
-  assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/bgm.mp3'));
-  assert.ok(PRELOAD_AUDIO_URLS.includes('./audio/supers/utkarsh.mp3'));
-  assert.equal(PRELOAD_GLB_URLS.includes('./models/sheru_head.glb'), false);
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/father_head.glb'));
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/samyak_head.glb'));
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/adi_head.glb'));
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/krish_head.glb'));
-  assert.ok(PRELOAD_GLB_URLS.includes('./models/utkarsh_head.glb'));
-  assert.equal(PRELOAD_PORTRAIT_URLS.length, 10);
-  assert.ok(PRELOAD_PORTRAIT_URLS.includes('./textures/faces/utkarsh.png'));
-  assert.equal(
-    formatPreloadStatusLabel(12, 28),
-    'Loading 3D Models, Portraits & Audio (12 / 28)...',
-  );
+
+  // All 5 GLB head models are tracked in LAZY_GLB_URLS (excluding procedural Sheru)
+  assert.equal(LAZY_GLB_URLS.length, 5);
+  assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);
+  assert.ok(LAZY_GLB_URLS.includes('./models/father_head.glb'));
+  assert.ok(LAZY_GLB_URLS.includes('./models/samyak_head.glb'));
+  assert.ok(LAZY_GLB_URLS.includes('./models/adi_head.glb'));
+  assert.ok(LAZY_GLB_URLS.includes('./models/krish_head.glb'));
+  assert.ok(LAZY_GLB_URLS.includes('./models/utkarsh_head.glb'));
+
+  assert.equal(formatPreloadStatusLabel(1, 1), 'Preparing Arena (1 / 1)...');
 });
 
-test('preloadStartupAssets strictly waits until 100% of assets complete without early timeout', async () => {
+test('preloadStartupAssets strictly waits until lightweight core assets finish cleanly', async () => {
   const seenPercents: number[] = [];
   let releasePendingAsset: () => void = () => {};
   let resolvedEarly = false;
@@ -50,14 +55,12 @@ test('preloadStartupAssets strictly waits until 100% of assets complete without 
       seenPercents.push(info.percent);
     },
     runLoader: async (manager) => {
-      manager.onStart?.('./models/father_head.glb', 0, 4);
-      manager.onProgress?.('./models/father_head.glb', 1, 4);
-      manager.onProgress?.('./models/samyak_head.glb', 2, 4);
-      manager.onProgress?.('./audio/bgm.mp3', 3, 4);
+      manager.onStart?.('./logo.png', 0, 2);
+      manager.onProgress?.('./logo.png', 1, 2);
       await new Promise<void>((resolve) => {
         releasePendingAsset = resolve;
       });
-      manager.onProgress?.('./textures/faces/principal_man.png', 4, 4);
+      manager.onProgress?.('./manifest.json', 2, 2);
       manager.onLoad?.();
     },
   }).then((res) => {
@@ -65,19 +68,17 @@ test('preloadStartupAssets strictly waits until 100% of assets complete without 
     return res;
   });
 
-  // Give microtasks & timers time to verify preloader does NOT resolve before the final asset finishes
   await new Promise((resolve) => setTimeout(resolve, 60));
-  assert.equal(resolvedEarly, false, 'Preloader must strictly wait for 100% asset completion');
-  assert.equal(seenPercents[seenPercents.length - 1], 75);
+  assert.equal(resolvedEarly, false, 'Preloader must wait for startup assets to finish');
+  assert.equal(seenPercents[seenPercents.length - 1], 50);
 
-  // Release final asset -> should immediately hit 100% and resolve
   releasePendingAsset();
   const res = await preloadPromise;
 
   assert.equal(res.timedOut, false);
   assert.equal(res.percent, 100);
-  assert.equal(res.loadedItems, 4);
-  assert.equal(res.totalItems, 4);
+  assert.equal(res.loadedItems, 2);
+  assert.equal(res.totalItems, 2);
   assert.equal(res.statusText, 'Arena Ready!');
   assert.equal(seenPercents[seenPercents.length - 1], 100);
 });

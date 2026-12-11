@@ -312,11 +312,10 @@ test('resolveActiveDeviceMode uses auto-detection by default and honors manual o
   assert.deepEqual(resolveActiveDeviceMode(desktopEnv), { mode: 'pc', source: 'auto' });
 });
 
-test('CrazyGames GitHub Actions workflow files are permanently deleted', () => {
+test('CrazyGames <20MB production build workflow exists in .github/workflows/crazygames-build.yml', () => {
   const workflowDir = path.join(process.cwd(), '.github', 'workflows');
-  if (fs.existsSync(workflowDir)) {
-    const files = fs.readdirSync(workflowDir);
-    const cgFiles = files.filter((f) => /crazygames/i.test(f));
-    assert.deepEqual(cgFiles, [], 'No CrazyGames workflow files should exist');
-  }
+  assert.equal(fs.existsSync(workflowDir), true);
+  const files = fs.readdirSync(workflowDir);
+  const cgFiles = files.filter((f) => /crazygames/i.test(f));
+  assert.deepEqual(cgFiles, ['crazygames-build.yml']);
 });

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   formatPreloadStatusLabel,
+  preloadStartupAssets,
   SPLASH_STAGE1_MIN_MS,
   TOTAL_STARTUP_PRELOAD_ASSETS,
-  preloadStartupAssets,
 } from '../game/assetPreloader';
+import { cgGameLoadingStart, cgGameLoadingStop } from '../utils/crazyGamesBridge';
 import { GameLogoBadge } from './GameLogoBadge';
 
 interface LoadingScreenProps {
@@ -30,7 +31,9 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
     let fadeTimer = 0;
     let finishTimer = 0;
 
-    // 1. Strict 2.0-second OG SHERU: STREET BRAWL splash timer + Stage 2 transition
+    cgGameLoadingStart();
+
+    // Fast, sleek startup (< 1.5s total to Main Menu; zero blocking 3D .glb downloads)
     const splashPromise = new Promise<void>((resolve) => {
       splashTimer = window.setTimeout(() => {
         if (cancelled) {
@@ -38,14 +41,12 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
           return;
         }
         setStage('loading');
-        // Allow Stage 2's 0-100% progress bar to sweep visibly before fading out
         stage2Timer = window.setTimeout(() => {
           resolve();
-        }, 450);
+        }, 260);
       }, SPLASH_STAGE1_MIN_MS);
     });
 
-    // 2. Strict 100% manifest preload (5 GLBs + 10 PNGs + logo.png + 12 MP3s including bgm.mp3, zero early skip)
     const assetsPromise = preloadStartupAssets({
       onProgress: (info) => {
         if (cancelled) return;
@@ -54,7 +55,6 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       },
     });
 
-    // Strictly gate dismissal behind splash completion AND 100% asset completion
     void Promise.all([splashPromise, assetsPromise]).then(() => {
       if (cancelled) return;
       setAssetProgress(100);
@@ -64,9 +64,12 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
         if (cancelled) return;
         setFadingOut(true);
         finishTimer = window.setTimeout(() => {
-          if (!cancelled) onCompleteRef.current();
-        }, 320);
-      }, 220);
+          if (!cancelled) {
+            cgGameLoadingStop();
+            onCompleteRef.current();
+          }
+        }, 220);
+      }, 120);
     });
 
     return () => {
@@ -78,14 +81,13 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
     };
   }, []);
 
-  // Smooth horizontal bar sweep once Stage 2 becomes visible
   useEffect(() => {
     if (stage !== 'loading') return;
     let rafId = 0;
     const tick = () => {
       setDisplayProgress((prev) => {
         if (prev >= assetProgress) return prev;
-        const step = Math.max(2, Math.ceil((assetProgress - prev) * 0.28));
+        const step = Math.max(4, Math.ceil((assetProgress - prev) * 0.38));
         return Math.min(assetProgress, prev + step);
       });
       rafId = requestAnimationFrame(tick);
@@ -100,7 +102,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       aria-live="polite"
       data-testid="startup-preloader"
       data-stage={stage}
-      className={`safe-pad-modal fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] flex-col items-center justify-center overflow-hidden bg-[#0a0807] transition-opacity duration-300 ${
+      className={`safe-pad-modal fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] flex-col items-center justify-center overflow-hidden bg-[#0a0807] transition-opacity duration-200 ${
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >

@@ -271,8 +271,11 @@ export class DesiAudioEngine {
   public unlock(): void {
     if (!this.bootReady || this.portraitBlocked) return;
     this.ensureContext();
-    void this.preloadAllSuperAudios().then(() => {
-      // If bgm.mp3 decoded right after first user gesture and music is active/desired, start gapless MP3 cleanly
+    // Lazy audio startup: load ONLY BGM + KO clip on user gesture; fighter Super MP3s load on demand
+    void Promise.all([
+      this.preloadBgmAudio(),
+      this.preloadSuperAudio(DAHI_KO_AUDIO_URL),
+    ]).then(() => {
       if (
         this.bootReady &&
         !this.portraitBlocked &&
@@ -1114,6 +1117,105 @@ export class DesiAudioEngine {
     osc.start(now);
     osc.stop(now + 0.25);
     this.playNoiseBurst(0.15, 920, 0.3);
+  }
+
+  public playHeavyKick(): void {
+    const ctx = this.ensureSfxContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Deep sub-kick chest thump + sharp mid-crack snap
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(this.pitchJitter(160), now);
+    sub.frequency.exponentialRampToValueAtTime(36, now + 0.19);
+    subGain.gain.setValueAtTime(0.38, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+    sub.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 0.22);
+
+    const crack = ctx.createOscillator();
+    const crackGain = ctx.createGain();
+    crack.type = 'triangle';
+    crack.frequency.setValueAtTime(this.pitchJitter(360), now);
+    crack.frequency.exponentialRampToValueAtTime(82, now + 0.085);
+    crackGain.gain.setValueAtTime(0.24, now);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+    crack.connect(crackGain);
+    crackGain.connect(ctx.destination);
+    crack.start(now);
+    crack.stop(now + 0.1);
+
+    this.playNoiseBurst(0.12, 1280, 0.28);
+  }
+
+  public playGrabSlam(): void {
+    const ctx = this.ensureSfxContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Seismic floor-impact drop + gritty dust rumble
+    const boom = ctx.createOscillator();
+    const boomGain = ctx.createGain();
+    boom.type = 'triangle';
+    boom.frequency.setValueAtTime(this.pitchJitter(120), now);
+    boom.frequency.exponentialRampToValueAtTime(28, now + 0.28);
+    boomGain.gain.setValueAtTime(0.42, now);
+    boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    boom.connect(boomGain);
+    boomGain.connect(ctx.destination);
+    boom.start(now);
+    boom.stop(now + 0.32);
+
+    this.playNoiseBurst(0.2, 520, 0.32);
+  }
+
+  public playCoinChime(): void {
+    const ctx = this.ensureSfxContext(true);
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Bright arcade twin-chime (B5 -> E6)
+    const freqs = [987.77, 1318.51];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t = now + idx * 0.065;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === 1 ? 0.28 : 0.11));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+
+  public playKoBell(): void {
+    const ctx = this.ensureSfxContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Metallic boxing/arcade KO ring bell (double strike with harmonic partials)
+    const strikeOffsets = [0, 0.16];
+    const partials = [880, 1760, 2637];
+    for (const offset of strikeOffsets) {
+      for (let i = 0; i < partials.length; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const t = now + offset;
+        osc.frequency.setValueAtTime(partials[i], t);
+        const amp = i === 0 ? 0.18 : i === 1 ? 0.09 : 0.045;
+        const dur = i === 0 ? 0.55 : 0.32;
+        gain.gain.setValueAtTime(amp, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+    }
   }
 
   public playBlock(): void {

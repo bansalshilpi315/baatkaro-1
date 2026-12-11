@@ -25,27 +25,33 @@ function walkSourceFiles(dir: string): string[] {
   return results;
 }
 
-test('zero CrazyGames SDK files, imports, or references remain in index.html or src/', () => {
+test('index.html has zero CrazyGames/Poki script tags and legacy SDK files stay deleted', () => {
   assert.equal(
     fs.existsSync(path.join(ROOT_DIR, 'src', 'game', 'crazyGamesSdk.ts')),
     false,
-    'crazyGamesSdk.ts must be deleted',
+    'legacy crazyGamesSdk.ts must remain deleted',
+  );
+  assert.equal(
+    fs.existsSync(path.join(ROOT_DIR, 'src', 'game', 'pokiSdk.ts')),
+    false,
+    'legacy pokiSdk.ts must be deleted',
   );
 
   const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.equal(/crazygames/i.test(indexHtml), false, 'index.html must not reference CrazyGames');
+  assert.equal(/crazygames/i.test(indexHtml), false, 'index.html must not embed CrazyGames SDK script yet');
+  assert.equal(/poki/i.test(indexHtml), false, 'index.html must not reference Poki');
 
   const files = walkSourceFiles(path.join(ROOT_DIR, 'src')).filter(
     (file) => !file.endsWith('.test.ts') && !file.endsWith('.test.tsx'),
   );
-  const pattern = /crazygames|CG_SDK|loadingStart|loadingStop|gameplayStart|gameplayStop|addSettingsChangeListener|SDK\.data/i;
+  const forbiddenPattern = /pokiSdk|PokiSDK|isPokiSdkReady|SDK\.data|addSettingsChangeListener/i;
 
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf8');
     assert.equal(
-      pattern.test(content),
+      forbiddenPattern.test(content),
       false,
-      `Found forbidden CrazyGames reference in ${path.relative(ROOT_DIR, file)}`,
+      `Found forbidden legacy SDK reference in ${path.relative(ROOT_DIR, file)}`,
     );
   }
 });

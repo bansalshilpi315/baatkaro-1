@@ -51,7 +51,7 @@ test('PART 1: Dynamic roster count equals 10 and zero stale hardcoded "7 Fighter
 });
 
 test('PART 2: AudioEngine strictly suppresses BGM during boot & portrait block and removes legacy synth BGM', () => {
-  assert.equal(PRELOAD_MAX_RETRIES, 3);
+  assert.equal(PRELOAD_MAX_RETRIES, 2);
   const audioSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/game/audio.ts'), 'utf8');
   assert.equal(audioSrc.includes('musicTimer'), false, 'Legacy synth musicTimer must be removed');
   assert.equal(audioSrc.includes('pauseSynthMusicTimer'), false, 'Legacy pauseSynthMusicTimer must be removed');
