@@ -18,11 +18,13 @@ import {
 } from '../game/virtualJoystick';
 import { FighterPortrait } from './FighterPortrait';
 import { FullscreenButton } from './FullscreenButton';
+import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 import {
   getActionButtonHints,
   shouldShowTouchControls,
   type DeviceMode,
 } from '../game/deviceMode';
+import type { ThemeId } from '../game/theme';
 import type { TutorialMobileHighlight } from '../game/tutorialState';
 
 import type { ActiveAuraFlags } from '../game/endgameProgression';
@@ -49,6 +51,8 @@ interface FightHudProps {
   endlessTransitionBanner?: EndlessTransitionBanner | null;
   isFullscreen: boolean;
   fullscreenSupported: boolean;
+  themeId: ThemeId;
+  onCycleTheme: () => void;
   onPause: () => void;
   onToggleGlobalMute: () => void;
   onToggleFullscreen: () => void;
@@ -137,6 +141,8 @@ export function FightHud({
   endlessTransitionBanner = null,
   isFullscreen,
   fullscreenSupported,
+  themeId,
+  onCycleTheme,
   onPause,
   onToggleGlobalMute,
   onToggleFullscreen,
@@ -327,8 +333,8 @@ export function FightHud({
         <div className="mx-auto flex w-full max-w-6xl items-start gap-2 sm:gap-3">
           {/* ---------------- LEFT: P1 PORTRAIT + HP + ROUNDS + SHAKTI ---------------- */}
           <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-2.5">
-            {/* Far-Left Square Portrait with Thin Gold Border */}
-            <div className="hud-portrait relative h-14 w-14 shrink-0 overflow-hidden rounded-sm border-2 border-[#facc15] bg-[#14100d] shadow-[0_3px_12px_rgba(0,0,0,0.75)] sm:h-16 sm:w-16">
+            {/* Far-Left Rounded Glassmorphic Portrait */}
+            <div className="hud-portrait relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--theme-primary)] bg-[#0f1422]/85 shadow-[0_6px_18px_rgba(0,0,0,0.65),0_0_14px_var(--theme-glow)] sm:h-16 sm:w-16">
               <FighterPortrait
                 id={p1Id}
                 alt={p1Cfg.name}
@@ -340,10 +346,10 @@ export function FightHud({
               {/* Fighter Name + P1 Tag + Live Current/Max HP */}
               <div className="mb-1 flex items-baseline justify-between gap-2 px-0.5">
                 <div className="flex min-w-0 items-baseline gap-1.5">
-                  <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[#facc15] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
+                  <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
                     {leftRoleLabel}
                   </span>
-                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] sm:text-xl">
+                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:text-xl">
                     {p1Cfg.name}
                   </span>
                 </div>
@@ -356,14 +362,14 @@ export function FightHud({
                 </span>
               </div>
 
-              {/* Thick Skewed Golden-Yellow HP Bar + Smooth Red Trailing Damage Indicator */}
+              {/* Sleek Glassmorphic Skewed HP Bar + Smooth Red Trailing Damage Indicator */}
               <div
                 data-testid="p1-hp-bar"
-                className="hud-hp-bar relative h-4 w-full -skew-x-[12deg] overflow-hidden border-2 border-[#facc15]/90 bg-[#1a130e]/90 shadow-[0_3px_10px_rgba(0,0,0,0.65)] sm:h-5"
+                className="hud-hp-bar relative h-4 w-full -skew-x-[12deg] overflow-hidden rounded-md border border-[var(--theme-primary)]/85 bg-[#0f1422]/82 shadow-[0_6px_16px_rgba(0,0,0,0.6),0_0_10px_var(--theme-bg-tint)] backdrop-blur-xs sm:h-5"
               >
                 {/* Red trailing damage bar */}
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#dc2626] transition-[width] duration-300 ease-out"
+                  className="theme-hp-trailing absolute inset-y-0 left-0 bg-gradient-to-b from-[#ef4444] to-[#b91c1c]"
                   style={{ width: `${p1Trail}%` }}
                 />
                 {/* Golden-yellow active health fill */}
@@ -395,8 +401,8 @@ export function FightHud({
                           data-won={won ? 'true' : 'false'}
                           className={`hud-round-dot h-3 w-3 rounded-full border-[1.5px] transition-all duration-200 ${
                             won
-                              ? 'border-[#fef9c3] bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.95)]'
-                              : 'border-[#facc15]/60 bg-black/65'
+                              ? 'border-white bg-[var(--theme-primary)] shadow-[0_0_10px_var(--theme-glow)]'
+                              : 'border-[var(--theme-primary)]/55 bg-[#0f1422]/75'
                           }`}
                         />
                       );
@@ -404,7 +410,7 @@ export function FightHud({
                   {p1SuperReady && (
                     <span
                       data-testid="p1-shakti-ready"
-                      className="hud-shakti-ready-text ml-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs"
+                      className="hud-shakti-ready-text ml-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs"
                     >
                       SHAKTI READY!
                     </span>
@@ -412,20 +418,20 @@ export function FightHud({
                 </div>
               )}
 
-              {/* Sleek Emerald-to-Gold Shakti Bar */}
+              {/* Sleek Emerald-to-Theme Shakti Bar */}
               <div
                 data-testid="p1-shakti-bar"
-                className={`hud-shakti-bar mt-1 h-2 w-full -skew-x-[12deg] overflow-hidden border bg-black/75 transition-all ${
+                className={`hud-shakti-bar mt-1 h-2 w-full -skew-x-[12deg] overflow-hidden rounded-sm border bg-[#0f1422]/80 transition-all ${
                   p1SuperReady
-                    ? 'shakti-ready-pulse border-[#fef08a]'
-                    : 'border-white/25'
+                    ? 'shakti-ready-pulse border-[var(--theme-primary)]'
+                    : 'border-white/20'
                 }`}
               >
                 <div
                   className={`h-full transition-[width] duration-150 ${
                     p1SuperReady
-                      ? 'bg-gradient-to-r from-[#fde047] via-[#facc15] to-[#fef08a]'
-                      : 'bg-gradient-to-r from-[#059669] via-[#10b981] to-[#facc15]'
+                      ? 'bg-gradient-to-r from-[#fef08a] via-[var(--theme-primary)] to-[var(--theme-secondary)]'
+                      : 'bg-gradient-to-r from-[#059669] via-[#10b981] to-[var(--theme-primary)]'
                   }`}
                   style={{ width: `${Math.min(100, hud.p1Shakti)}%` }}
                 />
@@ -436,17 +442,17 @@ export function FightHud({
                   className="mt-1 flex flex-wrap items-center gap-1"
                 >
                   {powerFistsActive && (
-                    <span className="border border-[#fb923c]/80 bg-[#7c2d12]/85 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fed7aa]">
+                    <span className="rounded-md border border-[#fb923c]/70 bg-[#0f1422]/80 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fed7aa] backdrop-blur-xs">
                       +20% FISTS
                     </span>
                   )}
                   {activeAuras?.goldenLightning && (
-                    <span className="border border-[#facc15]/80 bg-[#713f12]/85 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fef08a]">
+                    <span className="rounded-md border border-[var(--theme-primary)]/75 bg-[#0f1422]/80 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fef08a] backdrop-blur-xs">
                       LIGHTNING AURA
                     </span>
                   )}
                   {activeAuras?.firePunch && (
-                    <span className="border border-[#f97316]/80 bg-[#7c2d12]/85 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#ffedd5]">
+                    <span className="rounded-md border border-[#f97316]/75 bg-[#0f1422]/80 px-1.5 py-0.2 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#ffedd5] backdrop-blur-xs">
                       FIRE TRAIL
                     </span>
                   )}
@@ -455,35 +461,43 @@ export function FightHud({
             </div>
           </div>
 
-          {/* ---------------- CENTER: CRISP WHITE 60s TIMER + PAUSE BUTTON ---------------- */}
+          {/* ---------------- CENTER: CRISP 60s TIMER + PAUSE & THEME SWITCHER ---------------- */}
           <div className="flex shrink-0 flex-col items-center px-1 sm:px-2">
             <div
               data-testid="hud-timer"
-              className={`hud-timer-num font-display text-4xl font-extrabold leading-none tracking-tight drop-shadow-[0_3px_6px_rgba(0,0,0,0.95)] sm:text-5xl ${
+              className={`hud-timer-num font-display text-4xl font-extrabold leading-none tracking-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] sm:text-5xl ${
                 timerUrgent ? 'text-[#f87171]' : 'text-white'
               }`}
             >
               {String(hud.roundTime).padStart(2, '0')}
             </div>
-            <button
-              type="button"
-              onClick={onPause}
-              aria-label="Pause Game"
-              data-testid="hud-pause-btn"
-              className="hud-pause-btn pointer-events-auto mt-1 flex h-7 w-9 cursor-pointer items-center justify-center rounded-md border border-white/35 bg-black/55 text-white backdrop-blur-sm transition hover:border-[#facc15] hover:bg-black/75 hover:text-[#facc15]"
-            >
-              <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            </button>
+            <div className="pointer-events-auto mt-1 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onPause}
+                aria-label="Pause Game"
+                data-testid="hud-pause-btn"
+                className="hud-pause-btn arcade-glass-btn flex h-7 w-9 cursor-pointer items-center justify-center rounded-lg text-white transition active:scale-[0.94] hover:text-[var(--theme-primary)]"
+              >
+                <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              </button>
+              <ThemeSwitcherButton
+                themeId={themeId}
+                onCycleTheme={onCycleTheme}
+                compact
+                extraClassName="hud-util-btn"
+              />
+            </div>
             {hud.isEndlessMode && (
               <div
                 data-testid="hud-endless-streak"
-                className="mt-0.5 whitespace-nowrap border border-[#facc15]/70 bg-[#7c2d12]/90 px-1.5 py-0.5 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[#fef08a]"
+                className="arcade-glass-accent mt-1 whitespace-nowrap rounded-lg px-2 py-0.5 font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)]"
               >
                 STREAK {hud.endlessStreak ?? 0} · BEST {hud.endlessBestStreak ?? 0}
               </div>
             )}
             {isOnline && roomCode && (
-              <div className="mt-0.5 rounded bg-black/65 px-1.5 py-0.5 font-mono-num text-[9px] font-bold tracking-wider text-[#86efac]">
+              <div className="arcade-glass mt-1 rounded-md px-1.5 py-0.5 font-mono-num text-[9px] font-bold tracking-wider text-[#86efac]">
                 #{roomCode}
               </div>
             )}
@@ -502,23 +516,23 @@ export function FightHud({
                   {p2HpDisplay} / {p2MaxHpDisplay}
                 </span>
                 <div className="flex min-w-0 items-baseline justify-end gap-1.5">
-                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] sm:text-xl">
+                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:text-xl">
                     {p2Cfg.name}
                   </span>
-                  <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[#facc15] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
+                  <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
                     {rightRoleLabel}
                   </span>
                 </div>
               </div>
 
-              {/* Thick Skewed Golden-Yellow HP Bar (Drains Right-to-Left) */}
+              {/* Sleek Glassmorphic Skewed HP Bar (Drains Right-to-Left) */}
               <div
                 data-testid="p2-hp-bar"
-                className="hud-hp-bar relative h-4 w-full skew-x-[12deg] overflow-hidden border-2 border-[#facc15]/90 bg-[#1a130e]/90 shadow-[0_3px_10px_rgba(0,0,0,0.65)] sm:h-5"
+                className="hud-hp-bar relative h-4 w-full skew-x-[12deg] overflow-hidden rounded-md border border-[var(--theme-primary)]/85 bg-[#0f1422]/82 shadow-[0_6px_16px_rgba(0,0,0,0.6),0_0_10px_var(--theme-bg-tint)] backdrop-blur-xs sm:h-5"
               >
                 {/* Red trailing damage bar */}
                 <div
-                  className="absolute inset-y-0 right-0 bg-[#dc2626] transition-[width] duration-300 ease-out"
+                  className="theme-hp-trailing absolute inset-y-0 right-0 bg-gradient-to-b from-[#ef4444] to-[#b91c1c]"
                   style={{ width: `${p2Trail}%` }}
                 />
                 {/* Golden-yellow active health fill */}
@@ -541,7 +555,7 @@ export function FightHud({
                   }
                 >
                   {p2SuperReady && (
-                    <span className="hud-shakti-ready-text mr-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs">
+                    <span className="hud-shakti-ready-text mr-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs">
                       SHAKTI READY!
                     </span>
                   )}
@@ -554,8 +568,8 @@ export function FightHud({
                           data-won={won ? 'true' : 'false'}
                           className={`hud-round-dot h-3 w-3 rounded-full border-[1.5px] transition-all duration-200 ${
                             won
-                              ? 'border-[#fef9c3] bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.95)]'
-                              : 'border-[#facc15]/60 bg-black/65'
+                              ? 'border-white bg-[var(--theme-primary)] shadow-[0_0_10px_var(--theme-glow)]'
+                              : 'border-[var(--theme-primary)]/55 bg-[#0f1422]/75'
                           }`}
                         />
                       );
@@ -563,28 +577,28 @@ export function FightHud({
                 </div>
               )}
 
-              {/* Sleek Emerald-to-Gold Shakti Bar (Fills Right-to-Left) */}
+              {/* Sleek Emerald-to-Theme Shakti Bar (Fills Right-to-Left) */}
               <div
                 data-testid="p2-shakti-bar"
-                className={`hud-shakti-bar mt-1 flex h-2 w-full skew-x-[12deg] justify-end overflow-hidden border bg-black/75 transition-all ${
+                className={`hud-shakti-bar mt-1 flex h-2 w-full skew-x-[12deg] justify-end overflow-hidden rounded-sm border bg-[#0f1422]/80 transition-all ${
                   p2SuperReady
-                    ? 'shakti-ready-pulse border-[#fef08a]'
-                    : 'border-white/25'
+                    ? 'shakti-ready-pulse border-[var(--theme-primary)]'
+                    : 'border-white/20'
                 }`}
               >
                 <div
                   className={`h-full transition-[width] duration-150 ${
                     p2SuperReady
-                      ? 'bg-gradient-to-l from-[#fde047] via-[#facc15] to-[#fef08a]'
-                      : 'bg-gradient-to-l from-[#059669] via-[#10b981] to-[#facc15]'
+                      ? 'bg-gradient-to-l from-[#fef08a] via-[var(--theme-primary)] to-[var(--theme-secondary)]'
+                      : 'bg-gradient-to-l from-[#059669] via-[#10b981] to-[var(--theme-primary)]'
                   }`}
                   style={{ width: `${Math.min(100, hud.p2Shakti)}%` }}
                 />
               </div>
             </div>
 
-            {/* Far-Right Square Portrait with Thin Gold Border */}
-            <div className="hud-portrait relative h-14 w-14 shrink-0 overflow-hidden rounded-sm border-2 border-[#facc15] bg-[#14100d] shadow-[0_3px_12px_rgba(0,0,0,0.75)] sm:h-16 sm:w-16">
+            {/* Far-Right Rounded Glassmorphic Portrait */}
+            <div className="hud-portrait relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--theme-primary)] bg-[#0f1422]/85 shadow-[0_6px_18px_rgba(0,0,0,0.65),0_0_14px_var(--theme-glow)] sm:h-16 sm:w-16">
               <FighterPortrait
                 id={p2Id}
                 alt={p2Cfg.name}
@@ -607,10 +621,10 @@ export function FightHud({
                 aria-label={globalMuted ? 'Unmute All Audio' : 'Mute All Audio'}
                 aria-pressed={globalMuted}
                 title={globalMuted ? 'Unmute All Audio (M)' : 'Mute All Audio (M)'}
-                className={`hud-util-btn flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 bg-[#14100d]/90 transition-colors hover:border-[#facc15] hover:text-[#facc15] ${
+                className={`hud-util-btn arcade-glass-btn flex h-7 w-7 cursor-pointer items-center justify-center rounded-full active:scale-[0.94] hover:text-[var(--theme-primary)] ${
                   globalMuted
-                    ? 'border-[#f87171]/80 text-[#f87171]'
-                    : 'border-white/40 text-white'
+                    ? '!border-[#f87171]/80 text-[#f87171]'
+                    : 'text-white'
                 }`}
               >
                 {globalMuted ? (
@@ -712,7 +726,7 @@ export function FightHud({
               type="button"
               data-testid="skip-intro-btn"
               onClick={onSkipIntro}
-              className="flex cursor-pointer items-center gap-1 rounded-md border border-[#facc15]/70 bg-[#140e0b]/75 px-3 py-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#fde68a] backdrop-blur-xs transition hover:border-[#facc15] hover:bg-[#facc15] hover:text-[#110b08] sm:text-xs"
+              className="arcade-glass-btn flex cursor-pointer items-center gap-1 rounded-xl px-3.5 py-1.5 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--theme-primary)] active:scale-[0.95] sm:text-xs"
             >
               <span>Tap to Skip</span>
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -739,7 +753,7 @@ export function FightHud({
                 : 'super-banner-prewarmed'
             }
             data-visible={superBannerVisible ? 'true' : 'false'}
-            className={`pointer-events-none fixed inset-x-0 bottom-[10%] z-30 border-y-[3px] border-[#facc15] bg-[#0b0806]/90 shadow-[0_10px_36px_rgba(0,0,0,0.85)] transition-opacity duration-150 ${
+            className={`pointer-events-none fixed inset-x-0 bottom-[10%] z-30 border-y-2 border-[var(--theme-primary)] bg-[#0b0e17]/88 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_24px_var(--theme-glow)] backdrop-blur-md transition-opacity duration-150 ${
               superBannerVisible ? 'super-strip-in visible opacity-100' : 'invisible opacity-0'
             }`}
           >
@@ -748,7 +762,7 @@ export function FightHud({
                 bannerData.slot === 1 ? 'flex-row-reverse text-right' : 'flex-row text-left'
               }`}
             >
-              <div className="hud-super-portrait relative h-14 w-14 shrink-0 overflow-hidden border-2 border-[#facc15] bg-[#16100c] shadow-[0_0_18px_rgba(250,204,21,0.55)] sm:h-20 sm:w-20">
+              <div className="hud-super-portrait relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--theme-primary)] bg-[#0f1422] shadow-[0_0_20px_var(--theme-glow)] sm:h-20 sm:w-20">
                 <FighterPortrait
                   id={bannerData.fighterId}
                   alt={bannerData.fighterName}
@@ -759,7 +773,7 @@ export function FightHud({
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="font-display text-xs font-extrabold uppercase tracking-[0.26em] text-[#facc15] sm:text-sm">
+                <div className="font-display text-xs font-extrabold uppercase tracking-[0.26em] text-[var(--theme-primary)] sm:text-sm">
                   {bannerData.fighterName} · SUPER POWER
                 </div>
                 <div className="hud-super-title news-stroke truncate font-display text-3xl font-extrabold uppercase italic leading-none tracking-wider text-white sm:text-6xl">
@@ -798,17 +812,17 @@ export function FightHud({
           data-testid="endless-transition-banner"
           className="pointer-events-none fixed inset-0 z-35 flex items-center justify-center px-4"
         >
-          <div className="border-3 border-[#facc15] bg-[#140e0b]/94 px-6 py-4 text-center shadow-[0_16px_42px_rgba(0,0,0,0.88),6px_6px_0_#dc2626]">
+          <div className="arcade-glass-accent rounded-2xl px-6 py-4 text-center">
             <div className="font-display text-xs font-extrabold uppercase tracking-[0.24em] text-[#4ade80]">
               ENDLESS WIN STREAK: {endlessTransitionBanner.streak}
             </div>
-            <div className="news-stroke mt-1 font-display text-3xl font-extrabold uppercase italic tracking-wider text-[#facc15] sm:text-5xl">
+            <div className="news-stroke mt-1 font-display text-3xl font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)] sm:text-5xl">
               NEXT: {endlessTransitionBanner.nextOpponentName}!
             </div>
-            <div className="mt-1.5 flex items-center justify-center gap-3 font-mono-num text-xs font-extrabold uppercase text-[#fef3c7] sm:text-sm">
+            <div className="mt-1.5 flex items-center justify-center gap-3 font-mono-num text-xs font-extrabold uppercase text-white/90 sm:text-sm">
               <span className="text-[#4ade80]">+30% HP RECOVERED</span>
               <span className="text-white/40">·</span>
-              <span className="text-[#facc15]">+{endlessTransitionBanner.coinsEarned} COINS</span>
+              <span className="text-[var(--theme-primary)]">+{endlessTransitionBanner.coinsEarned} COINS</span>
             </div>
           </div>
         </div>
@@ -1092,7 +1106,7 @@ export function FightHud({
           data-testid="tv-remote-legend"
           className="tv-legend-bar pointer-events-none fixed inset-x-0 bottom-4 z-25 flex justify-start px-5 md:justify-center"
         >
-          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border border-[#facc15]/55 bg-[#0e0a07]/82 px-3.5 py-1.5 font-mono-num text-xs font-bold tracking-wide text-[#fef08a] shadow-[0_6px_20px_rgba(0,0,0,0.65)] backdrop-blur-xs">
+          <div className="arcade-glass-accent flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl px-3.5 py-1.5 font-mono-num text-xs font-bold tracking-wide text-[var(--theme-primary)]">
             <span>[4/6] Move</span>
             <span className="text-white/35" aria-hidden="true">•</span>
             <span>[2] Jump</span>

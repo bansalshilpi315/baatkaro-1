@@ -46,10 +46,10 @@ export function FullscreenButton({
         onPointerDown={handlePointerDown}
         onTouchStart={handleTouchStart}
         onClick={handleClick}
-        className={`hud-util-btn flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 transition-colors ${
+        className={`hud-util-btn arcade-glass-btn flex h-7 w-7 cursor-pointer items-center justify-center rounded-full active:scale-[0.94] ${
           isFullscreen
-            ? 'border-[#facc15] bg-[#facc15] text-[#110b08]'
-            : 'border-white/40 bg-[#14100d]/90 text-white hover:border-[#facc15] hover:text-[#facc15]'
+            ? 'border-[var(--theme-primary)] text-[var(--theme-primary)]'
+            : 'text-white/90 hover:text-[var(--theme-primary)]'
         }`}
       >
         {isFullscreen ? (
@@ -72,10 +72,10 @@ export function FullscreenButton({
         onPointerDown={handlePointerDown}
         onTouchStart={handleTouchStart}
         onClick={handleClick}
-        className={`select-util-btn flex h-9 w-9 cursor-pointer shrink-0 items-center justify-center border-2 shadow-[3px_3px_0_#0f0a06] transition-colors ${
+        className={`select-util-btn arcade-glass-btn flex h-9 w-9 cursor-pointer shrink-0 items-center justify-center rounded-xl active:scale-[0.94] ${
           isFullscreen
-            ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
-            : 'border-[#facc15] bg-[#14100d]/92 text-[#facc15] hover:bg-[#facc15] hover:text-[#0f0a06]'
+            ? 'border-[var(--theme-primary)] text-[var(--theme-primary)]'
+            : 'text-[var(--theme-primary)]'
         }`}
       >
         {isFullscreen ? (
@@ -87,7 +87,7 @@ export function FullscreenButton({
     );
   }
 
-  // Title screen square utility button
+  // Title screen glass utility button
   return (
     <button
       type="button"
@@ -98,10 +98,10 @@ export function FullscreenButton({
       onPointerDown={handlePointerDown}
       onTouchStart={handleTouchStart}
       onClick={handleClick}
-      className={`title-util-btn flex h-10 w-10 cursor-pointer shrink-0 items-center justify-center border-2 transition-colors ${
+      className={`title-util-btn arcade-glass-btn flex h-10 w-10 cursor-pointer shrink-0 items-center justify-center rounded-xl active:scale-[0.94] ${
         isFullscreen
-          ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
-          : 'border-[#facc15] bg-[#14100d]/90 text-[#facc15] hover:bg-[#facc15] hover:text-[#0f0a06]'
+          ? 'border-[var(--theme-primary)] text-[var(--theme-primary)]'
+          : 'text-[var(--theme-primary)]'
       }`}
     >
       {isFullscreen ? (

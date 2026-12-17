@@ -40,9 +40,11 @@ import {
   STAGE_UNLOCK_COSTS,
   type PlayerProfile,
 } from '../game/playerAccount';
+import type { ThemeId } from '../game/theme';
 import type { Difficulty, FighterId, StageId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 import { FullscreenButton } from './FullscreenButton';
+import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 import { UnlockFighterModal, type RewardedAdFighterResult } from './UnlockFighterModal';
 
 interface SelectScreenProps {
@@ -57,6 +59,7 @@ interface SelectScreenProps {
   endgameState: EndgameState;
   boosters: MatchBoosters;
   boosterAdBusy?: boolean;
+  themeId: ThemeId;
   globalMuted: boolean;
   isFullscreen: boolean;
   fullscreenSupported: boolean;
@@ -76,6 +79,7 @@ interface SelectScreenProps {
   onWatchFreeCoinsAd: () => Promise<boolean>;
   freeCoinsAdBusy?: boolean;
   onUnlockStage: (stageNumber: number) => void;
+  onCycleTheme: () => void;
   onToggleGlobalMute: () => void;
   onToggleFullscreen: () => void;
   onOpenHowToPlay: () => void;
@@ -114,6 +118,7 @@ export function SelectScreen({
   endgameState,
   boosters,
   boosterAdBusy = false,
+  themeId,
   globalMuted,
   isFullscreen,
   fullscreenSupported,
@@ -130,6 +135,7 @@ export function SelectScreen({
   onWatchFreeCoinsAd,
   freeCoinsAdBusy = false,
   onUnlockStage,
+  onCycleTheme,
   onToggleGlobalMute,
   onToggleFullscreen,
   onOpenHowToPlay,
@@ -197,11 +203,11 @@ export function SelectScreen({
     <div className="safe-pad-select pointer-events-none fixed inset-0 z-30 flex h-[100dvh] w-full flex-col justify-between overflow-hidden select-none touch-none sm:px-5 sm:py-3.5">
       {/* TOP BROADCAST HEADER */}
       <header className="select-header pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-1.5 sm:gap-2">
-        <div className="select-header-badge flex min-w-0 items-center gap-1.5 border-2 border-[#facc15] bg-[#120d0a]/90 px-2 py-1.5 shadow-[4px_4px_0_#0f0a06] sm:gap-2 sm:px-3">
+        <div className="select-header-badge arcade-glass-accent flex min-w-0 items-center gap-1.5 rounded-2xl px-2 py-1.5 sm:gap-2 sm:px-3">
           {isOnline ? (
             <span
               data-testid="select-mode-indicator"
-              className="select-mode-pill flex shrink-0 items-center gap-1 bg-[#16a34a] px-1.5 py-0.5 font-display text-xs font-extrabold tracking-widest text-white sm:gap-1.5 sm:px-2"
+              className="select-mode-pill flex shrink-0 items-center gap-1 rounded-lg bg-[#16a34a] px-1.5 py-0.5 font-display text-xs font-extrabold tracking-widest text-white sm:gap-1.5 sm:px-2"
             >
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-white sm:h-2 sm:w-2" aria-hidden="true" />
               {`ONLINE 2P · #${roomCode}`}
@@ -211,15 +217,17 @@ export function SelectScreen({
               data-testid="select-mode-indicator"
               role="group"
               aria-label="Game Mode"
-              className="flex shrink-0 items-center border border-white/20 bg-black/50 p-0.5"
+              className="flex shrink-0 items-center rounded-xl border border-white/15 bg-black/45 p-0.5"
             >
               <button
                 type="button"
                 data-testid="mode-normal-btn"
                 aria-pressed={!isEndless}
                 onClick={() => onChangeGameMode('normal')}
-                className={`cursor-pointer px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:px-2 sm:text-xs ${
-                  !isEndless ? 'bg-[#dc2626] text-white' : 'text-[#d6d3d1] hover:text-white'
+                className={`cursor-pointer rounded-lg px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition active:scale-[0.96] sm:px-2 sm:text-xs ${
+                  !isEndless
+                    ? 'bg-[#dc2626] text-white shadow-[0_2px_10px_rgba(220,38,38,0.45)]'
+                    : 'text-[#d6d3d1] hover:text-white'
                 }`}
               >
                 VS CPU
@@ -230,26 +238,28 @@ export function SelectScreen({
                 aria-pressed={isEndless}
                 onClick={() => onChangeGameMode('endless')}
                 title={`Endless Survival Mode (Entry: ${formatCoins(ENDLESS_ENTRY_COIN_COST)} Coins)`}
-                className={`inline-flex cursor-pointer items-center gap-1 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:px-2 sm:text-xs ${
-                  isEndless ? 'bg-[#ea580c] text-white' : 'text-[#fde68a] hover:text-white'
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition active:scale-[0.96] sm:px-2 sm:text-xs ${
+                  isEndless
+                    ? 'bg-gradient-to-r from-[#ea580c] to-[#dc2626] text-white shadow-[0_2px_10px_rgba(234,88,12,0.5)]'
+                    : 'text-[var(--theme-primary)] hover:text-white'
                 }`}
               >
                 <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>ENDLESS</span>
-                <span className="hidden bg-black/50 px-1 py-0.2 font-mono-num text-[9px] font-extrabold text-[#facc15] md:inline">
+                <span className="hidden rounded bg-black/50 px-1 py-0.2 font-mono-num text-[9px] font-extrabold text-[var(--theme-primary)] md:inline">
                   {formatCoins(ENDLESS_ENTRY_COIN_COST)}
                 </span>
               </button>
             </div>
           )}
 
-          <h1 className="select-header-title hidden truncate font-display text-lg font-extrabold uppercase italic tracking-wider text-[#facc15] sm:block sm:text-2xl">
+          <h1 className="select-header-title hidden truncate font-display text-lg font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)] sm:block sm:text-2xl">
             {isEndless ? 'ENDLESS SURVIVAL' : 'SELECT FIGHTERS'}
           </h1>
 
           <span
             data-testid="select-coins-badge"
-            className="select-header-coins inline-flex shrink-0 items-center gap-1 border-l border-white/20 pl-2 font-mono-num text-xs font-extrabold text-[#facc15] sm:pl-2.5"
+            className="select-header-coins inline-flex shrink-0 items-center gap-1 border-l border-white/15 pl-2 font-mono-num text-xs font-extrabold text-[var(--theme-primary)] sm:pl-2.5"
           >
             <Coins className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{formatCoins(safeCoins)}</span>
@@ -262,10 +272,10 @@ export function SelectScreen({
               data-testid="open-aura-shop-btn"
               onClick={onOpenAuraShop}
               title="Equip 3-Match Visual Auras (Golden Lightning & Fire Punch Trail)"
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition sm:text-xs ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider transition active:scale-[0.96] sm:text-xs ${
                 hasAnyAura
-                  ? 'border-[#facc15] bg-[#713f12]/90 text-[#fef08a] hover:bg-[#a16207]'
-                  : 'border-[#facc15]/65 bg-[#1e1510] text-[#facc15] hover:bg-[#facc15] hover:text-[#110b08]'
+                  ? 'border-[var(--theme-primary)] bg-[var(--theme-bg-tint)] text-white shadow-[0_0_12px_var(--theme-glow)]'
+                  : 'border-white/20 bg-white/5 text-[var(--theme-primary)] hover:border-[var(--theme-primary)]'
               }`}
             >
               <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -287,7 +297,7 @@ export function SelectScreen({
               disabled={freeCoinsAdBusy}
               onClick={() => void onWatchFreeCoinsAd()}
               title="Watch a short ad for +50 Free Coins"
-              className="select-header-ad-btn inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border border-[#38bdf8] bg-[#0c4a6e]/90 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e0f2fe] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50 sm:px-2"
+              className="select-header-ad-btn inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#38bdf8]/75 bg-[#0c4a6e]/85 px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e0f2fe] transition hover:bg-[#0284c7] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 sm:px-2"
             >
               <Tv className="h-3 w-3 shrink-0 text-[#fde047]" aria-hidden="true" />
               <span>{freeCoinsAdBusy ? 'AD...' : '+50 COINS'}</span>
@@ -299,12 +309,14 @@ export function SelectScreen({
           <button
             type="button"
             onClick={onOpenHowToPlay}
-            className="select-help-btn flex cursor-pointer items-center gap-1 whitespace-nowrap shrink-0 border-2 border-[#facc15] bg-[#14100d]/92 px-2.5 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[#facc15] shadow-[3px_3px_0_#0f0a06] hover:bg-[#facc15] hover:text-[#0f0a06] sm:gap-1.5 sm:px-3 sm:text-base"
+            className="select-help-btn arcade-glass-btn flex cursor-pointer items-center gap-1 whitespace-nowrap shrink-0 rounded-xl px-2.5 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[var(--theme-primary)] active:scale-[0.95] sm:gap-1.5 sm:px-3 sm:text-base"
           >
             <HelpCircle className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
             <span className="select-help-label-full hidden md:inline">HOW TO PLAY</span>
             <span className="select-help-label-short md:hidden">HELP</span>
           </button>
+
+          <ThemeSwitcherButton themeId={themeId} onCycleTheme={onCycleTheme} compact />
 
           <button
             type="button"
@@ -312,7 +324,7 @@ export function SelectScreen({
             aria-label="Settings"
             title="Settings & Test Supers"
             onClick={onOpenSettings}
-            className="select-util-btn flex cursor-pointer items-center justify-center shrink-0 border-2 border-[#facc15] bg-[#14100d]/92 p-1.5 text-[#facc15] shadow-[3px_3px_0_#0f0a06] transition-colors hover:bg-[#facc15] hover:text-[#0f0a06] sm:h-9 sm:w-9 sm:p-2"
+            className="select-util-btn arcade-glass-btn flex cursor-pointer items-center justify-center shrink-0 rounded-xl p-1.5 text-[var(--theme-primary)] active:scale-[0.95] sm:h-9 sm:w-9 sm:p-2"
           >
             <Settings className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
           </button>
@@ -324,10 +336,10 @@ export function SelectScreen({
             aria-pressed={globalMuted}
             title={globalMuted ? 'Audio Muted (Click to Unmute)' : 'Mute All Audio (M)'}
             onClick={onToggleGlobalMute}
-            className={`select-util-btn flex cursor-pointer items-center justify-center shrink-0 border-2 p-1.5 shadow-[3px_3px_0_#0f0a06] transition-colors sm:h-9 sm:w-9 sm:p-2 ${
+            className={`select-util-btn arcade-glass-btn flex cursor-pointer items-center justify-center shrink-0 rounded-xl p-1.5 active:scale-[0.95] sm:h-9 sm:w-9 sm:p-2 ${
               globalMuted
-                ? 'border-[#ef4444]/85 bg-[#14100d]/92 text-[#f87171]'
-                : 'border-[#facc15] bg-[#14100d]/92 text-[#facc15] hover:bg-[#facc15] hover:text-[#0f0a06]'
+                ? 'border-[#ef4444]/85 text-[#f87171]'
+                : 'text-[var(--theme-primary)]'
             }`}
           >
             {globalMuted ? (
@@ -351,14 +363,20 @@ export function SelectScreen({
         {/* LEFT: 1P Portrait Strip (Exact 10-Slot Sequence, Vertically Scrollable) */}
         <aside
           data-testid="p1-roster-panel"
-          className="select-strip pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col border-2 border-[#facc15] bg-[#120d0a]/90 p-2 shadow-[5px_5px_0_#0f0a06] sm:w-[228px]"
+          className="select-strip arcade-glass-accent pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col rounded-2xl p-2 sm:w-[228px]"
         >
           <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
-            <span className="flex items-center gap-1 truncate bg-[#facc15] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#0f0a06]">
+            <span
+              className="flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider"
+              style={{
+                backgroundColor: 'var(--theme-primary)',
+                color: 'var(--theme-text-on-primary)',
+              }}
+            >
               {!canPickP1 && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
               <span className="truncate">{leftTag}</span>
             </span>
-            <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#fde047]">
+            <span className="shrink-0 font-mono-num text-[11px] font-bold text-[var(--theme-primary)]">
               HP {p1Cfg.maxHp}
             </span>
           </div>
@@ -399,19 +417,19 @@ export function SelectScreen({
                     locked ? ` (Locked, ${unlockCost} coins or ${adProg.watched}/${requiredAds} ads)` : ''
                   }`}
                   aria-pressed={selected}
-                  className={`select-fighter-btn flex min-h-[54px] shrink-0 items-center gap-2 border-2 px-2 py-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-white ${
+                  className={`select-fighter-btn flex min-h-[54px] shrink-0 items-center gap-2 rounded-xl border px-2 py-1 text-left transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-white ${
                     selected
-                      ? 'border-[#facc15] bg-[#dc2626] shadow-[3px_3px_0_#facc15]'
+                      ? 'border-[var(--theme-primary)] bg-gradient-to-r from-[#dc2626]/90 to-[#991b1b]/85 shadow-[0_0_16px_var(--theme-glow)]'
                       : canPickP1
-                        ? 'cursor-pointer border-white/15 bg-[#1e1814] hover:border-white/55'
-                        : 'cursor-not-allowed border-white/10 bg-[#181310]/70 opacity-65'
+                        ? 'cursor-pointer border-white/12 bg-white/5 hover:border-[var(--theme-primary)] hover:bg-white/10'
+                        : 'cursor-not-allowed border-white/10 bg-black/30 opacity-65'
                   }`}
                 >
                   <div className="relative shrink-0">
                     <FighterPortrait
                       id={f.id}
                       alt={f.name}
-                      className={`select-fighter-avatar h-10 w-10 shrink-0 border border-black/60 object-cover sm:h-11 sm:w-11 ${
+                      className={`select-fighter-avatar h-10 w-10 shrink-0 rounded-lg border border-black/60 object-cover sm:h-11 sm:w-11 ${
                         locked ? 'grayscale opacity-70' : ''
                       }`}
                     />
@@ -471,11 +489,14 @@ export function SelectScreen({
         {/* CENTER: Unobstructed Live 3D Stage & Fighters Face-Off */}
         <div className="select-center-col flex min-w-0 flex-1 flex-col items-center justify-between self-stretch py-2">
           <div className="flex flex-col items-center gap-1">
-            <div className="select-vs-badge inline-block -skew-x-12 border-2 border-[#0f0a06] bg-[#dc2626] px-4 py-0.5 font-display text-2xl font-extrabold italic tracking-widest text-white shadow-[4px_4px_0_#facc15] sm:text-3xl">
+            <div
+              className="select-vs-badge inline-block -skew-x-12 rounded-lg border border-white/30 bg-gradient-to-br from-[#dc2626] to-[#991b1b] px-4 py-0.5 font-display text-2xl font-extrabold italic tracking-widest text-white sm:text-3xl"
+              style={{ boxShadow: '0 8px 22px rgba(0,0,0,0.55), 0 0 18px var(--theme-glow)' }}
+            >
               <span className="inline-block skew-x-12">VS</span>
             </div>
             {isOnline && (
-              <div className="border border-[#4ade80]/60 bg-[#0d1f14]/88 px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#86efac] sm:text-xs">
+              <div className="arcade-glass rounded-full border border-[#4ade80]/60 px-3 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#86efac] sm:text-xs">
                 1P (HOST) VS 2P (FRIEND)
               </div>
             )}
@@ -486,9 +507,9 @@ export function SelectScreen({
             {!isOnline && (
               <div
                 data-testid="match-boosters-bar"
-                className="pointer-events-auto flex w-auto max-w-full flex-wrap items-center justify-center gap-1 border border-[#facc15]/55 bg-[#120d0a]/92 px-2 py-1 shadow-[3px_3px_0_#0f0a06] sm:flex-nowrap sm:gap-1.5"
+                className="arcade-glass-accent pointer-events-auto flex w-auto max-w-full flex-wrap items-center justify-center gap-1 rounded-xl px-2.5 py-1.5 sm:flex-nowrap sm:gap-1.5"
               >
-                <span className="hidden whitespace-nowrap font-display text-[10px] font-extrabold uppercase tracking-wider text-[#facc15] md:inline">
+                <span className="hidden whitespace-nowrap font-display text-[10px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] md:inline">
                   BOOST:
                 </span>
 
@@ -501,10 +522,10 @@ export function SelectScreen({
                     disabled={!canToggleInstantSuper || boosterAdBusy}
                     onClick={() => onToggleBooster('instantSuper')}
                     title="Start this match with 100% full Super Bar (500 Coins)"
-                    className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-45 sm:px-2 sm:text-[11px] ${
+                    className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wide transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 sm:px-2 sm:text-[11px] ${
                       boosters.instantSuper
-                        ? 'border-[#facc15] bg-[#facc15] text-[#110b08]'
-                        : 'border-white/25 bg-[#1e1814] text-white hover:border-[#facc15]'
+                        ? 'theme-cta-primary'
+                        : 'border-white/20 bg-white/5 text-white hover:border-[var(--theme-primary)]'
                     }`}
                   >
                     <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -520,7 +541,7 @@ export function SelectScreen({
                       disabled={boosterAdBusy}
                       onClick={() => void onWatchBoosterAd('instantSuper')}
                       title="Watch Ad for Free Instant Super"
-                      className="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap border border-[#38bdf8] bg-[#0c4a6e] px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase text-[#e0f2fe] hover:bg-[#0284c7] disabled:opacity-45"
+                      className="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-lg border border-[#38bdf8]/75 bg-[#0c4a6e]/90 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase text-[#e0f2fe] transition hover:bg-[#0284c7] active:scale-[0.96] disabled:opacity-45"
                     >
                       <Tv className="h-2.5 w-2.5" aria-hidden="true" />
                       <span>AD</span>
@@ -537,10 +558,10 @@ export function SelectScreen({
                     disabled={!canTogglePowerFists || boosterAdBusy}
                     onClick={() => onToggleBooster('powerFists')}
                     title="+20% Punch & Kick damage for 1 match (750 Coins)"
-                    className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-45 sm:px-2 sm:text-[11px] ${
+                    className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wide transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 sm:px-2 sm:text-[11px] ${
                       boosters.powerFists
                         ? 'border-[#fb923c] bg-[#ea580c] text-white'
-                        : 'border-white/25 bg-[#1e1814] text-white hover:border-[#fb923c]'
+                        : 'border-white/20 bg-white/5 text-white hover:border-[#fb923c]'
                     }`}
                   >
                     <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -556,7 +577,7 @@ export function SelectScreen({
                       disabled={boosterAdBusy}
                       onClick={() => void onWatchBoosterAd('powerFists')}
                       title="Watch Ad for Free Power Fists"
-                      className="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap border border-[#38bdf8] bg-[#0c4a6e] px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase text-[#e0f2fe] hover:bg-[#0284c7] disabled:opacity-45"
+                      className="inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-lg border border-[#38bdf8]/75 bg-[#0c4a6e]/90 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase text-[#e0f2fe] transition hover:bg-[#0284c7] active:scale-[0.96] disabled:opacity-45"
                     >
                       <Tv className="h-2.5 w-2.5" aria-hidden="true" />
                       <span>AD</span>
@@ -567,7 +588,7 @@ export function SelectScreen({
                 {totalBoosterCost > 0 && (
                   <span
                     data-testid="boosters-total-cost"
-                    className="shrink-0 whitespace-nowrap font-mono-num text-[10px] font-extrabold text-[#facc15]"
+                    className="shrink-0 whitespace-nowrap font-mono-num text-[10px] font-extrabold text-[var(--theme-primary)]"
                   >
                     -{formatCoins(totalBoosterCost)}
                   </span>
@@ -576,15 +597,18 @@ export function SelectScreen({
             )}
 
             <div className="flex w-full items-center justify-between gap-2">
-              <div className="select-nameplate min-w-0 border-l-4 border-[#facc15] bg-[#120d0a]/85 px-2.5 py-1">
+              <div
+                className="select-nameplate arcade-glass min-w-0 rounded-xl border-l-4 px-2.5 py-1"
+                style={{ borderLeftColor: 'var(--theme-primary)' }}
+              >
                 <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
                   {p1Cfg.name}
                 </div>
-                <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#facc15]">
+                <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[var(--theme-primary)]">
                   {p1Cfg.titleBadge}
                 </div>
               </div>
-              <div className="select-nameplate min-w-0 border-r-4 border-[#ef4444] bg-[#120d0a]/85 px-2.5 py-1 text-right">
+              <div className="select-nameplate arcade-glass min-w-0 rounded-xl border-r-4 border-r-[#ef4444] px-2.5 py-1 text-right">
                 <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
                   {isEndless ? 'RANDOM CHALLENGERS' : p2Cfg.name}
                 </div>
@@ -600,7 +624,7 @@ export function SelectScreen({
         {isEndless ? (
           <aside
             data-testid="endless-briefing-panel"
-            className="select-strip pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col justify-between overflow-hidden border-2 border-[#f97316] bg-[#120d0a]/92 p-2 shadow-[5px_5px_0_#0f0a06] sm:w-[228px] sm:p-2.5"
+            className="select-strip arcade-glass pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#f97316]/65 p-2 sm:w-[228px] sm:p-2.5"
           >
             <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
               <span className="inline-flex items-center gap-1 bg-[#ea580c] px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-white sm:text-xs">
@@ -646,13 +670,13 @@ export function SelectScreen({
         ) : (
           <aside
             data-testid="p2-roster-panel"
-            className="select-strip pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col border-2 border-[#ef4444] bg-[#120d0a]/90 p-2 shadow-[5px_5px_0_#0f0a06] sm:w-[228px]"
+            className="select-strip arcade-glass pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col rounded-2xl border border-[#ef4444]/60 p-2 shadow-[0_14px_34px_rgba(0,0,0,0.6),0_0_20px_rgba(239,68,68,0.2)] sm:w-[228px]"
           >
             <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
               <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#fda4af]">
                 HP {p2Cfg.maxHp}
               </span>
-              <span className="flex items-center gap-1 truncate bg-[#dc2626] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white">
+              <span className="flex items-center gap-1 truncate rounded-md bg-[#dc2626] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white">
                 {!canPickP2 && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
                 <span className="truncate">{rightTag}</span>
               </span>
@@ -679,18 +703,18 @@ export function SelectScreen({
                     }}
                     aria-label={`Select ${isOnline ? 'Player 2' : 'CPU Opponent'} ${f.name} (${f.maxHp} HP)`}
                     aria-pressed={selected}
-                    className={`select-fighter-btn flex min-h-[54px] shrink-0 flex-row-reverse items-center gap-2 border-2 px-2 py-1 text-right transition-colors focus-visible:outline-2 focus-visible:outline-white ${
+                    className={`select-fighter-btn flex min-h-[54px] shrink-0 flex-row-reverse items-center gap-2 rounded-xl border px-2 py-1 text-right transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-white ${
                       selected
-                        ? 'border-[#ef4444] bg-[#991b1b] shadow-[-3px_3px_0_#ef4444]'
+                        ? 'border-[#ef4444] bg-gradient-to-l from-[#dc2626]/90 to-[#7f1d1d]/85 shadow-[0_0_16px_rgba(239,68,68,0.4)]'
                         : canPickP2
-                          ? 'cursor-pointer border-white/15 bg-[#1e1814] hover:border-white/55'
-                          : 'cursor-not-allowed border-white/10 bg-[#181310]/70 opacity-65'
+                          ? 'cursor-pointer border-white/12 bg-white/5 hover:border-[#ef4444]/75 hover:bg-white/10'
+                          : 'cursor-not-allowed border-white/10 bg-black/30 opacity-65'
                     }`}
                   >
                     <FighterPortrait
                       id={f.id}
                       alt={f.name}
-                      className="select-fighter-avatar h-10 w-10 shrink-0 border border-black/60 object-cover sm:h-11 sm:w-11"
+                      className="select-fighter-avatar h-10 w-10 shrink-0 rounded-lg border border-black/60 object-cover sm:h-11 sm:w-11"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
@@ -728,7 +752,7 @@ export function SelectScreen({
       </div>
 
       {/* BOTTOM DOCKED CONTROL BAR: Stage Pills | CPU Difficulty (Normal Offline) | FIGHT! or UNLOCK CTA */}
-      <footer className="select-footer pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-2 border-2 border-white/20 bg-[#120d0a]/92 px-3 py-2 shadow-[0_6px_0_#0a0705]">
+      <footer className="select-footer arcade-glass-accent pointer-events-auto mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2">
         {isEndless ? (
           <div className="flex min-w-0 items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#fde68a]">
             <Flame className="h-4 w-4 shrink-0 text-[#f97316]" aria-hidden="true" />
@@ -738,7 +762,7 @@ export function SelectScreen({
           <>
             {/* Stage Compact Selector */}
             <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
-              <div className="flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#facc15]">
+              <div className="flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)]">
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden md:inline">STAGE:</span>
               </div>
@@ -757,14 +781,14 @@ export function SelectScreen({
                       aria-pressed={selected}
                       aria-label={`Stage ${idx + 1}: ${st.name}${stageLocked ? ' (Locked)' : ''}`}
                       title={`${st.name} — ${st.subtitle}`}
-                      className={`select-stage-btn inline-flex shrink-0 items-center gap-1 border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wide transition-colors sm:px-2.5 sm:text-sm ${
+                      className={`select-stage-btn inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wide transition-all active:scale-[0.95] sm:px-2.5 sm:text-sm ${
                         selected
-                          ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
+                          ? 'theme-cta-primary'
                           : canPickStage
                             ? stageLocked
-                              ? 'cursor-pointer border-white/15 bg-[#181310] text-white/60 hover:border-[#facc15]/60'
-                              : 'cursor-pointer border-white/25 bg-[#1f1915] text-white hover:border-[#facc15]'
-                            : 'cursor-not-allowed border-white/15 bg-[#181310] text-white/45'
+                              ? 'cursor-pointer border-white/15 bg-white/5 text-white/60 hover:border-[var(--theme-primary)]'
+                              : 'cursor-pointer border-white/20 bg-white/8 text-white hover:border-[var(--theme-primary)]'
+                            : 'cursor-not-allowed border-white/15 bg-black/35 text-white/45'
                       }`}
                     >
                       {stageLocked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
@@ -776,7 +800,7 @@ export function SelectScreen({
               <span className="hidden max-w-[165px] truncate text-xs font-bold text-[#fde68a] xl:inline">
                 {activeStage.name}
                 {!isOnline && (
-                  <span className="ml-1.5 font-mono-num text-[10px] text-[#facc15]">
+                  <span className="ml-1.5 font-mono-num text-[10px] text-[var(--theme-primary)]">
                     (AI LV.{stageAiTier})
                   </span>
                 )}
@@ -802,10 +826,10 @@ export function SelectScreen({
                       type="button"
                       onClick={() => onSelectDifficulty(d.id)}
                       aria-pressed={active}
-                      className={`select-diff-btn cursor-pointer shrink-0 border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-2.5 sm:text-sm ${
+                      className={`select-diff-btn cursor-pointer shrink-0 rounded-lg border px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-all active:scale-[0.95] sm:px-2.5 sm:text-sm ${
                         active
-                          ? 'border-[#facc15] bg-[#facc15] text-[#0f0a06]'
-                          : 'border-white/25 bg-[#1f1915] text-white hover:border-white/60'
+                          ? 'theme-cta-primary'
+                          : 'border-white/20 bg-white/8 text-white hover:border-[var(--theme-primary)]'
                       }`}
                     >
                       {d.label}
@@ -826,7 +850,7 @@ export function SelectScreen({
               onClick={() => setUnlockModalFighterId(localSelectedId)}
               aria-label={`Unlock ${p1Cfg.name} (${localFighterCost} coins or ${localFighterAds.watched}/${localFighterAds.required} ads)`}
               title={`Unlock ${p1Cfg.name}`}
-              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#facc15] px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#0f0a06] shadow-[4px_4px_0_#dc2626] hover:bg-[#fde047] sm:px-5 sm:text-xl"
+              className="select-fight-btn theme-cta-primary flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider transition hover:brightness-110 active:scale-[0.96] sm:px-5 sm:text-xl"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>UNLOCK {SHORT_NAMES[localSelectedId]}</span>
@@ -839,7 +863,7 @@ export function SelectScreen({
               onClick={() => onUnlockStage(activeStageNum)}
               aria-label={`Unlock Stage ${activeStageNum} for ${formatCoins(activeStageCost)} coins`}
               title={`Unlock Stage ${activeStageNum} for ${formatCoins(activeStageCost)} coins`}
-              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#facc15] px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#0f0a06] shadow-[4px_4px_0_#dc2626] hover:bg-[#fde047] disabled:cursor-not-allowed disabled:opacity-55 sm:px-5 sm:text-xl"
+              className="select-fight-btn theme-cta-primary flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl px-4 py-1.5 font-display text-lg font-extrabold uppercase tracking-wider transition hover:brightness-110 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-55 sm:px-5 sm:text-xl"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>UNLOCK S{activeStageNum} ({formatCoins(activeStageCost)})</span>
@@ -850,14 +874,14 @@ export function SelectScreen({
               data-start="true"
               data-testid={isEndless ? 'start-endless-btn' : 'start-normal-btn'}
               onClick={onStartFight}
-              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 border-3 border-[#0f0a06] bg-[#dc2626] px-5 py-1.5 font-display text-xl font-extrabold uppercase italic tracking-wider text-white shadow-[4px_4px_0_#facc15] transition-transform hover:-translate-y-0.5 hover:bg-[#ef4444] active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-white sm:px-7 sm:text-2xl"
+              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-white/35 bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#dc2626] px-5 py-1.5 font-display text-xl font-extrabold uppercase italic tracking-wider text-white shadow-[0_8px_24px_rgba(220,38,38,0.5),0_0_16px_var(--theme-glow)] transition-transform hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-white sm:px-7 sm:text-2xl"
             >
-              <Swords className="h-4 w-4 text-[#facc15] sm:h-5 sm:w-5" aria-hidden="true" />
+              <Swords className="h-4 w-4 text-[var(--theme-primary)] sm:h-5 sm:w-5" aria-hidden="true" />
               <span>{isEndless ? 'START ENDLESS!' : 'FIGHT!'}</span>
               {isEndless && (
                 <span
                   data-testid="select-endless-entry-badge"
-                  className="ml-1 bg-[#0f0a06]/90 px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold not-italic tracking-normal text-[#facc15]"
+                  className="ml-1 rounded-md bg-black/60 px-1.5 py-0.5 font-mono-num text-[10px] font-extrabold not-italic tracking-normal text-[var(--theme-primary)]"
                 >
                   Entry: {formatCoins(ENDLESS_ENTRY_COIN_COST)} Coins
                 </span>
@@ -866,7 +890,7 @@ export function SelectScreen({
           ) : (
             <div
               data-testid="waiting-for-host-badge"
-              className="flex items-center gap-2 whitespace-nowrap border-2 border-[#facc15]/60 bg-[#1a130e] px-4 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[#fde047] sm:text-base"
+              className="arcade-glass flex items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--theme-primary)] px-4 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[var(--theme-primary)] sm:text-base"
             >
               <span>WAITING FOR HOST TO START...</span>
             </div>

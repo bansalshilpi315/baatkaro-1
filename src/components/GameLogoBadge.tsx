@@ -14,9 +14,9 @@ interface GameLogoBadgeProps {
 }
 
 const VARIANT_FRAME_CLASS: Record<GameLogoVariant, string> = {
-  hero: 'border-2 border-[#facc15] bg-[#140e0a] shadow-[0_0_28px_rgba(250,204,21,0.4),4px_4px_0_#dc2626]',
-  corner: 'border-2 border-[#facc15] bg-[#140e0a] shadow-[3px_3px_0_#0f0a06]',
-  developer: 'border-2 border-[#facc15]/80 bg-[#140e0a] shadow-[3px_3px_0_#0a0705]',
+  hero: 'border-2 border-[var(--theme-primary)] bg-[#0f1422] shadow-[0_0_28px_var(--theme-glow),0_10px_24px_rgba(0,0,0,0.65)]',
+  corner: 'border border-[var(--theme-primary)] bg-[#0f1422] shadow-[0_4px_14px_rgba(0,0,0,0.55),0_0_12px_var(--theme-glow)]',
+  developer: 'border border-[var(--theme-primary)] bg-[#0f1422] shadow-[0_4px_14px_rgba(0,0,0,0.55)]',
   seal: 'border-2 border-[#1c1917] bg-[#f5efe0] p-[2px] shadow-[1px_1px_0_rgba(28,25,23,0.45)] ring-1 ring-[#1c1917]/40',
 };
 
@@ -93,7 +93,7 @@ export function GameLogoBadge({
             x="60"
             y="69"
             textAnchor="middle"
-            fontFamily="Impact, Arial Black, Segoe UI, system-ui, sans-serif"
+            fontFamily="Russo One, Chakra Petch, Impact, Arial Black, sans-serif"
             fontWeight="900"
             fontStyle="italic"
             fontSize="44"
@@ -110,7 +110,7 @@ export function GameLogoBadge({
             x="60"
             y="95"
             textAnchor="middle"
-            fontFamily="Impact, Arial Black, Segoe UI, system-ui, sans-serif"
+            fontFamily="Russo One, Chakra Petch, Impact, Arial Black, sans-serif"
             fontWeight="900"
             fontSize="11.5"
             letterSpacing="1.1"

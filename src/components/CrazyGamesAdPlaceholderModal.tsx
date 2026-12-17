@@ -20,18 +20,18 @@ export function CrazyGamesAdPlaceholderModal({ state }: CrazyGamesAdPlaceholderM
       aria-modal="true"
       aria-labelledby="cg-ad-placeholder-title"
       data-testid="cg-ad-placeholder-modal"
-      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#05070d]/95 px-4 text-white select-none"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#050811]/92 px-4 text-white backdrop-blur-md select-none"
     >
-      <div className="w-full max-w-md border-3 border-[#38bdf8] bg-[#0f172a] p-5 text-center shadow-[0_24px_64px_rgba(0,0,0,0.95),6px_6px_0_#0284c7] sm:p-6">
-        <div className="mx-auto inline-flex items-center gap-1.5 border border-[#38bdf8]/60 bg-[#082f49] px-3 py-1 font-display text-xs font-extrabold uppercase tracking-[0.2em] text-[#7dd3fc]">
-          <Tv className="h-3.5 w-3.5 text-[#facc15]" aria-hidden="true" />
+      <div className="arcade-glass-accent w-full max-w-md rounded-2xl p-5 text-center sm:p-6">
+        <div className="mx-auto inline-flex items-center gap-1.5 rounded-full border border-[#38bdf8]/55 bg-[#082f49]/85 px-3 py-1 font-display text-xs font-extrabold uppercase tracking-[0.2em] text-[#7dd3fc]">
+          <Tv className="h-3.5 w-3.5 text-[var(--theme-primary)]" aria-hidden="true" />
           <span>CRAZYGAMES AD PREVIEW</span>
         </div>
 
         <h2
           id="cg-ad-placeholder-title"
           data-testid="cg-ad-placeholder-title"
-          className="mt-3 font-display text-2xl font-extrabold uppercase italic tracking-wide text-[#facc15] sm:text-3xl"
+          className="mt-3 font-display text-2xl font-extrabold uppercase italic tracking-wide text-[var(--theme-primary)] sm:text-3xl"
         >
           CrazyGames Ad Placeholder
         </h2>
@@ -43,7 +43,7 @@ export function CrazyGamesAdPlaceholderModal({ state }: CrazyGamesAdPlaceholderM
           Ads will play automatically after applying the CrazyGames SDK.
         </p>
 
-        <div className="mt-4 border border-[#38bdf8]/35 bg-[#020617]/85 px-4 py-3">
+        <div className="mt-4 rounded-xl border border-[#38bdf8]/35 bg-[#020617]/80 px-4 py-3">
           <div
             data-testid="cg-ad-placeholder-countdown"
             className="font-mono-num text-base font-black tracking-wide text-[#fef08a] sm:text-lg"
@@ -51,10 +51,10 @@ export function CrazyGamesAdPlaceholderModal({ state }: CrazyGamesAdPlaceholderM
             {countdownText}
           </div>
 
-          <div className="mt-2.5 h-3 w-full overflow-hidden border border-[#38bdf8]/45 bg-[#0f172a] p-0.5">
+          <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full border border-[#38bdf8]/45 bg-[#0f172a] p-0.5">
             <div
               data-testid="cg-ad-placeholder-bar"
-              className="h-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#facc15] transition-[width] duration-100 ease-linear"
+              className="h-full rounded-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[var(--theme-primary)] transition-[width] duration-100 ease-linear"
               style={{ width: `${pct}%` }}
             />
           </div>

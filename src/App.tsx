@@ -69,6 +69,13 @@ import {
   type TutorialTelemetrySignal,
 } from './game/tutorialState';
 import {
+  applyThemeToDocument,
+  cycleNextTheme,
+  loadThemePreference,
+  saveThemePreference,
+  type ThemeId,
+} from './game/theme';
+import {
   applyMatchOutcomeToProfile,
   FREE_COINS_AD_REWARD,
   getFighterAdProgress,
@@ -260,6 +267,7 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [satireNoticeOpen, setSatireNoticeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themeId, setThemeId] = useState<ThemeId>(() => loadThemePreference());
   const [friendRoomState, setFriendRoomState] =
     useState<FriendRoomStateSnapshot>(INITIAL_FRIEND_ROOM);
   const [disconnectNotice, setDisconnectNotice] = useState<string | null>(null);
@@ -462,6 +470,24 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.setP1VisualAuras(getActiveAuraFlags(endgameState));
   }, [endgameState]);
+
+  // Apply & persist active UI color theme across document root CSS variables
+  useEffect(() => {
+    applyThemeToDocument(themeId);
+    saveThemePreference(themeId);
+  }, [themeId]);
+
+  const handleCycleTheme = useCallback(() => {
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    setThemeId((prev) => cycleNextTheme(prev));
+  }, []);
+
+  const handleSelectTheme = useCallback((nextId: ThemeId) => {
+    audioEngine.unlock();
+    audioEngine.playUiClick();
+    setThemeId(nextId);
+  }, []);
 
   // Subscribe to 5-second CrazyGames Ad Placeholder state when SDK is not yet injected
   useEffect(() => {
@@ -1367,6 +1393,8 @@ export default function App() {
     setPlayerProfile(spend.profile);
     endlessRunRef.current.reviveUsed = true;
     setRevivePromptOpen(false);
+    setAutoPaused(false);
+    engineRef.current?.setAdPaused(false);
     engineRef.current?.triggerPlayerRevive();
   }, [showAdToast]);
 
@@ -1378,6 +1406,8 @@ export default function App() {
       () => {
         endlessRunRef.current.reviveUsed = true;
         setRevivePromptOpen(false);
+        setAutoPaused(false);
+        engineRef.current?.setAdPaused(false);
         engineRef.current?.triggerPlayerRevive();
       },
       undefined,
@@ -2159,6 +2189,7 @@ export default function App() {
     setBoosters(createEmptyBoosters());
     setActiveMatchPowerFists(false);
     setAutoPaused(false);
+    engineRef.current?.setAdPaused(false);
     const inactiveTut = createInitialTutorialState(false);
     tutorialStateRef.current = inactiveTut;
     setTutorialState(inactiveTut);
@@ -2340,6 +2371,7 @@ export default function App() {
 
       {screen === 'title' && (
         <TitleScreen
+          themeId={themeId}
           globalMuted={globalMuted}
           musicMuted={musicMuted}
           isFullscreen={isFullscreen}
@@ -2353,6 +2385,7 @@ export default function App() {
             audioEngine.playUiClick();
             setSettingsOpen(true);
           }}
+          onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
           onToggleMusic={handleToggleMusic}
           onToggleFullscreen={toggleFullscreen}
@@ -2384,6 +2417,7 @@ export default function App() {
           endgameState={endgameState}
           boosters={boosters}
           boosterAdBusy={boosterAdBusy}
+          themeId={themeId}
           globalMuted={globalMuted}
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
@@ -2404,6 +2438,7 @@ export default function App() {
           onWatchFreeCoinsAd={handleWatchFreeCoinsAd}
           freeCoinsAdBusy={freeCoinsAdBusy}
           onUnlockStage={handleUnlockStage}
+          onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
           onToggleFullscreen={toggleFullscreen}
           onOpenHowToPlay={() => {
@@ -2423,11 +2458,13 @@ export default function App() {
         <SuperPreviewBar
           activeFighterId={previewFighterId}
           isSuperPlaying={previewSuperPlaying}
+          themeId={themeId}
           globalMuted={globalMuted}
           superBanner={hud.superBanner}
           callouts={callouts}
           onSwitchFighter={handlePreviewSwitchFighter}
           onTriggerSuper={handlePreviewTriggerSuper}
+          onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
           onSelectAndBack={handlePreviewSelectAndBack}
         />
@@ -2440,6 +2477,7 @@ export default function App() {
           stageId={stageId}
           hud={hud}
           callouts={callouts}
+          themeId={themeId}
           globalMuted={globalMuted}
           onlineRole={activeOnlineRole}
           roomCode={friendRoomState.roomCode}
@@ -2451,6 +2489,7 @@ export default function App() {
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
           onPause={handlePause}
+          onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
           onToggleFullscreen={toggleFullscreen}
           onSkipIntro={handleSkipIntro}
@@ -2539,8 +2578,8 @@ export default function App() {
           data-testid="friend-disconnected-banner"
           className="safe-pad-modal fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm border-2 border-[#ef4444] bg-[#140e0b]/96 p-4 text-center text-white shadow-[0_18px_45px_rgba(0,0,0,0.85),6px_6px_0_#0a0705]">
-            <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#ef4444] bg-[#450a0a]">
+          <div className="arcade-glass w-full max-w-sm rounded-2xl border border-[#ef4444]/70 p-5 text-center text-white shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
+            <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full border border-[#ef4444]/75 bg-[#450a0a]/80">
               <WifiOff className="h-5 w-5 text-[#fca5a5]" aria-hidden="true" />
             </div>
             <h2 className="font-display text-2xl font-extrabold uppercase italic tracking-wider text-[#fca5a5]">
@@ -2551,7 +2590,7 @@ export default function App() {
               type="button"
               data-testid="return-to-vs-cpu-btn"
               onClick={handleReturnToVsCpu}
-              className="mt-4 w-full cursor-pointer border-2 border-[#0f0a06] bg-[#facc15] px-4 py-2 font-display text-lg font-extrabold uppercase tracking-wider text-[#110b08] shadow-[4px_4px_0_#dc2626] transition hover:bg-[#fde047]"
+              className="theme-cta-primary mt-4 w-full cursor-pointer rounded-xl px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider transition active:scale-[0.96]"
             >
               RETURN TO VS CPU
             </button>
@@ -2564,8 +2603,11 @@ export default function App() {
         <SettingsModal
           profile={playerProfile}
           deviceMode={deviceMode}
+          themeId={themeId}
           muted={globalMuted || muted}
           musicMuted={globalMuted || musicMuted}
+          onCycleTheme={handleCycleTheme}
+          onSelectTheme={handleSelectTheme}
           onToggleMute={handleToggleMute}
           onToggleMusic={handleToggleMusic}
           onStartSuperPreview={handleStartSuperPreview}
@@ -2593,10 +2635,10 @@ export default function App() {
           role="status"
           aria-live="polite"
           data-testid="ad-status-toast"
-          className={`pointer-events-none fixed top-[58px] left-1/2 z-[60] -translate-x-1/2 whitespace-nowrap border-2 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider shadow-[4px_4px_0_#0f0a06] sm:top-[66px] sm:px-4 sm:py-2 sm:text-sm ${
+          className={`pointer-events-none fixed top-[58px] left-1/2 z-[60] -translate-x-1/2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.65)] sm:top-[66px] sm:px-4 sm:py-2 sm:text-sm ${
             adToast.tone === 'error'
-              ? 'border-[#f87171] bg-[#450a0a]/95 text-[#fecaca]'
-              : 'border-[#4ade80] bg-[#14532d]/95 text-[#bbf7d0]'
+              ? 'border-[#f87171]/80 bg-[#450a0a]/90 text-[#fecaca]'
+              : 'border-[#4ade80]/80 bg-[#14532d]/90 text-[#bbf7d0]'
           }`}
         >
           {adToast.text}

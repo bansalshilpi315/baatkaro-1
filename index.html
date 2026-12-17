@@ -35,41 +35,45 @@
       role="status"
       aria-live="polite"
       aria-label="Loading OG Sheru: Street Brawl"
-      style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0B0E17;opacity:1;transition:opacity 0.25s ease-out;font-family:'Impact','Arial Black','Segoe UI',system-ui,sans-serif;user-select:none;"
+      style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 42%, rgba(250,204,21,0.12) 0%, rgba(11,14,23,0.98) 65%),#0B0E17;opacity:1;transition:opacity 0.25s ease-out;font-family:'Russo One','Chakra Petch','Impact','Arial Black',system-ui,sans-serif;user-select:none;"
     >
-      <img
-        src="./logo.png"
-        alt="OG SHERU: STREET BRAWL"
-        width="92"
-        height="92"
-        style="width:92px;height:92px;border-radius:16px;border:2px solid #facc15;box-shadow:0 0 28px rgba(250,204,21,0.35),4px 4px 0 #dc2626;object-fit:cover;display:block;"
-      />
       <div
-        style="color:#facc15;font-size:clamp(22px,4.5vw,38px);font-weight:900;font-style:italic;letter-spacing:0.06em;text-align:center;text-shadow:0 3px 0 #110b08,0 0 22px rgba(250,204,21,0.4);padding:0 16px;"
+        style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 28px;border-radius:18px;background:rgba(15,20,34,0.78);border:1px solid rgba(250,204,21,0.38);box-shadow:0 20px 50px rgba(0,0,0,0.68),0 0 28px rgba(250,204,21,0.18),inset 0 1px 0 rgba(255,255,255,0.08);backdrop-filter:blur(12px);"
       >
-        OG SHERU: STREET BRAWL
-      </div>
-      <div
-        id="initial-splash-status"
-        data-testid="initial-splash-status"
-        style="color:#fde68a;font-size:13px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;text-align:center;padding:0 16px;"
-      >
-        Loading Fighters... 0%
-      </div>
-      <div
-        aria-hidden="true"
-        style="width:min(280px,74vw);height:12px;border:2px solid #facc15;background:#140e0b;padding:2px;box-shadow:0 4px 16px rgba(0,0,0,0.65),3px 3px 0 #dc2626;"
-      >
+        <img
+          src="./logo.png"
+          alt="OG SHERU: STREET BRAWL"
+          width="92"
+          height="92"
+          style="width:92px;height:92px;border-radius:16px;border:2px solid #facc15;box-shadow:0 0 28px rgba(250,204,21,0.35),0 10px 22px rgba(0,0,0,0.55);object-fit:cover;display:block;"
+        />
         <div
-          id="initial-splash-bar"
-          data-testid="initial-splash-bar"
-          style="width:0%;height:100%;background:linear-gradient(90deg,#dc2626 0%,#f97316 50%,#facc15 100%);transition:width 120ms ease-out;"
+          style="color:#facc15;font-size:clamp(22px,4.5vw,36px);font-weight:900;font-style:italic;letter-spacing:0.06em;text-align:center;text-shadow:0 3px 0 #110b08,0 0 22px rgba(250,204,21,0.4);padding:0 10px;"
+        >
+          OG SHERU: STREET BRAWL
+        </div>
+        <div
+          id="initial-splash-status"
+          data-testid="initial-splash-status"
+          style="color:#fde68a;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-align:center;padding:0 8px;font-family:'Chakra Petch',system-ui,sans-serif;"
+        >
+          Loading Fighters... 0%
+        </div>
+        <div
+          aria-hidden="true"
+          style="width:min(280px,74vw);height:12px;border-radius:9999px;border:1px solid rgba(250,204,21,0.65);background:rgba(8,11,20,0.92);padding:2px;box-shadow:0 4px 16px rgba(0,0,0,0.65),inset 0 1px 2px rgba(0,0,0,0.8);"
+        >
+          <div
+            id="initial-splash-bar"
+            data-testid="initial-splash-bar"
+            style="width:0%;height:100%;border-radius:9999px;background:linear-gradient(90deg,#dc2626 0%,#f97316 50%,#facc15 100%);transition:width 120ms ease-out;"
+          ></div>
+        </div>
+        <div
+          aria-hidden="true"
+          style="width:28px;height:28px;border-radius:50%;border:3px solid rgba(250,204,21,0.22);border-top-color:#facc15;border-right-color:#f59e0b;animation:initialSplashSpin 0.75s linear infinite;"
         ></div>
       </div>
-      <div
-        aria-hidden="true"
-        style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(250,204,21,0.22);border-top-color:#facc15;border-right-color:#dc2626;animation:initialSplashSpin 0.75s linear infinite;"
-      ></div>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

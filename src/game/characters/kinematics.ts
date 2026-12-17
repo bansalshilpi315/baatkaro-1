@@ -1449,21 +1449,22 @@ export function computeCombatPose(
     }
 
     case 'ko': {
+      const breath = Math.sin(elapsed * 2.2);
       return {
         ...guard,
         pelvisY: scale.flatPelvisY,
         pelvisRotX: -Math.PI * 0.47,
         pelvisRotY: 0,
         pelvisRotZ: 0.16,
-        torsoRotX: -0.06,
+        torsoRotX: -0.06 + breath * 0.032,
         torsoRotY: 0,
-        headRotZ: 0.22,
+        headRotZ: 0.22 + breath * 0.028,
         lShX: -1.85,
         lShZ: -0.80,
-        lElbX: -0.36,
+        lElbX: -0.36 + breath * 0.045,
         rShX: -1.55,
         rShZ: 0.80,
-        rElbX: -0.36,
+        rElbX: -0.36 - breath * 0.035,
         lHipX: 0.2,
         rHipX: -0.15,
         lKneeX: 0.28,

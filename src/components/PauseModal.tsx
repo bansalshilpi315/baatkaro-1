@@ -37,18 +37,18 @@ export function PauseModal({
       aria-modal="true"
       aria-labelledby="pause-title"
       data-testid="pause-overlay"
-      className="safe-pad-modal fixed inset-0 z-40 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#090706]/82"
+      className="safe-pad-modal fixed inset-0 z-40 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#050811]/72 backdrop-blur-xs"
     >
-      <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto touch-pan-y border-3 border-[#facc15] bg-[#14100d]/95 shadow-[8px_8px_0_#dc2626]">
-        {/* Clear English PAUSED Header */}
-        <div className="bg-[#dc2626] px-5 py-2.5 text-center sm:py-3">
+      <div className="arcade-glass-accent max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl touch-pan-y">
+        {/* Clean Glassmorphic PAUSED Header */}
+        <div className="border-b border-white/10 bg-gradient-to-r from-[#dc2626]/90 to-[#b91c1c]/85 px-5 py-3 text-center">
           <h2
             id="pause-title"
             className="font-display text-2xl font-extrabold uppercase italic tracking-wider text-white sm:text-3xl"
           >
             PAUSED
           </h2>
-          <p className="mt-0.5 text-xs font-semibold text-[#fef08a]">
+          <p className="mt-0.5 text-xs font-semibold text-white/85">
             {autoPaused
               ? 'Match paused while window was inactive.'
               : 'Match paused — press Resume to continue.'}
@@ -61,7 +61,7 @@ export function PauseModal({
             type="button"
             data-testid="pause-resume-btn"
             onClick={onResume}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#0f0a06] bg-[#facc15] py-2.5 font-display text-xl font-extrabold uppercase tracking-wider text-[#110b08] shadow-[4px_4px_0_#dc2626] hover:bg-[#fde047]"
+            className="theme-cta-primary flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 font-display text-xl font-extrabold uppercase tracking-wider transition duration-150 hover:brightness-110 active:scale-[0.96]"
           >
             <Play className="h-5 w-5" aria-hidden="true" />
             <span>RESUME</span>
@@ -70,7 +70,7 @@ export function PauseModal({
           <button
             type="button"
             onClick={onToggleGlobalMute}
-            className="flex w-full cursor-pointer items-center justify-between border-2 border-white/20 bg-[#201a16] px-4 py-2 text-sm font-bold text-white hover:border-[#facc15]"
+            className="arcade-glass-btn flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2 text-sm font-bold text-white active:scale-[0.96]"
           >
             <span className="flex items-center gap-2">
               {globalMuted ? (
@@ -80,7 +80,7 @@ export function PauseModal({
               )}
               <span>ALL AUDIO</span>
             </span>
-            <span className="font-mono-num text-xs font-extrabold uppercase text-[#facc15]">
+            <span className="font-mono-num text-xs font-extrabold uppercase text-[var(--theme-primary)]">
               {globalMuted ? 'MUTED' : 'ON'}
             </span>
           </button>
@@ -88,7 +88,7 @@ export function PauseModal({
           <button
             type="button"
             onClick={onToggleMute}
-            className="flex w-full cursor-pointer items-center justify-between border-2 border-white/20 bg-[#201a16] px-4 py-2 text-sm font-bold text-white hover:border-[#facc15]"
+            className="arcade-glass-btn flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2 text-sm font-bold text-white active:scale-[0.96]"
           >
             <span className="flex items-center gap-2">
               {effectiveSfxMuted ? (
@@ -98,7 +98,7 @@ export function PauseModal({
               )}
               <span>SOUND FX</span>
             </span>
-            <span className="font-mono-num text-xs font-extrabold uppercase text-[#facc15]">
+            <span className="font-mono-num text-xs font-extrabold uppercase text-[var(--theme-primary)]">
               {effectiveSfxMuted ? 'OFF' : 'ON'}
             </span>
           </button>
@@ -106,7 +106,7 @@ export function PauseModal({
           <button
             type="button"
             onClick={onToggleMusic}
-            className="flex w-full cursor-pointer items-center justify-between border-2 border-white/20 bg-[#201a16] px-4 py-2 text-sm font-bold text-white hover:border-[#facc15]"
+            className="arcade-glass-btn flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2 text-sm font-bold text-white active:scale-[0.96]"
           >
             <span className="flex items-center gap-2">
               <Music
@@ -115,7 +115,7 @@ export function PauseModal({
               />
               <span>MUSIC</span>
             </span>
-            <span className="font-mono-num text-xs font-extrabold uppercase text-[#facc15]">
+            <span className="font-mono-num text-xs font-extrabold uppercase text-[var(--theme-primary)]">
               {effectiveMusicMuted ? 'OFF' : 'ON'}
             </span>
           </button>
@@ -123,13 +123,13 @@ export function PauseModal({
           <button
             type="button"
             onClick={onToggleGraphics}
-            className="flex w-full cursor-pointer items-center justify-between border-2 border-white/20 bg-[#201a16] px-4 py-2 text-sm font-bold text-white hover:border-[#facc15]"
+            className="arcade-glass-btn flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2 text-sm font-bold text-white active:scale-[0.96]"
           >
             <span className="flex items-center gap-2">
               <Monitor className="h-4 w-4 text-[#38bdf8]" aria-hidden="true" />
               <span>GRAPHICS</span>
             </span>
-            <span className="font-mono-num text-xs font-extrabold uppercase text-[#facc15]">
+            <span className="font-mono-num text-xs font-extrabold uppercase text-[var(--theme-primary)]">
               {graphics === 'high' ? 'HIGH' : 'LOW'}
             </span>
           </button>
@@ -137,7 +137,7 @@ export function PauseModal({
           <button
             type="button"
             onClick={onQuitToSelect}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#ef4444] bg-[#2a1215] py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#fda4af] hover:bg-[#dc2626] hover:text-white"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#ef4444]/70 bg-[#2a1215]/85 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#fda4af] transition duration-150 hover:bg-[#dc2626] hover:text-white active:scale-[0.96]"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>CHARACTER SELECT</span>

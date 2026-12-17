@@ -277,6 +277,7 @@ export interface SuperRigOverride {
   hideKrishBackpack?: boolean;
   orbitZ?: number;
   orbitYaw?: number | null;
+  visualX?: number;
 }
 
 export function animateFighterRig(
@@ -291,7 +292,8 @@ export function animateFighterRig(
 
   // Position fighter on 2.5D plane (or 3D XZ orbit during Utkarsh's Lightning Orbit Blitz)
   const orbitZ = superOverride?.orbitZ ?? 0;
-  rig.root.position.set(state.x, 0, orbitZ);
+  const renderX = superOverride?.visualX ?? state.x;
+  rig.root.position.set(renderX, 0, orbitZ);
   rig.bodyGroup.position.y = state.y;
 
   // Facing rotation: slight 3/4 arcade angle toward camera, or tangent sprint yaw during 360° orbit

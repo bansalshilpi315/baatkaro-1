@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Mail,
   Music,
+  Palette,
   Settings,
   User,
   Volume2,
@@ -21,6 +22,7 @@ import {
   type DeviceMode,
 } from '../game/deviceMode';
 import type { PlayerProfile } from '../game/playerAccount';
+import { ARCADE_THEMES, type ThemeId } from '../game/theme';
 import {
   DEVELOPER_BUG_EMAIL,
   DEVELOPER_HOBBIES,
@@ -29,12 +31,16 @@ import {
   DEVELOPER_VISION_NOTE,
 } from '../utils/bugReport';
 import { GameLogoBadge } from './GameLogoBadge';
+import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 
 interface SettingsModalProps {
   profile: PlayerProfile;
   deviceMode: DeviceMode | null;
+  themeId: ThemeId;
   muted: boolean;
   musicMuted: boolean;
+  onCycleTheme: () => void;
+  onSelectTheme: (themeId: ThemeId) => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
   onStartSuperPreview: () => void;
@@ -45,8 +51,11 @@ interface SettingsModalProps {
 export function SettingsModal({
   profile,
   deviceMode,
+  themeId,
   muted,
   musicMuted,
+  onCycleTheme,
+  onSelectTheme,
   onToggleMute,
   onToggleMusic,
   onStartSuperPreview,
@@ -114,35 +123,38 @@ export function SettingsModal({
     >
       <div
         data-testid="settings-modal-scroll"
-        className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto touch-pan-y border-2 border-[#facc15] bg-[#120d0a]/95 p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.85),6px_6px_0_#0a0705] sm:p-5"
+        className="arcade-glass-accent relative max-h-[92dvh] w-full max-w-md overflow-y-auto touch-pan-y rounded-2xl p-4 text-white sm:p-5"
       >
         {/* Header */}
-        <div className="mb-3 flex items-center justify-between border-b border-white/15 pb-2.5">
+        <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
           <div className="flex items-center gap-2">
-            <Settings className="h-5 w-5 text-[#facc15]" aria-hidden="true" />
+            <Settings className="h-5 w-5 text-[var(--theme-primary)]" aria-hidden="true" />
             <h2
               id="settings-modal-title"
-              className="font-display text-xl font-extrabold uppercase italic tracking-wider text-[#facc15] sm:text-2xl"
+              className="font-display text-xl font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)] sm:text-2xl"
             >
               ARCADE SETTINGS
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Settings"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center border border-white/25 bg-[#1f1915] text-white/90 transition-colors hover:border-[#facc15] hover:bg-[#dc2626] hover:text-white"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <ThemeSwitcherButton themeId={themeId} onCycleTheme={onCycleTheme} compact />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Settings"
+              className="arcade-glass-btn flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:border-[#ef4444] hover:bg-[#dc2626] hover:text-white active:scale-[0.95]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Local Guest Profile & Saved Progress Card (Zero Personal Data Collection) */}
-        <div className="mb-3.5 flex items-center justify-between gap-3 border border-[#facc15]/40 bg-[#1a1410] px-3.5 py-2.5">
+        <div className="mb-3.5 flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#a8a29e]">
-              <User className="h-3 w-3 text-[#facc15]" aria-hidden="true" />
+              <User className="h-3 w-3 text-[var(--theme-primary)]" aria-hidden="true" />
               <span>PLAYER PROFILE</span>
             </div>
             <div className="mt-0.5 flex items-center gap-2">
@@ -152,7 +164,7 @@ export function SettingsModal({
               >
                 {getDisplayNameForDevice(profile, deviceMode)}
               </span>
-              <span className="flex items-center gap-1 font-mono-num text-xs font-extrabold text-[#facc15]">
+              <span className="flex items-center gap-1 font-mono-num text-xs font-extrabold text-[var(--theme-primary)]">
                 <Coins className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{profile.coins.toLocaleString()}</span>
               </span>
@@ -161,21 +173,21 @@ export function SettingsModal({
 
           <span
             data-testid="settings-local-save-badge"
-            className="whitespace-nowrap shrink-0 border border-[#22c55e]/60 bg-[#14532d]/55 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#bbf7d0]"
+            className="whitespace-nowrap shrink-0 rounded-lg border border-[#22c55e]/60 bg-[#14532d]/55 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#bbf7d0]"
           >
             AUTO-SAVED
           </span>
         </div>
 
-        {/* Primary Glowing Gold Action: TEST SUPERS BEFORE FIGHTING */}
+        {/* Primary Glowing Action: TEST SUPERS BEFORE FIGHTING */}
         <div className="mb-3.5">
           <button
             type="button"
             data-testid="test-supers-btn"
             onClick={onStartSuperPreview}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#fef08a] bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#d97706] px-4 py-3 font-display text-lg font-extrabold uppercase italic tracking-wider text-[#1a0f04] shadow-[0_0_24px_rgba(250,204,21,0.45),4px_4px_0_#0f0a06] transition-transform hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0.5 sm:text-xl"
+            className="theme-cta-primary flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-lg font-extrabold uppercase italic tracking-wider transition-transform hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] sm:text-xl"
           >
-            <Zap className="h-5 w-5 fill-[#1a0f04] stroke-[#1a0f04]" aria-hidden="true" />
+            <Zap className="h-5 w-5 fill-current" aria-hidden="true" />
             <span>TEST SUPERS BEFORE FIGHTING</span>
           </button>
           <p className="mt-1.5 text-center text-[11px] font-medium text-[#d6d3d1]">
@@ -183,16 +195,78 @@ export function SettingsModal({
           </p>
         </div>
 
+        {/* UI Theme Color Switcher Swatches */}
+        <section
+          aria-labelledby="settings-theme-heading"
+          data-testid="settings-theme-section"
+          className="mb-3.5 rounded-xl border border-white/15 bg-white/5 p-3"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Palette className="h-4 w-4 text-[var(--theme-primary)]" aria-hidden="true" />
+              <h3
+                id="settings-theme-heading"
+                className="font-display text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)] sm:text-sm"
+              >
+                UI THEME COLOR
+              </h3>
+            </div>
+            <span className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-white/70">
+              {ARCADE_THEMES.find((t) => t.id === themeId)?.name ?? 'Royal Gold'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5">
+            {ARCADE_THEMES.map((theme) => {
+              const active = theme.id === themeId;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  data-testid={`theme-swatch-${theme.id}`}
+                  aria-label={`Select ${theme.name} theme`}
+                  aria-pressed={active}
+                  onClick={() => onSelectTheme(theme.id)}
+                  className={`group flex cursor-pointer flex-col items-center gap-1 rounded-xl border px-1 py-1.5 transition-all active:scale-[0.95] ${
+                    active
+                      ? 'border-white bg-white/15 shadow-[0_0_14px_var(--theme-glow)]'
+                      : 'border-white/15 bg-black/35 hover:border-white/45'
+                  }`}
+                >
+                  <span
+                    className="relative flex h-6 w-6 items-center justify-center rounded-full border border-white/50 shadow-inner"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.secondary} 100%)`,
+                      boxShadow: active ? `0 0 12px ${theme.glow}` : undefined,
+                    }}
+                  >
+                    {active && (
+                      <Check
+                        className="h-3.5 w-3.5 stroke-[3]"
+                        style={{ color: theme.textOnPrimary }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                  <span className="truncate font-sans text-[10px] font-bold tracking-tight text-white/90">
+                    {theme.shortName}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Quick Audio Toggles */}
         <div className="grid grid-cols-2 gap-2 border-t border-white/15 pt-3">
           <button
             type="button"
             onClick={onToggleMute}
             aria-pressed={!muted}
-            className={`flex cursor-pointer items-center justify-center gap-1.5 border-2 px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:text-sm ${
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-all active:scale-[0.96] sm:text-sm ${
               muted
-                ? 'border-white/20 bg-[#1c1917] text-[#a8a29e] hover:border-white/50'
-                : 'border-[#22c55e] bg-[#14532d]/55 text-[#bbf7d0] hover:bg-[#166534]/75'
+                ? 'border-white/20 bg-white/5 text-[#a8a29e] hover:border-white/50'
+                : 'border-[#22c55e]/80 bg-[#14532d]/55 text-[#bbf7d0] hover:bg-[#166534]/75'
             }`}
           >
             {muted ? (
@@ -207,10 +281,10 @@ export function SettingsModal({
             type="button"
             onClick={onToggleMusic}
             aria-pressed={!musicMuted}
-            className={`flex cursor-pointer items-center justify-center gap-1.5 border-2 px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:text-sm ${
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-all active:scale-[0.96] sm:text-sm ${
               musicMuted
-                ? 'border-white/20 bg-[#1c1917] text-[#a8a29e] hover:border-white/50'
-                : 'border-[#38bdf8] bg-[#0c4a6e]/55 text-[#bae6fd] hover:bg-[#075985]/75'
+                ? 'border-white/20 bg-white/5 text-[#a8a29e] hover:border-white/50'
+                : 'border-[#38bdf8]/80 bg-[#0c4a6e]/55 text-[#bae6fd] hover:bg-[#075985]/75'
             }`}
           >
             <Music className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -224,10 +298,10 @@ export function SettingsModal({
             type="button"
             data-testid="settings-replay-tutorial-btn"
             onClick={onReplayTutorial}
-            className="flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 border-2 border-white/25 bg-[#1e1711] px-2.5 py-2 text-center transition-colors hover:border-[#facc15] hover:bg-[#2a2016]"
+            className="flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-white/20 bg-white/5 px-2.5 py-2 text-center transition-all hover:border-[var(--theme-primary)] hover:bg-white/10 active:scale-[0.97]"
           >
             <span className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
-              <GraduationCap className="h-4 w-4 shrink-0 text-[#facc15]" aria-hidden="true" />
+              <GraduationCap className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
               <span>Replay Tutorial</span>
             </span>
             <span className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#a8a29e]">
@@ -240,13 +314,13 @@ export function SettingsModal({
         <section
           aria-labelledby="settings-bug-report-heading"
           data-testid="settings-bug-report-section"
-          className="mt-4 border border-white/15 bg-[#1a1410] p-3.5"
+          className="mt-4 rounded-xl border border-white/15 bg-white/5 p-3.5"
         >
           <div className="mb-1.5 flex items-center gap-1.5">
             <Bug className="h-4 w-4 text-[#ef4444]" aria-hidden="true" />
             <h3
               id="settings-bug-report-heading"
-              className="font-display text-sm font-extrabold uppercase tracking-wider text-[#facc15]"
+              className="font-display text-sm font-extrabold uppercase tracking-wider text-[var(--theme-primary)]"
             >
               REPORT A BUG
             </h3>
@@ -257,9 +331,9 @@ export function SettingsModal({
           </p>
 
           {/* Direct Email Pill + One-Tap Copy Email Action (Zero Outbound Redirects) */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border border-[#facc15]/35 bg-[#120d0a] px-2.5 py-2">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/45 px-2.5 py-2">
             <div className="flex min-w-0 items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5 shrink-0 text-[#facc15]" aria-hidden="true" />
+              <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
               <span
                 data-testid="bug-report-email"
                 className="truncate font-mono-num text-xs font-bold text-[#fef08a] select-text"
@@ -272,10 +346,10 @@ export function SettingsModal({
               type="button"
               data-testid="copy-email-btn"
               onClick={handleCopyEmail}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 border px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-all active:scale-[0.95] ${
                 emailCopied
                   ? 'border-[#4ade80] bg-[#14532d]/80 text-[#bbf7d0]'
-                  : 'border-[#facc15]/70 bg-[#251d17] text-[#fde047] hover:bg-[#facc15] hover:text-[#120d0a]'
+                  : 'border-[var(--theme-primary)] bg-white/5 text-[var(--theme-primary)] hover:bg-[var(--theme-bg-tint)]'
               }`}
             >
               {emailCopied ? (
@@ -297,19 +371,19 @@ export function SettingsModal({
         <section
           aria-labelledby="settings-about-dev-heading"
           data-testid="settings-about-developer-section"
-          className="mt-4 border-2 border-[#facc15]/65 bg-gradient-to-b from-[#21170d] via-[#17110c] to-[#110c09] p-3.5 shadow-[4px_4px_0_#0a0705]"
+          className="mt-4 rounded-2xl border border-[var(--theme-border-soft)] bg-black/35 p-3.5"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Code2 className="h-4 w-4 text-[#facc15]" aria-hidden="true" />
+              <Code2 className="h-4 w-4 text-[var(--theme-primary)]" aria-hidden="true" />
               <h3
                 id="settings-about-dev-heading"
-                className="font-display text-sm font-extrabold uppercase tracking-wider text-[#facc15]"
+                className="font-display text-sm font-extrabold uppercase tracking-wider text-[var(--theme-primary)]"
               >
                 ABOUT DEVELOPER
               </h3>
             </div>
-            <span className="border border-[#facc15]/60 bg-[#facc15]/15 px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#fde047]">
+            <span className="rounded-lg border border-[var(--theme-border-soft)] bg-[var(--theme-bg-tint)] px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)]">
               {DEVELOPER_ROLE_BADGE}
             </span>
           </div>
@@ -328,7 +402,7 @@ export function SettingsModal({
               >
                 {DEVELOPER_NAME}
               </div>
-              <div className="mt-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#fde047]/90">
+              <div className="mt-1 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--theme-primary)]">
                 OG SHERU: STREET BRAWL · OFFICIAL STUDIO
               </div>
             </div>
@@ -339,7 +413,7 @@ export function SettingsModal({
             {DEVELOPER_HOBBIES.map((hobby) => (
               <span
                 key={hobby}
-                className="border border-[#facc15]/35 bg-[#120d0a] px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#fef08a]"
+                className="rounded-lg border border-white/15 bg-black/45 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#fef08a]"
               >
                 {hobby}
               </span>
@@ -358,3 +432,4 @@ export function SettingsModal({
     </div>
   );
 }
+

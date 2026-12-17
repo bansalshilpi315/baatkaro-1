@@ -178,16 +178,16 @@ export function VictoryScreen({
             RIGHT COLUMN: WINNER ANNOUNCEMENT + ACTION PANEL
             =============================================================== */}
         <aside className="victory-action-col flex w-full max-w-[300px] flex-col items-stretch gap-3.5 text-left">
-          <div>
+          <div className="arcade-glass-accent rounded-2xl p-4">
             <div
               data-testid="victory-ko-banner"
-              className="mb-1.5 inline-block border-2 border-[#facc15] bg-[#dc2626] px-2.5 py-0.5 font-display text-xs font-extrabold uppercase italic tracking-[0.16em] text-white shadow-[3px_3px_0_#110b08] sm:text-sm"
+              className="mb-1.5 inline-block rounded-lg border border-[var(--theme-primary)]/70 bg-[#dc2626] px-2.5 py-0.5 font-display text-xs font-extrabold uppercase italic tracking-[0.16em] text-white shadow-[0_4px_14px_rgba(220,38,38,0.45)] sm:text-sm"
             >
               {result.finishReason === 'ko'
                 ? 'K.O.! — DAHI KHATAM!'
                 : 'TIME UP! — TIME KHATAM!'}
             </div>
-            <div className="font-display text-xs font-extrabold uppercase tracking-[0.22em] text-[#facc15] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-sm">
+            <div className="font-display text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--theme-primary)] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-sm">
               {announcementEyebrow}
             </div>
             <h2 className="victory-winner-title news-stroke mt-0.5 font-display text-4xl font-extrabold uppercase italic leading-[0.98] tracking-wide text-white sm:text-5xl">
@@ -197,7 +197,7 @@ export function VictoryScreen({
               <span>
                 ROUNDS {result.p1RoundsWon} - {result.p2RoundsWon}
               </span>
-              <span className="text-[#facc15]">·</span>
+              <span className="text-[var(--theme-primary)]">·</span>
               <span>{result.finishReason === 'ko' ? 'KNOCKOUT' : 'TIME UP'}</span>
             </div>
 
@@ -205,14 +205,14 @@ export function VictoryScreen({
             {isEndless ? (
               <div
                 data-testid="endless-summary-card"
-                className="mt-2 border-2 border-[#facc15]/80 bg-black/60 p-2.5 font-mono-num text-xs uppercase text-white"
+                className="arcade-glass mt-2.5 rounded-xl p-2.5 font-mono-num text-xs uppercase text-white"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#fde68a]">BEST STREAK</span>
-                  <span className="flex items-center gap-1.5 font-extrabold text-[#facc15]">
+                  <span className="text-white/80">BEST STREAK</span>
+                  <span className="flex items-center gap-1.5 font-extrabold text-[var(--theme-primary)]">
                     {result.endlessBestStreak ?? 0}
                     {isNewEndlessBest && (
-                      <span className="bg-[#dc2626] px-1.5 py-0.5 text-[9px] text-white">
+                      <span className="rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[9px] text-white">
                         NEW RECORD!
                       </span>
                     )}
@@ -230,10 +230,10 @@ export function VictoryScreen({
                 {sanitizeCoinInt(result.normalCoinsEarned, 0) > 0 && (
                   <div
                     data-testid="normal-coin-reward-badge"
-                    className="mt-2 flex items-center justify-between gap-2 border-2 border-[#facc15] bg-[#22170a]/92 px-3 py-1.5 shadow-[3px_3px_0_#0f0a06]"
+                    className="arcade-glass-accent mt-2.5 flex items-center justify-between gap-2 rounded-xl px-3 py-1.5"
                   >
-                    <div className="flex items-center gap-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-[#fef08a]">
-                      <Coins className="h-4 w-4 shrink-0 text-[#facc15]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-display text-sm font-extrabold uppercase tracking-wider text-white">
+                      <Coins className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
                       <span>MATCH REWARD</span>
                     </div>
                     <span
@@ -247,10 +247,10 @@ export function VictoryScreen({
                 <div
                   data-testid="career-stats-counter"
                   aria-label={`Career stats: ${careerStats.wins} wins, ${careerStats.losses} losses${careerStats.draws > 0 ? `, ${careerStats.draws} draws` : ''}`}
-                  className="mt-1.5 flex items-center justify-between gap-2 rounded border border-white/15 bg-black/45 px-2.5 py-1 font-mono-num text-[11px] font-bold uppercase tracking-wider text-white/75 backdrop-blur-xs"
+                  className="arcade-glass mt-2 flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 font-mono-num text-[11px] font-bold uppercase tracking-wider text-white/80"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[#facc15]/85">CAREER</span>
+                    <span className="text-[var(--theme-primary)]">CAREER</span>
                     <span className="text-white/30">|</span>
                     <span className="text-[#86efac]">{careerStats.wins}W</span>
                     <span className="text-white/35">-</span>
@@ -262,7 +262,7 @@ export function VictoryScreen({
                       </>
                     )}
                   </div>
-                  <span className="text-white/60">
+                  <span className="text-white/65">
                     {careerStats.currentStreak >= 2
                       ? `${careerStats.currentStreak} STREAK`
                       : `${winRate}% WIN`}
@@ -273,13 +273,13 @@ export function VictoryScreen({
           </div>
 
           <div className="flex flex-col gap-2.5">
-            {/* Glossy Vibrant Orange-Gold REMATCH Button */}
+            {/* Theme-Responsive Primary REMATCH Button */}
             <button
               type="button"
               data-start="true"
               data-testid="victory-rematch-btn"
               onClick={onRematch}
-              className="victory-cta-btn relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg border-2 border-[#fef08a] bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#d97706] px-5 py-3 font-display text-xl font-extrabold uppercase italic tracking-wider text-[#1a0f04] shadow-[0_8px_24px_rgba(245,158,11,0.45),inset_0_2px_2px_rgba(255,255,255,0.65)] transition hover:brightness-110 active:scale-[0.98] sm:text-2xl"
+              className="victory-cta-btn theme-cta-primary relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-3 font-display text-xl font-extrabold uppercase italic tracking-wider transition duration-150 hover:scale-[1.01] hover:brightness-110 active:scale-[0.96] sm:text-2xl"
             >
               <RotateCcw className="h-5 w-5 shrink-0 stroke-[2.6]" aria-hidden="true" />
               <span>
@@ -289,14 +289,14 @@ export function VictoryScreen({
               </span>
             </button>
 
-            {/* Dark Gold-Bordered CHARACTER SELECT Button */}
+            {/* Glassmorphic CHARACTER SELECT Button */}
             <button
               type="button"
               data-testid="victory-select-btn"
               onClick={onCharacterSelect}
-              className="victory-cta-btn flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border-2 border-[#facc15]/85 bg-[#14100c]/90 px-6 py-3 font-display text-xl font-extrabold uppercase tracking-wider text-[#fef3c7] shadow-[0_6px_18px_rgba(0,0,0,0.6)] backdrop-blur-sm transition hover:border-[#fef08a] hover:bg-[#231b13] active:scale-[0.98]"
+              className="victory-cta-btn arcade-glass-btn flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl px-6 py-3 font-display text-xl font-extrabold uppercase tracking-wider text-white transition duration-150 hover:scale-[1.01] active:scale-[0.96]"
             >
-              <Users className="h-5 w-5 text-[#facc15]" aria-hidden="true" />
+              <Users className="h-5 w-5 text-[var(--theme-primary)]" aria-hidden="true" />
               <span>CHARACTER SELECT</span>
             </button>
           </div>

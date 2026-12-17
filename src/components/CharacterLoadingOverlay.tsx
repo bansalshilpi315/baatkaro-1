@@ -40,34 +40,34 @@ export function CharacterLoadingOverlay({
         </button>
       )}
 
-      <div className="w-full max-w-xs border-2 border-[#facc15] bg-[#140e0b]/95 px-5 py-4 text-center text-white shadow-[0_20px_50px_rgba(0,0,0,0.9),5px_5px_0_#dc2626]">
+      <div className="arcade-glass-accent w-full max-w-xs rounded-2xl px-5 py-4 text-center text-white">
         {/* Crisp Arcade Spinner */}
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center">
           <div
             aria-hidden="true"
-            className="h-10 w-10 animate-spin rounded-full border-4 border-[#facc15]/25 border-t-[#facc15] border-r-[#dc2626]"
+            className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-[var(--theme-primary)] border-r-[var(--theme-secondary)]"
           />
         </div>
 
         <p
           data-testid="character-loading-label"
-          className="font-display text-lg font-extrabold uppercase italic tracking-wider text-[#facc15]"
+          className="font-display text-lg font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)]"
         >
           {label}
         </p>
 
         {/* Smooth Progress Bar */}
-        <div className="mt-3 h-3 w-full overflow-hidden border border-[#facc15]/60 bg-[#0b0807] p-0.5">
+        <div className="mt-3 h-3 w-full overflow-hidden rounded-full border border-white/20 bg-[#0b0e17] p-0.5">
           <div
             data-testid="character-loading-bar"
-            className="h-full bg-gradient-to-r from-[#dc2626] via-[#f97316] to-[#facc15] transition-[width] duration-150"
+            className="h-full rounded-full bg-gradient-to-r from-[var(--theme-secondary)] to-[var(--theme-primary)] transition-[width] duration-150"
             style={{ width: `${clampedPct}%` }}
           />
         </div>
 
         <div
           data-testid="character-loading-pct"
-          className="mt-1.5 font-mono-num text-[11px] font-bold tracking-widest text-[#fde68a]"
+          className="mt-1.5 font-mono-num text-[11px] font-bold tracking-widest text-white/85"
         >
           {clampedPct}%
         </div>

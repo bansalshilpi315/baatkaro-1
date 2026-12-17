@@ -123,52 +123,52 @@ export function UnlockFighterModal({
       aria-modal="true"
       aria-label={`Unlock ${cfg.name}`}
       data-testid="unlock-fighter-modal"
-      className="safe-pad-modal fixed inset-0 z-50 flex items-center justify-center bg-black/78 px-4 backdrop-blur-xs"
+      className="safe-pad-modal fixed inset-0 z-50 flex items-center justify-center bg-[#050811]/74 px-4 backdrop-blur-xs"
     >
-      <div className="relative w-full max-w-md border-3 border-[#facc15] bg-[#140e0b]/98 p-4 text-white shadow-[0_22px_54px_rgba(0,0,0,0.9),6px_6px_0_#dc2626] sm:p-5">
+      <div className="arcade-glass-accent relative w-full max-w-md rounded-2xl p-4 text-white sm:p-5">
         <button
           type="button"
           onClick={onClose}
           disabled={watchingAd}
           aria-label="Close Unlock Modal"
           data-testid="unlock-modal-close-btn"
-          className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center border border-white/25 bg-[#1f1713] text-[#d6d3d1] transition hover:border-[#facc15] hover:text-[#facc15] disabled:cursor-not-allowed disabled:opacity-40"
+          className="arcade-glass-btn absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/85 hover:text-[var(--theme-primary)] active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
         {/* Fighter Header */}
         <div className="flex items-center gap-3.5 pr-8">
-          <div className="relative h-18 w-18 shrink-0 overflow-hidden border-2 border-[#facc15] bg-[#1e1712] shadow-[3px_3px_0_#0a0705]">
+          <div className="relative h-18 w-18 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--theme-primary)] bg-[#0b101d] shadow-[0_6px_16px_rgba(0,0,0,0.6),0_0_12px_var(--theme-glow)]">
             <FighterPortrait
               id={fighterId}
               alt={cfg.name}
               className="h-full w-full object-cover"
             />
             {!isAlreadyUnlocked && (
-              <span className="absolute right-1 bottom-1 flex h-5 w-5 items-center justify-center bg-black/85 text-[#facc15]">
+              <span className="absolute right-1 bottom-1 flex h-5 w-5 items-center justify-center rounded-md bg-black/85 text-[var(--theme-primary)]">
                 <Lock className="h-3 w-3" aria-hidden="true" />
               </span>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1 bg-[#dc2626] px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.18em] text-white">
-              <Sparkles className="h-3 w-3 text-[#facc15]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1 rounded-md bg-[#dc2626] px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.18em] text-white">
+              <Sparkles className="h-3 w-3 text-[var(--theme-primary)]" aria-hidden="true" />
               <span>UNLOCK FIGHTER</span>
             </div>
-            <h2 className="mt-1 truncate font-display text-2xl font-extrabold uppercase italic leading-none tracking-wide text-[#facc15] sm:text-3xl">
+            <h2 className="mt-1 truncate font-display text-2xl font-extrabold uppercase italic leading-none tracking-wide text-[var(--theme-primary)] sm:text-3xl">
               {cfg.name}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 font-mono-num text-[11px] font-bold text-[#e7e5e4]">
-              <span className="bg-white/10 px-1.5 py-0.5 text-[#fde047]">HP {cfg.maxHp}</span>
-              <span className="truncate text-[#d6d3d1]">{cfg.superName}</span>
+            <div className="mt-1 flex flex-wrap items-center gap-2 font-mono-num text-[11px] font-bold text-white/85">
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[var(--theme-primary)]">HP {cfg.maxHp}</span>
+              <span className="truncate text-white/75">{cfg.superName}</span>
             </div>
           </div>
         </div>
 
         {/* Wallet & Ad Progress Strip */}
         <div className="mt-4 flex items-center justify-between gap-2 border-y border-white/15 py-2.5 text-xs">
-          <div className="flex items-center gap-1.5 font-mono-num font-bold text-[#facc15]">
+          <div className="flex items-center gap-1.5 font-mono-num font-bold text-[var(--theme-primary)]">
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>YOUR COINS: {formatCoins(safeCoins)}</span>
           </div>
@@ -182,13 +182,13 @@ export function UnlockFighterModal({
 
         {/* Rewarded Ad Progress Bar */}
         <div className="mt-3">
-          <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#d6d3d1]">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-white/75">
             <span>Rewarded Ad Unlock Progress</span>
             <span className="font-mono-num text-[#38bdf8]">{adPct}%</span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden border border-white/20 bg-[#0b0807]">
+          <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/15 bg-[#0b0e17]">
             <div
-              className="h-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#facc15] transition-[width] duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[var(--theme-primary)] transition-[width] duration-300"
               style={{ width: `${adPct}%` }}
             />
           </div>
@@ -198,14 +198,14 @@ export function UnlockFighterModal({
         {watchingAd && (
           <div
             data-testid="rewarded-ad-countdown"
-            className="mt-3 flex items-center justify-between border-2 border-[#38bdf8] bg-[#082f49]/85 px-3 py-2.5 text-xs font-bold text-[#e0f2fe]"
+            className="mt-3 flex items-center justify-between rounded-xl border border-[#38bdf8]/75 bg-[#082f49]/85 px-3 py-2.5 text-xs font-bold text-[#e0f2fe]"
           >
             <div className="flex items-center gap-2">
               <Tv className="h-4 w-4 animate-pulse text-[#38bdf8]" aria-hidden="true" />
               <span>Playing Rewarded Ad... Hold tight!</span>
             </div>
             {adSecondsLeft !== null && (
-              <span className="font-mono-num text-sm font-extrabold text-[#facc15]">
+              <span className="font-mono-num text-sm font-extrabold text-[var(--theme-primary)]">
                 {adSecondsLeft}s
               </span>
             )}
@@ -215,7 +215,7 @@ export function UnlockFighterModal({
         {statusMessage && (
           <div
             data-testid="unlock-modal-status"
-            className={`mt-3 flex items-center gap-2 border px-3 py-2 text-xs font-bold ${
+            className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
               statusMessage.tone === 'error'
                 ? 'border-[#f87171]/70 bg-[#450a0a]/85 text-[#fecaca]'
                 : 'border-[#4ade80]/70 bg-[#14532d]/80 text-[#bbf7d0]'
@@ -237,7 +237,7 @@ export function UnlockFighterModal({
             data-testid="modal-unlock-coins-btn"
             disabled={!canAffordCoins || watchingAd || isAlreadyUnlocked}
             onClick={handleCoinUnlock}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#0f0a06] bg-[#facc15] px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-[#110b08] shadow-[4px_4px_0_#dc2626] transition hover:bg-[#fde047] disabled:cursor-not-allowed disabled:opacity-45"
+            className="theme-cta-primary flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider transition duration-150 hover:brightness-110 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
@@ -252,9 +252,9 @@ export function UnlockFighterModal({
             data-testid="modal-watch-ad-btn"
             disabled={watchingAd || isAlreadyUnlocked}
             onClick={() => void handleStartAd()}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/90 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#38bdf8]/80 bg-[#0c4a6e]/85 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[0_8px_20px_rgba(2,132,199,0.35)] transition duration-150 hover:bg-[#0284c7] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
+            <Tv className="h-4 w-4 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
             <span>
               {watchingAd
                 ? adSecondsLeft !== null
