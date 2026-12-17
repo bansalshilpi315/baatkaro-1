@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   clearCharacterAssetCacheForTests,
+  formatCharacterAudioSyncLabel,
   formatCharacterLoadingLabel,
   formatEndlessChallengerLoadingLabel,
   hasLazyGlbModel,
   isCharacterCached,
   loadCharacterAssets,
+  LOADING_OVERLAY_DELAY_MS,
+  needsCharacterAudioOrExtraLoad,
   needsCharacterLoadingOverlay,
 } from './characterAssetCache';
 
@@ -101,6 +104,47 @@ test('characterAssetCache caches loaded characters in Map, deduplicates concurre
   );
   assert.ok(reportedLabels.includes('Loading Next Challenger: Principal Man...'));
 
+  clearCharacterAssetCacheForTests();
+});
+
+test('characterAssetCache exposes 200ms overlay delay and aborts cleanly via AbortSignal', async () => {
+  clearCharacterAssetCacheForTests();
+  assert.equal(LOADING_OVERLAY_DELAY_MS, 200);
+  assert.equal(formatCharacterAudioSyncLabel(['utkarsh']), 'Syncing Utkarsh audio...');
+  assert.equal(formatCharacterAudioSyncLabel(['sheru', 'billa']), 'Syncing audio...');
+  assert.equal(needsCharacterAudioOrExtraLoad(['sheru']), true);
+
+  const controller = new AbortController();
+  const seenPercents: number[] = [];
+
+  const slowPromise = loadCharacterAssets(
+    ['adi'],
+    (p) => {
+      seenPercents.push(p.percent);
+    },
+    {
+      signal: controller.signal,
+      loadGlb: async () => {
+        await new Promise((r) => setTimeout(r, 120));
+        return true;
+      },
+      loadFaceTexture: async () => {
+        await new Promise((r) => setTimeout(r, 120));
+      },
+      loadSuperAudio: async () => {
+        await new Promise((r) => setTimeout(r, 120));
+        return null;
+      },
+    },
+  );
+
+  controller.abort();
+  await slowPromise;
+
+  assert.equal(seenPercents.includes(100), false, 'Aborted load must not emit 100% completion');
+
+  // Wait for underlying mocked promises to settle cleanly
+  await new Promise((r) => setTimeout(r, 140));
   clearCharacterAssetCacheForTests();
 });
 

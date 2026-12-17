@@ -1,35 +1,49 @@
 import * as THREE from 'three';
+import {
+  ADI_GLB_HEAD_URL,
+  FATHER_GLB_HEAD_URL,
+  KRISH_GLB_HEAD_URL,
+  preloadAdiGlbHead,
+  preloadFatherGlbHead,
+  preloadKrishGlbHead,
+  preloadSamyakGlbHead,
+  preloadUtkarshGlbHead,
+  SAMYAK_GLB_HEAD_URL,
+  UTKARSH_GLB_HEAD_URL,
+} from './characters/fatherGlbHead';
 
 /**
- * Fast Startup Manifest (< 3s to Main Menu):
- * At startup, load ONLY lightweight brand/menu assets (`./logo.png`).
- * Heavy 3D character `.glb` models, large face textures, and per-fighter super MP3s
- * are loaded strictly on demand via `characterAssetCache.ts` when a character is chosen.
+ * Optimized Parallel Startup Manifest:
+ * At startup, preload ONLY core UI branding (`./logo.png`) and the 5 compressed
+ * 3D `.glb` character head models in parallel via the shared `ModelLoader` cache.
+ * Character-specific voice lines/super MP3s, arena audio, and extra textures are
+ * strictly deferred to on-demand loading via `characterAssetCache.ts`.
  */
 export const SPLASH_STAGE1_MIN_MS = 650;
 export const PRELOAD_MAX_RETRIES = 2;
 export const PRELOAD_RETRY_BACKOFF_MS = 200;
+export const STARTUP_PRELOAD_TIMEOUT_MS = 15000;
 
-/** Zero 3D `.glb` models are preloaded during initial startup. */
-export const PRELOAD_GLB_URLS: readonly string[] = [];
-
-/** On-demand `.glb` head models loaded lazily only when their fighter is selected. */
-export const LAZY_GLB_URLS: readonly string[] = [
-  './models/father_head.glb',
-  './models/samyak_head.glb',
-  './models/adi_head.glb',
-  './models/krish_head.glb',
-  './models/utkarsh_head.glb',
+/** Compressed 3D `.glb` character head models preloaded in parallel at startup. */
+export const PRELOAD_GLB_URLS: readonly string[] = [
+  FATHER_GLB_HEAD_URL,
+  SAMYAK_GLB_HEAD_URL,
+  ADI_GLB_HEAD_URL,
+  KRISH_GLB_HEAD_URL,
+  UTKARSH_GLB_HEAD_URL,
 ];
 
-/** Portraits are loaded lazily by browser <img> / on-demand character cache. */
+/** Backwards-compatible list of all 5 GLB head URLs (excluding procedural Sheru). */
+export const LAZY_GLB_URLS: readonly string[] = PRELOAD_GLB_URLS;
+
+/** Portraits stay lightweight and load lazily by browser <img> / character cache. */
 export const PRELOAD_PORTRAIT_URLS: readonly string[] = [];
 
 export const PRELOAD_LOGO_URL = './logo.png';
 
 export const PRELOAD_BRAND_URLS: readonly string[] = [PRELOAD_LOGO_URL];
 
-/** Audio files stream/load lazily after first gesture or on fighter selection. */
+/** Zero character voice lines, super SFX, or arena audio files preloaded on startup. */
 export const PRELOAD_AUDIO_URLS: readonly string[] = [];
 
 export const STARTUP_ASSET_MANIFEST = {
@@ -56,8 +70,13 @@ export interface PreloadProgressInfo {
 export interface PreloadOptions {
   onProgress?: (info: PreloadProgressInfo) => void;
   runLoader?: (manager: THREE.LoadingManager) => Promise<void>;
+  preloadGlb?: (
+    url: string,
+    onGlbProgress: (percent: number) => void,
+  ) => Promise<boolean>;
   maxRetries?: number;
   retryBackoffMs?: number;
+  timeoutMs?: number;
 }
 
 const preloadedImageCache = new Map<string, HTMLImageElement>();
@@ -133,16 +152,48 @@ async function preloadSingleBrandImage(
   );
 }
 
-export function formatPreloadStatusLabel(loaded: number, total: number): string {
+function preloadStartupGlbByUrl(
+  url: string,
+  maxRetries: number,
+  retryBackoffMs: number,
+  onGlbProgress: (percent: number) => void,
+): Promise<boolean> {
+  const forward = (pct: number) => onGlbProgress(pct);
+  switch (url) {
+    case FATHER_GLB_HEAD_URL:
+      return preloadFatherGlbHead(undefined, maxRetries, retryBackoffMs, forward);
+    case SAMYAK_GLB_HEAD_URL:
+      return preloadSamyakGlbHead(undefined, maxRetries, retryBackoffMs, forward);
+    case ADI_GLB_HEAD_URL:
+      return preloadAdiGlbHead(undefined, maxRetries, retryBackoffMs, forward);
+    case KRISH_GLB_HEAD_URL:
+      return preloadKrishGlbHead(undefined, maxRetries, retryBackoffMs, forward);
+    case UTKARSH_GLB_HEAD_URL:
+      return preloadUtkarshGlbHead(undefined, maxRetries, retryBackoffMs, forward);
+    default:
+      return Promise.resolve(false);
+  }
+}
+
+export function formatPreloadStatusLabel(
+  loaded: number,
+  total: number,
+  percent?: number,
+): string {
   const safeTotal = Math.max(1, total);
   const safeLoaded = Math.max(0, Math.min(safeTotal, loaded));
-  return `Preparing Arena (${safeLoaded} / ${safeTotal})...`;
+  const pct =
+    percent !== undefined
+      ? Math.max(0, Math.min(100, Math.round(percent)))
+      : Math.round((safeLoaded / safeTotal) * 100);
+  return `Loading Fighters... ${pct}%`;
 }
 
 /**
- * Lightweight startup preloader (< 3s to Main Menu).
- * Loads ONLY core UI branding (`./logo.png`). Zero `.glb` models or heavy audio
- * are downloaded at boot — fighters stream on demand via `characterAssetCache.ts`.
+ * Parallel Startup Preloader:
+ * Downloads ONLY core UI (`./logo.png`) and the 5 compressed `.glb` character models
+ * in parallel into the shared `ModelLoader` / GLB cache, streaming live percentage updates.
+ * Audio/voice lines and extra face textures stay deferred until character selection/spawn.
  */
 export async function preloadStartupAssets(
   options: PreloadOptions = {},
@@ -150,16 +201,26 @@ export async function preloadStartupAssets(
   const onProgress = options.onProgress;
   const maxRetries = options.maxRetries ?? PRELOAD_MAX_RETRIES;
   const retryBackoffMs = options.retryBackoffMs ?? PRELOAD_RETRY_BACKOFF_MS;
+  const timeoutMs = options.timeoutMs ?? STARTUP_PRELOAD_TIMEOUT_MS;
 
   let loadedItems = 0;
   let totalItems = Math.max(1, TOTAL_STARTUP_PRELOAD_ASSETS);
   let lastReportedPct = 0;
+  const itemFractions = new Map<string, number>();
 
-  const emitProgress = (statusText: string, forcePct?: number) => {
-    const ratio = totalItems > 0 ? Math.min(1, loadedItems / totalItems) : 1;
+  const emitProgress = (statusTextOverride?: string, forcePct?: number) => {
+    const fractionSum = Array.from(itemFractions.values()).reduce((sum, v) => sum + v, 0);
+    const ratio =
+      itemFractions.size > 0
+        ? Math.min(1, fractionSum / totalItems)
+        : totalItems > 0
+          ? Math.min(1, loadedItems / totalItems)
+          : 1;
     const computedPct = forcePct !== undefined ? forcePct : Math.round(ratio * 100);
     const clampedPct = Math.max(lastReportedPct, Math.min(100, computedPct));
     lastReportedPct = clampedPct;
+    const statusText =
+      statusTextOverride ?? formatPreloadStatusLabel(loadedItems, totalItems, clampedPct);
     onProgress?.({
       percent: clampedPct,
       statusText,
@@ -169,15 +230,7 @@ export async function preloadStartupAssets(
     });
   };
 
-  const trackTask = <T>(promise: Promise<T>): Promise<void> =>
-    promise
-      .catch(() => undefined)
-      .then(() => {
-        loadedItems += 1;
-        emitProgress(formatPreloadStatusLabel(loadedItems, totalItems));
-      });
-
-  emitProgress(formatPreloadStatusLabel(0, totalItems), 0);
+  emitProgress(formatPreloadStatusLabel(0, totalItems, 0), 0);
 
   const manager = new THREE.LoadingManager();
   if (options.runLoader) {
@@ -196,25 +249,76 @@ export async function preloadStartupAssets(
     };
     manager.onLoad = () => {
       loadedItems = totalItems;
-      emitProgress('Arena Ready!', 100);
+      emitProgress('Loading Fighters... 100%', 100);
     };
   }
 
   const defaultRunLoader = async (): Promise<void> => {
+    const preloadGlb =
+      options.preloadGlb ??
+      ((url: string, onGlbPct: (pct: number) => void) =>
+        preloadStartupGlbByUrl(url, maxRetries, retryBackoffMs, onGlbPct));
+
+    for (const url of PRELOAD_BRAND_URLS) {
+      itemFractions.set(url, 0);
+    }
+    for (const url of PRELOAD_GLB_URLS) {
+      itemFractions.set(url, 0);
+    }
+
     const brandTasks = PRELOAD_BRAND_URLS.map((url) =>
-      trackTask(preloadSingleBrandImage(url, maxRetries, retryBackoffMs)),
+      preloadSingleBrandImage(url, maxRetries, retryBackoffMs)
+        .catch(() => undefined)
+        .finally(() => {
+          itemFractions.set(url, 1);
+          loadedItems += 1;
+          emitProgress();
+        }),
     );
-    await Promise.all(brandTasks);
+
+    const glbTasks = PRELOAD_GLB_URLS.map((url) =>
+      preloadGlb(url, (pct) => {
+        itemFractions.set(url, Math.max(0, Math.min(1, pct / 100)));
+        emitProgress();
+      })
+        .catch(() => false)
+        .finally(() => {
+          itemFractions.set(url, 1);
+          loadedItems += 1;
+          emitProgress();
+        }),
+    );
+
+    await Promise.all([...brandTasks, ...glbTasks]);
   };
 
-  await (options.runLoader ? options.runLoader(manager) : defaultRunLoader()).catch(
-    () => undefined,
-  );
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof globalThis.setTimeout> | null = null;
+  const loaderPromise = (
+    options.runLoader ? options.runLoader(manager) : defaultRunLoader()
+  ).catch(() => undefined);
+
+  if (timeoutMs > 0) {
+    await Promise.race([
+      loaderPromise,
+      new Promise<void>((resolve) => {
+        timeoutId = globalThis.setTimeout(() => {
+          timedOut = true;
+          resolve();
+        }, timeoutMs);
+      }),
+    ]);
+    if (timeoutId !== null) {
+      globalThis.clearTimeout(timeoutId);
+    }
+  } else {
+    await loaderPromise;
+  }
 
   const finalInfo: PreloadProgressInfo = {
     percent: 100,
-    statusText: 'Arena Ready!',
-    timedOut: false,
+    statusText: 'Loading Fighters... 100%',
+    timedOut,
     loadedItems: totalItems,
     totalItems,
   };

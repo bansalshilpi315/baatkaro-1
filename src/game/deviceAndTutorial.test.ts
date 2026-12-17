@@ -5,7 +5,9 @@ import path from 'node:path';
 import {
   clearDeviceMode,
   detectDeviceMode,
+  detectDeviceType,
   DEVICE_STORAGE_KEY,
+  getActionButtonHints,
   getDisplayNameForDevice,
   hasHeldCombatDirection,
   loadDeviceMode,
@@ -216,6 +218,8 @@ test('smart auto-device detection prioritizes TV signatures over Android/Mobile'
     'Mozilla/5.0 (Linux; Android 10; BRAVIA 4K VH2) AppleWebKit/537.36',
     'Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7285) AppleWebKit/537.36',
     'Mozilla/5.0 (Linux; FireTV Stick) AppleWebKit/537.36',
+    'Mozilla/5.0 (AppleTV; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+    'Mozilla/5.0 (Apple TV; CPU TVOS 17_2) AppleWebKit/605.1.15',
     'HbbTV/1.5.1 (+DL; Samsung; SmartTV2022)',
     'Mozilla/5.0 (Linux; NetCast.TV-2021) AppleWebKit/537.36',
     'Mozilla/5.0 (Linux; Viera; rv:40.0) Gecko/20100101',
@@ -225,7 +229,7 @@ test('smart auto-device detection prioritizes TV signatures over Android/Mobile'
 
   for (const ua of tvUserAgents) {
     assert.equal(
-      detectDeviceMode({
+      detectDeviceType({
         userAgent: ua,
         maxTouchPoints: 0,
         pointerCoarse: false,
@@ -237,10 +241,10 @@ test('smart auto-device detection prioritizes TV signatures over Android/Mobile'
   }
 });
 
-test('smart auto-device detection classifies Mobile (including Desktop Site mode) vs Touchscreen Laptop vs PC accurately', () => {
+test('smart auto-device detection classifies Mobile (including iPadOS & Desktop Site mode) vs Touchscreen Laptop vs PC accurately', () => {
   // Standard Mobile Phone UA
   assert.equal(
-    detectDeviceMode({
+    detectDeviceType({
       userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36',
       maxTouchPoints: 5,
       pointerCoarse: true,
@@ -251,7 +255,7 @@ test('smart auto-device detection classifies Mobile (including Desktop Site mode
 
   // Mobile phone with "Desktop Site" mode enabled (sends desktop UA, but coarse pointer)
   assert.equal(
-    detectDeviceMode({
+    detectDeviceType({
       userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36',
       maxTouchPoints: 5,
       pointerCoarse: true,
@@ -260,13 +264,13 @@ test('smart auto-device detection classifies Mobile (including Desktop Site mode
     'mobile',
   );
 
-  // iPad / iOS Safari in "Request Desktop Website" mode (Macintosh UA + touch & hover: none)
+  // iPad / iPadOS Safari in "Request Desktop Website" mode (Macintosh UA + maxTouchPoints > 1, even if hoverNone is false)
   assert.equal(
-    detectDeviceMode({
+    detectDeviceType({
       userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15',
       maxTouchPoints: 5,
       pointerCoarse: false,
-      hoverNone: true,
+      hoverNone: false,
     }),
     'mobile',
   );
@@ -310,6 +314,25 @@ test('resolveActiveDeviceMode uses auto-detection by default and honors manual o
 
   clearDeviceMode();
   assert.deepEqual(resolveActiveDeviceMode(desktopEnv), { mode: 'pc', source: 'auto' });
+  assert.equal(detectDeviceType, detectDeviceMode);
+});
+
+test('getActionButtonHints returns exact PC/TV key labels and null on Mobile', () => {
+  assert.deepEqual(getActionButtonHints('pc'), {
+    punch: 'J',
+    kick: 'K',
+    grab: 'I',
+    special: 'E',
+    superMove: 'L',
+  });
+  assert.deepEqual(getActionButtonHints('tv'), {
+    punch: '5',
+    kick: '8',
+    grab: '7',
+    special: '9',
+    superMove: '0',
+  });
+  assert.equal(getActionButtonHints('mobile'), null);
 });
 
 test('CrazyGames <20MB production build workflow exists in .github/workflows/crazygames-build.yml', () => {

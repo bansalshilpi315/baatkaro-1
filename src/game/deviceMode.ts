@@ -24,12 +24,12 @@ export interface DeviceModeResolution {
  * Evaluated FIRST so TV boxes running Android / Chromium are never misclassified as mobile.
  */
 const TV_USER_AGENT_REGEX =
-  /smarttv|tizen|web0s|webos|android[\s_-]*tv|googletv|bravia|\baft[a-z0-9]*|firetv|hbbtv|netcast|viera|roku|crkey/i;
+  /smarttv|tizen|web0s|webos|android[\s_-]*tv|googletv|bravia|\baft[a-z0-9]*|firetv|apple[\s_-]*tv|appletv|hbbtv|netcast|viera|roku|crkey/i;
 
 /**
  * Standard mobile & tablet user-agent signatures.
  */
-const MOBILE_USER_AGENT_REGEX = /mobi|android|iphone|ipad|ipod|mobile/i;
+const MOBILE_USER_AGENT_REGEX = /mobi|android|iphone|ipad|ipod|tablet|silk|kindle|mobile/i;
 
 export type CombatKeyAction =
   | 'left'
@@ -91,16 +91,19 @@ export function detectDeviceMode(env?: DeviceDetectionEnv): DeviceMode {
     return 'tv';
   }
 
+  const isIpadOsDesktopUa = /macintosh/i.test(ua) && target.maxTouchPoints > 1;
   const isMobileUa = MOBILE_USER_AGENT_REGEX.test(ua);
   const isMobileTouchHardware =
     target.pointerCoarse || (target.maxTouchPoints > 0 && target.hoverNone);
 
-  if (isMobileUa || isMobileTouchHardware) {
+  if (isIpadOsDesktopUa || isMobileUa || isMobileTouchHardware) {
     return 'mobile';
   }
 
   return 'pc';
 }
+
+export const detectDeviceType = detectDeviceMode;
 
 /**
  * Resolves the active device mode: honors any saved manual user override from
@@ -132,6 +135,41 @@ export function saveTutorialDone(done: boolean): void {
  */
 export function shouldShowTouchControls(mode: DeviceMode | null): boolean {
   return mode === 'mobile';
+}
+
+export interface ActionButtonHints {
+  punch: string;
+  kick: string;
+  grab: string;
+  special: string;
+  superMove: string;
+}
+
+/**
+ * Device-specific key/number hints shown cleanly underneath the 5 combat action
+ * buttons on PC and TV (matching the actual bound keys in `mapCombatKeyCode`),
+ * and `null` on Mobile so touch buttons stay clean.
+ */
+export function getActionButtonHints(mode: DeviceMode | null): ActionButtonHints | null {
+  if (mode === 'pc') {
+    return {
+      punch: 'J',
+      kick: 'K',
+      grab: 'I',
+      special: 'E',
+      superMove: 'L',
+    };
+  }
+  if (mode === 'tv') {
+    return {
+      punch: '5',
+      kick: '8',
+      grab: '7',
+      special: '9',
+      superMove: '0',
+    };
+  }
+  return null;
 }
 
 export function getDeviceLabel(mode: DeviceMode | null): string {

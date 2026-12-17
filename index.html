@@ -50,8 +50,25 @@
         OG SHERU: STREET BRAWL
       </div>
       <div
+        id="initial-splash-status"
+        data-testid="initial-splash-status"
+        style="color:#fde68a;font-size:13px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;text-align:center;padding:0 16px;"
+      >
+        Loading Fighters... 0%
+      </div>
+      <div
         aria-hidden="true"
-        style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(250,204,21,0.22);border-top-color:#facc15;border-right-color:#dc2626;animation:initialSplashSpin 0.75s linear infinite;"
+        style="width:min(280px,74vw);height:12px;border:2px solid #facc15;background:#140e0b;padding:2px;box-shadow:0 4px 16px rgba(0,0,0,0.65),3px 3px 0 #dc2626;"
+      >
+        <div
+          id="initial-splash-bar"
+          data-testid="initial-splash-bar"
+          style="width:0%;height:100%;background:linear-gradient(90deg,#dc2626 0%,#f97316 50%,#facc15 100%);transition:width 120ms ease-out;"
+        ></div>
+      </div>
+      <div
+        aria-hidden="true"
+        style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(250,204,21,0.22);border-top-color:#facc15;border-right-color:#dc2626;animation:initialSplashSpin 0.75s linear infinite;"
       ></div>
     </div>
     <div id="root"></div>

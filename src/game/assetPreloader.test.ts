@@ -15,25 +15,24 @@ import {
   withPreloadRetry,
 } from './assetPreloader';
 
-test('lightweight startup preloader keeps initial boot <3s with ZERO upfront GLBs/audio and defers 5 head GLBs to on-demand lazy cache', () => {
+test('startup preloader loads ./logo.png + 5 compressed GLB heads in parallel with ZERO startup audio or portraits', () => {
   assert.equal(SPLASH_STAGE1_MIN_MS, 650);
   assert.equal(PRELOAD_MAX_RETRIES, 2);
   assert.equal(PRELOAD_RETRY_BACKOFF_MS, 200);
 
-  // Zero heavy upfront loads on startup
-  assert.equal(STARTUP_ASSET_MANIFEST.glbModels.length, 0);
-  assert.equal(PRELOAD_GLB_URLS.length, 0);
+  // Startup preloads all 5 GLB head models + ./logo.png (6 total), ZERO audio/portraits
+  assert.equal(STARTUP_ASSET_MANIFEST.glbModels.length, 5);
+  assert.equal(PRELOAD_GLB_URLS.length, 5);
   assert.equal(STARTUP_ASSET_MANIFEST.portraits.length, 0);
   assert.equal(PRELOAD_PORTRAIT_URLS.length, 0);
   assert.equal(STARTUP_ASSET_MANIFEST.audioFiles.length, 0);
   assert.equal(PRELOAD_AUDIO_URLS.length, 0);
 
-  // Only ./logo.png is preloaded for instant startup
   assert.equal(STARTUP_ASSET_MANIFEST.brandAssets.length, 1);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 1);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 6);
   assert.ok(STARTUP_ASSET_MANIFEST.brandAssets.includes('./logo.png'));
 
-  // All 5 GLB head models are tracked in LAZY_GLB_URLS (excluding procedural Sheru)
+  // All 5 GLB head models are included in PRELOAD_GLB_URLS & LAZY_GLB_URLS (excluding procedural Sheru)
   assert.equal(LAZY_GLB_URLS.length, 5);
   assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);
   assert.ok(LAZY_GLB_URLS.includes('./models/father_head.glb'));
@@ -42,10 +41,11 @@ test('lightweight startup preloader keeps initial boot <3s with ZERO upfront GLB
   assert.ok(LAZY_GLB_URLS.includes('./models/krish_head.glb'));
   assert.ok(LAZY_GLB_URLS.includes('./models/utkarsh_head.glb'));
 
-  assert.equal(formatPreloadStatusLabel(1, 1), 'Preparing Arena (1 / 1)...');
+  assert.equal(formatPreloadStatusLabel(1, 2), 'Loading Fighters... 50%');
+  assert.equal(formatPreloadStatusLabel(6, 6), 'Loading Fighters... 100%');
 });
 
-test('preloadStartupAssets strictly waits until lightweight core assets finish cleanly', async () => {
+test('preloadStartupAssets strictly waits until lightweight core + parallel GLB assets finish cleanly', async () => {
   const seenPercents: number[] = [];
   let releasePendingAsset: () => void = () => {};
   let resolvedEarly = false;
@@ -60,7 +60,7 @@ test('preloadStartupAssets strictly waits until lightweight core assets finish c
       await new Promise<void>((resolve) => {
         releasePendingAsset = resolve;
       });
-      manager.onProgress?.('./manifest.json', 2, 2);
+      manager.onProgress?.('./models/father_head.glb', 2, 2);
       manager.onLoad?.();
     },
   }).then((res) => {
@@ -79,7 +79,7 @@ test('preloadStartupAssets strictly waits until lightweight core assets finish c
   assert.equal(res.percent, 100);
   assert.equal(res.loadedItems, 2);
   assert.equal(res.totalItems, 2);
-  assert.equal(res.statusText, 'Arena Ready!');
+  assert.equal(res.statusText, 'Loading Fighters... 100%');
   assert.equal(seenPercents[seenPercents.length - 1], 100);
 });
 

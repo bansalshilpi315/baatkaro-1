@@ -7,7 +7,6 @@ import {
   Copy,
   GraduationCap,
   Mail,
-  MonitorSmartphone,
   Music,
   Settings,
   User,
@@ -18,10 +17,8 @@ import {
 } from 'lucide-react';
 import { FIGHTER_LIST } from '../game/characters';
 import {
-  getDeviceLabel,
   getDisplayNameForDevice,
   type DeviceMode,
-  type DeviceModeSource,
 } from '../game/deviceMode';
 import type { PlayerProfile } from '../game/playerAccount';
 import {
@@ -36,13 +33,11 @@ import { GameLogoBadge } from './GameLogoBadge';
 interface SettingsModalProps {
   profile: PlayerProfile;
   deviceMode: DeviceMode | null;
-  deviceSource?: DeviceModeSource;
   muted: boolean;
   musicMuted: boolean;
   onToggleMute: () => void;
   onToggleMusic: () => void;
   onStartSuperPreview: () => void;
-  onSwitchDevice: () => void;
   onReplayTutorial: () => void;
   onClose: () => void;
 }
@@ -50,13 +45,11 @@ interface SettingsModalProps {
 export function SettingsModal({
   profile,
   deviceMode,
-  deviceSource = 'auto',
   muted,
   musicMuted,
   onToggleMute,
   onToggleMusic,
   onStartSuperPreview,
-  onSwitchDevice,
   onReplayTutorial,
   onClose,
 }: SettingsModalProps) {
@@ -225,31 +218,13 @@ export function SettingsModal({
           </button>
         </div>
 
-        {/* Device Mode & Interactive Tutorial Controls */}
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-testid="settings-switch-device-btn"
-            onClick={onSwitchDevice}
-            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 border-2 border-[#facc15]/65 bg-[#1e1711] px-2.5 py-2 text-center transition-colors hover:border-[#facc15] hover:bg-[#2a2016]"
-          >
-            <span className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#facc15] sm:text-sm">
-              <MonitorSmartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Switch Device</span>
-            </span>
-            <span
-              data-testid="settings-current-device"
-              className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#d6d3d1]"
-            >
-              {getDeviceLabel(deviceMode)} · {deviceSource === 'auto' ? 'AUTO' : 'MANUAL'}
-            </span>
-          </button>
-
+        {/* Interactive Tutorial Replay */}
+        <div className="mt-2.5">
           <button
             type="button"
             data-testid="settings-replay-tutorial-btn"
             onClick={onReplayTutorial}
-            className="flex cursor-pointer flex-col items-center justify-center gap-0.5 border-2 border-white/25 bg-[#1e1711] px-2.5 py-2 text-center transition-colors hover:border-[#facc15] hover:bg-[#2a2016]"
+            className="flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 border-2 border-white/25 bg-[#1e1711] px-2.5 py-2 text-center transition-colors hover:border-[#facc15] hover:bg-[#2a2016]"
           >
             <span className="flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
               <GraduationCap className="h-4 w-4 shrink-0 text-[#facc15]" aria-hidden="true" />

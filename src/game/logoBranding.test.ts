@@ -61,11 +61,11 @@ test('public/manifest.json defines valid PWA configuration with relative ./logo.
   ]);
 });
 
-test('startup asset preloader includes ./logo.png in lightweight startup manifest (1 core asset)', () => {
+test('startup asset preloader includes ./logo.png plus 5 compressed GLB heads (6 startup assets)', () => {
   assert.equal(PRELOAD_LOGO_URL, './logo.png');
   assert.deepEqual([...PRELOAD_BRAND_URLS], ['./logo.png']);
   assert.deepEqual([...STARTUP_ASSET_MANIFEST.brandAssets], ['./logo.png']);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 1);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 6);
 });
 
 test('in-game branding surfaces wire #initial-splash (./logo.png on #0B0E17) in index.html without duplicate LoadingScreen.tsx, and GameLogoBadge in TitleScreen, SettingsModal, and VictoryScreen', () => {

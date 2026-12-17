@@ -1073,8 +1073,7 @@ export class DesiShowdownEngine {
       screen === 'select' ||
       screen === 'title' ||
       screen === 'notice' ||
-      screen === 'loading' ||
-      screen === 'device_select'
+      screen === 'loading'
     ) {
       // Explicitly exited to menu: full fighter, arena, VFX, particle, and audio reset
       this.previewPendingSuper = false;

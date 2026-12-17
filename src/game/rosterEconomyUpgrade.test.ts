@@ -131,14 +131,14 @@ test('Dual Unlock System (Coins OR Ads) enforces exact costs/ad counts, persists
   assert.equal(accountProfile.unlockedFighters.includes('adi'), true);
 });
 
-test('Lightweight startup preloads only ./logo.png and keeps all 5 GLB heads on-demand lazy loaded', () => {
-  assert.equal(PRELOAD_GLB_URLS.length, 0);
+test('Startup preloads ./logo.png + 5 compressed GLB heads in parallel while deferring audio and portraits', () => {
+  assert.equal(PRELOAD_GLB_URLS.length, 5);
   assert.equal(PRELOAD_PORTRAIT_URLS.length, 0);
   assert.equal(PRELOAD_AUDIO_URLS.length, 0);
-  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 1);
+  assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 6);
   assert.equal(
-    formatPreloadStatusLabel(1, TOTAL_STARTUP_PRELOAD_ASSETS),
-    'Preparing Arena (1 / 1)...',
+    formatPreloadStatusLabel(3, TOTAL_STARTUP_PRELOAD_ASSETS),
+    'Loading Fighters... 50%',
   );
   assert.equal(LAZY_GLB_URLS.length, 5);
   assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);

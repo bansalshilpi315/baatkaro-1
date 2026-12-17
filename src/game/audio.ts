@@ -42,6 +42,14 @@ const superAudioRawBytes = new Map<string, ArrayBuffer>();
 const superAudioFailedUrls = new Set<string>();
 const superAudioLoadPromises = new Map<string, Promise<AudioBuffer | null>>();
 
+export function isSuperAudioCached(url: string): boolean {
+  return (
+    superAudioBuffers.has(url) ||
+    superAudioRawBytes.has(url) ||
+    superAudioFailedUrls.has(url)
+  );
+}
+
 export function clearSuperAudioCacheForTests(): void {
   superAudioBuffers.clear();
   superAudioRawBytes.clear();

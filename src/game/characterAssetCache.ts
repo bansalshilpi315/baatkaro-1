@@ -4,6 +4,7 @@ import {
   audioEngine,
   BILLA_SUPER_AUDIO_URL,
   FATHER_SUPER_AUDIO_URL,
+  isSuperAudioCached,
   KRISH_SUPER_AUDIO_URL,
   MAUSI_SUPER_AUDIO_URL,
   NETA_SUPER_AUDIO_URL,
@@ -13,6 +14,11 @@ import {
 } from './audio';
 import { FIGHTER_CONFIGS } from './characters/configs';
 import {
+  getAdiGlbHeadStatus,
+  getFatherGlbHeadStatus,
+  getKrishGlbHeadStatus,
+  getSamyakGlbHeadStatus,
+  getUtkarshGlbHeadStatus,
   preloadAdiGlbHead,
   preloadFatherGlbHead,
   preloadKrishGlbHead,
@@ -24,6 +30,13 @@ import {
   preloadSingleRealFaceTexture,
 } from './characters/photoFaceLoader';
 import type { FighterId } from './types';
+
+/**
+ * Delay (ms) before showing the in-game loading overlay when fetching
+ * character-specific audio & extra textures on demand. Loads faster than 200ms
+ * complete instantaneously without flashing any loading spinner.
+ */
+export const LOADING_OVERLAY_DELAY_MS = 200;
 
 export interface CachedCharacterEntry {
   id: FighterId;
@@ -42,6 +55,7 @@ export interface CharacterAssetLoaderHooks {
   loadFaceTexture?: (id: FighterId) => Promise<void>;
   loadSuperAudio?: (url: string) => Promise<unknown>;
   labelOverride?: string;
+  signal?: AbortSignal;
 }
 
 export const LAZY_GLB_FIGHTER_IDS: readonly FighterId[] = [
@@ -66,8 +80,8 @@ export const CHARACTER_SUPER_AUDIO_URLS: Record<FighterId, string> = {
 };
 
 /**
- * In-memory cache of loaded character assets so re-selecting a previously
- * loaded fighter is 100% instant with zero network requests or overlay delay.
+ * In-memory cache of loaded character audio & extra assets so re-selecting a
+ * previously loaded fighter is 100% instant with zero network requests.
  */
 const characterAssetCache = new Map<FighterId, CachedCharacterEntry>();
 const inFlightLoads = new Map<FighterId, Promise<void>>();
@@ -76,12 +90,44 @@ export function hasLazyGlbModel(id: FighterId): boolean {
   return LAZY_GLB_FIGHTER_IDS.includes(id);
 }
 
+export function isCharacterGlbLoaded(id: FighterId): boolean {
+  switch (id) {
+    case 'father':
+      return getFatherGlbHeadStatus() === 'loaded';
+    case 'samyak':
+      return getSamyakGlbHeadStatus() === 'loaded';
+    case 'adi':
+      return getAdiGlbHeadStatus() === 'loaded';
+    case 'krish':
+      return getKrishGlbHeadStatus() === 'loaded';
+    case 'utkarsh':
+      return getUtkarshGlbHeadStatus() === 'loaded';
+    default:
+      return true;
+  }
+}
+
 export function isCharacterCached(id: FighterId): boolean {
   return characterAssetCache.has(id);
 }
 
+export function isCharacterExtraAssetsCached(id: FighterId): boolean {
+  if (characterAssetCache.has(id)) return true;
+  const audioUrl = CHARACTER_SUPER_AUDIO_URLS[id];
+  return !hasLazyGlbModel(id) && isSuperAudioCached(audioUrl);
+}
+
 export function getCachedCharacterIds(): FighterId[] {
   return Array.from(characterAssetCache.keys());
+}
+
+export function needsCharacterAudioOrExtraLoad(ids: readonly FighterId[]): boolean {
+  for (const id of ids) {
+    if (!characterAssetCache.has(id)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function needsCharacterLoadingOverlay(ids: readonly FighterId[]): boolean {
@@ -99,9 +145,15 @@ export function formatCharacterLoadingLabel(ids: readonly FighterId[]): string {
   const uniqueNames = Array.from(
     new Set(targetIds.map((id) => FIGHTER_CONFIGS[id]?.name ?? id)),
   );
-  if (uniqueNames.length === 0) return 'Loading Fighter...';
+  if (uniqueNames.length === 0) return 'Syncing audio...';
   if (uniqueNames.length === 1) return `Loading ${uniqueNames[0]}...`;
   return `Loading ${uniqueNames[0]} & ${uniqueNames[1]}...`;
+}
+
+export function formatCharacterAudioSyncLabel(ids: readonly FighterId[]): string {
+  const uniqueNames = Array.from(new Set(ids.map((id) => FIGHTER_CONFIGS[id]?.name ?? id)));
+  if (uniqueNames.length === 1) return `Syncing ${uniqueNames[0]} audio...`;
+  return 'Syncing audio...';
 }
 
 export function formatEndlessChallengerLoadingLabel(opponentId: FighterId): string {
@@ -131,14 +183,20 @@ async function defaultLoadGlbForFighter(
 }
 
 /**
- * Downloads and parses ONLY the requested character(s)' `.glb` head, face texture,
- * and super audio on demand. Cached fighters return immediately with zero delay.
+ * Loads ONLY character-specific audio (custom Super MP3) and optional face textures
+ * on demand (since 3D `.glb` head models are already preloaded at startup).
+ * Respects `AbortSignal` so cancelled requests stop updating state safely.
  */
 export async function loadCharacterAssets(
   ids: readonly FighterId[],
   onProgress?: (info: CharacterLoadProgress) => void,
   hooks?: CharacterAssetLoaderHooks,
 ): Promise<void> {
+  const signal = hooks?.signal;
+  if (signal?.aborted) {
+    return;
+  }
+
   const uniqueIds = Array.from(new Set(ids));
   const pendingIds = uniqueIds.filter((id) => !characterAssetCache.has(id));
 
@@ -147,7 +205,7 @@ export async function loadCharacterAssets(
   }
 
   const label = hooks?.labelOverride ?? formatCharacterLoadingLabel(pendingIds);
-  const loadGlb = hooks?.loadGlb ?? defaultLoadGlbForFighter;
+  const customLoadGlb = hooks?.loadGlb;
   const loadFaceTexture =
     hooks?.loadFaceTexture ?? ((id: FighterId) => preloadSingleRealFaceTexture(id));
   const loadSuperAudio =
@@ -155,12 +213,16 @@ export async function loadCharacterAssets(
 
   let completedNonGlbSubtasks = 0;
   const glbFractionMap = new Map<FighterId, number>();
-  const totalWeight = pendingIds.reduce(
-    (sum, id) => sum + (hasLazyGlbModel(id) ? 3 : 1),
-    0,
-  );
+  const totalWeight = pendingIds.reduce((sum, id) => {
+    const needsGlbWork = Boolean(customLoadGlb) || (hasLazyGlbModel(id) && !isCharacterGlbLoaded(id));
+    if (hasLazyGlbModel(id) && needsGlbWork) {
+      return sum + 3;
+    }
+    return sum + (hasLazyGlbModel(id) ? 2 : 1);
+  }, 0);
 
   const report = (forcePct?: number) => {
+    if (signal?.aborted) return;
     const glbProgressUnits = Array.from(glbFractionMap.values()).reduce(
       (sum, frac) => sum + frac,
       0,
@@ -170,7 +232,7 @@ export async function loadCharacterAssets(
       forcePct !== undefined
         ? forcePct
         : totalWeight > 0
-          ? Math.min(99, Math.max(8, Math.round((computedUnits / totalWeight) * 100)))
+          ? Math.min(99, Math.max(12, Math.round((computedUnits / totalWeight) * 100)))
           : 100;
     onProgress?.({
       percent: pct,
@@ -179,7 +241,7 @@ export async function loadCharacterAssets(
     });
   };
 
-  report(8);
+  report(12);
 
   const loadOne = (id: FighterId): Promise<void> => {
     const existing = inFlightLoads.get(id);
@@ -187,14 +249,17 @@ export async function loadCharacterAssets(
 
     const audioUrl = CHARACTER_SUPER_AUDIO_URLS[id];
     const isGlb = hasLazyGlbModel(id);
+    const shouldFetchGlb =
+      isGlb && (Boolean(customLoadGlb) || !isCharacterGlbLoaded(id));
 
     const task = (async () => {
       const jobs: Array<Promise<unknown>> = [];
 
-      if (isGlb) {
+      if (shouldFetchGlb) {
+        const glbLoader = customLoadGlb ?? defaultLoadGlbForFighter;
         glbFractionMap.set(id, 0);
         jobs.push(
-          loadGlb(id, (glbPct) => {
+          glbLoader(id, (glbPct) => {
             glbFractionMap.set(id, Math.max(0, Math.min(1, glbPct / 100)));
             report();
           })
@@ -204,6 +269,9 @@ export async function loadCharacterAssets(
               report();
             }),
         );
+      }
+
+      if (isGlb) {
         jobs.push(
           loadFaceTexture(id)
             .catch(() => undefined)
@@ -238,7 +306,26 @@ export async function loadCharacterAssets(
     return task;
   };
 
-  await Promise.all(pendingIds.map((id) => loadOne(id)));
+  const allLoads = Promise.all(pendingIds.map((id) => loadOne(id)));
+
+  if (signal) {
+    await Promise.race([
+      allLoads,
+      new Promise<void>((resolve) => {
+        if (signal.aborted) {
+          resolve();
+          return;
+        }
+        signal.addEventListener('abort', () => resolve(), { once: true });
+      }),
+    ]);
+    if (signal.aborted) {
+      return;
+    }
+  } else {
+    await allLoads;
+  }
+
   report(100);
 }
 

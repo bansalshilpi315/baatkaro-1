@@ -344,8 +344,21 @@
   height: 10.9rem;
 }
 
-.hud-arc-btn {
+.hud-thumb-arc.hud-thumb-arc-hints {
+  width: 17.6rem;
+  height: 12.8rem;
+}
+
+.hud-arc-slot {
   position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.hud-arc-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -361,39 +374,99 @@
   transform: scale(0.93);
 }
 
-.hud-arc-punch {
+.hud-key-hint {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  padding: 0.08rem 0.38rem;
+  border-radius: 0.25rem;
+  border: 1px solid rgba(250, 204, 21, 0.78);
+  background: rgba(14, 10, 7, 0.9);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  color: #fef08a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.hud-arc-slot-punch {
   left: 1.75rem;
   bottom: 0.85rem;
+}
+
+.hud-arc-punch {
   width: 4.6rem;
   height: 4.6rem;
+}
+
+.hud-arc-slot-kick {
+  left: 7.2rem;
+  bottom: 0;
 }
 
 .hud-arc-kick {
-  left: 7.2rem;
-  bottom: 0;
   width: 4.6rem;
   height: 4.6rem;
 }
 
-.hud-arc-grab {
+.hud-arc-slot-grab {
   left: 0;
   bottom: 6.1rem;
+}
+
+.hud-arc-grab {
   width: 4.2rem;
   height: 4.2rem;
 }
 
-.hud-arc-signature {
+.hud-arc-slot-signature {
   left: 5.4rem;
   bottom: 5.6rem;
+}
+
+.hud-arc-signature {
   width: 5.0rem;
   height: 5.0rem;
 }
 
-.hud-arc-super {
+.hud-arc-slot-super {
   left: 11.55rem;
   bottom: 4.65rem;
+}
+
+.hud-arc-super {
   width: 5.05rem;
   height: 5.05rem;
+}
+
+/* Ample vertical/horizontal spacing when PC/TV key hints render underneath each button */
+.hud-thumb-arc-hints .hud-arc-slot-punch {
+  left: 1.9rem;
+  bottom: 1.35rem;
+}
+
+.hud-thumb-arc-hints .hud-arc-slot-kick {
+  left: 7.4rem;
+  bottom: 0;
+}
+
+.hud-thumb-arc-hints .hud-arc-slot-grab {
+  left: 0;
+  bottom: 7.65rem;
+}
+
+.hud-thumb-arc-hints .hud-arc-slot-signature {
+  left: 5.55rem;
+  bottom: 7.15rem;
+}
+
+.hud-thumb-arc-hints .hud-arc-slot-super {
+  left: 12.25rem;
+  bottom: 6.05rem;
 }
 
 /* Scrollable Character Select Fighter Lists (Touch + Wheel + Thin Dark-Gold Scrollbar) */
@@ -780,39 +853,84 @@
     height: calc(var(--arc-unit) * 7.45);
   }
 
-  .hud-arc-punch {
+  .hud-thumb-arc.hud-thumb-arc-hints {
+    width: calc(var(--arc-unit) * 12.2);
+    height: calc(var(--arc-unit) * 9.0);
+  }
+
+  .hud-arc-slot-punch {
     left: calc(var(--arc-unit) * 1.2);
     bottom: calc(var(--arc-unit) * 0.55);
+  }
+
+  .hud-arc-punch {
     width: calc(var(--arc-unit) * 3.15);
     height: calc(var(--arc-unit) * 3.15);
+  }
+
+  .hud-arc-slot-kick {
+    left: calc(var(--arc-unit) * 4.9);
+    bottom: 0;
   }
 
   .hud-arc-kick {
-    left: calc(var(--arc-unit) * 4.9);
-    bottom: 0;
     width: calc(var(--arc-unit) * 3.15);
     height: calc(var(--arc-unit) * 3.15);
   }
 
-  .hud-arc-grab {
+  .hud-arc-slot-grab {
     left: 0;
     bottom: calc(var(--arc-unit) * 4.15);
+  }
+
+  .hud-arc-grab {
     width: calc(var(--arc-unit) * 2.85);
     height: calc(var(--arc-unit) * 2.85);
   }
 
-  .hud-arc-signature {
+  .hud-arc-slot-signature {
     left: calc(var(--arc-unit) * 3.65);
     bottom: calc(var(--arc-unit) * 3.8);
+  }
+
+  .hud-arc-signature {
     width: calc(var(--arc-unit) * 3.45);
     height: calc(var(--arc-unit) * 3.45);
   }
 
-  .hud-arc-super {
+  .hud-arc-slot-super {
     left: calc(var(--arc-unit) * 7.8);
     bottom: calc(var(--arc-unit) * 3.2);
+  }
+
+  .hud-arc-super {
     width: calc(var(--arc-unit) * 3.5);
     height: calc(var(--arc-unit) * 3.5);
+  }
+
+  .hud-thumb-arc-hints .hud-arc-slot-punch {
+    left: calc(var(--arc-unit) * 1.2);
+    bottom: calc(var(--arc-unit) * 1.0);
+  }
+
+  .hud-thumb-arc-hints .hud-arc-slot-kick {
+    left: calc(var(--arc-unit) * 5.0);
+    bottom: 0;
+  }
+
+  .hud-thumb-arc-hints .hud-arc-slot-grab {
+    left: 0;
+    bottom: calc(var(--arc-unit) * 5.3);
+  }
+
+  .hud-thumb-arc-hints .hud-arc-slot-signature {
+    left: calc(var(--arc-unit) * 3.8);
+    bottom: calc(var(--arc-unit) * 4.9);
+  }
+
+  .hud-thumb-arc-hints .hud-arc-slot-super {
+    left: calc(var(--arc-unit) * 8.4);
+    bottom: calc(var(--arc-unit) * 4.2);
   }
 
   .hud-arc-label {
