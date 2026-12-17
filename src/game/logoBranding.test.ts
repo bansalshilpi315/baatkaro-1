@@ -68,7 +68,25 @@ test('startup asset preloader includes ./logo.png in lightweight startup manifes
   assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 1);
 });
 
-test('in-game branding surfaces wire GameLogoBadge (./logo.png) into LoadingScreen, TitleScreen, SettingsModal, and VictoryScreen', () => {
+test('in-game branding surfaces wire #initial-splash (./logo.png on #0B0E17) in index.html without duplicate LoadingScreen.tsx, and GameLogoBadge in TitleScreen, SettingsModal, and VictoryScreen', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.ok(
+    html.includes('<html lang="en" style="background:#0B0E17;margin:0;padding:0;overflow:hidden;">'),
+    'html tag must inline #0B0E17 dark background to prevent blank/unstyled startup flash',
+  );
+  assert.ok(
+    html.includes('style="background:#0B0E17;margin:0;padding:0;overflow:hidden;"'),
+    'body tag must inline #0B0E17 dark background to prevent blank/unstyled startup flash',
+  );
+  assert.ok(html.includes('id="initial-splash"'), 'index.html must include instant #initial-splash overlay');
+  assert.ok(html.includes('src="./logo.png"'), '#initial-splash must display ./logo.png immediately');
+  assert.ok(html.includes('initialSplashSpin'), '#initial-splash must use pure CSS spinner');
+  assert.equal(
+    fs.existsSync(path.join(ROOT_DIR, 'src', 'components', 'LoadingScreen.tsx')),
+    false,
+    'Redundant React LoadingScreen.tsx must be removed to prevent double loading flash',
+  );
+
   const badgeSrc = fs.readFileSync(
     path.join(ROOT_DIR, 'src', 'components', 'GameLogoBadge.tsx'),
     'utf8',
@@ -76,7 +94,6 @@ test('in-game branding surfaces wire GameLogoBadge (./logo.png) into LoadingScre
   assert.ok(badgeSrc.includes("export const GAME_LOGO_URL = './logo.png'"));
 
   const surfaces: Array<{ file: string; testId: string }> = [
-    { file: 'LoadingScreen.tsx', testId: 'preloader-logo' },
     { file: 'TitleScreen.tsx', testId: 'title-logo-emblem' },
     { file: 'SettingsModal.tsx', testId: 'settings-dev-logo' },
     { file: 'VictoryScreen.tsx', testId: 'victory-newspaper-seal' },

@@ -247,15 +247,16 @@ export function createBaseRigSkeleton(
         if ((obj as THREE.Mesh).isMesh) {
           const m = obj as THREE.Mesh;
           if (!m.userData.sharedGeometry) {
-            m.geometry.dispose();
+            m.geometry?.dispose();
           }
           if (Array.isArray(m.material)) {
-            m.material.forEach((mat) => mat.dispose());
+            m.material.forEach((mat) => mat?.dispose());
           } else {
-            m.material.dispose();
+            m.material?.dispose();
           }
         }
       });
+      root.clear();
     },
   };
 

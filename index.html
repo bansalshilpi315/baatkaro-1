@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background:#0B0E17;margin:0;padding:0;overflow:hidden;">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -21,8 +21,39 @@
     <meta name="twitter:title" content="OG SHERU: STREET BRAWL" />
     <meta name="twitter:description" content="OG SHERU: STREET BRAWL — 3D Street Arcade Fighting Arena" />
     <meta name="twitter:image" content="./logo.png" />
+    <style>
+      @keyframes initialSplashSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
-  <body class="bg-[#0e0c0a] text-white overflow-hidden">
+  <body style="background:#0B0E17;margin:0;padding:0;overflow:hidden;" class="bg-[#0B0E17] text-white overflow-hidden">
+    <div
+      id="initial-splash"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading OG Sheru: Street Brawl"
+      style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0B0E17;opacity:1;transition:opacity 0.25s ease-out;font-family:'Impact','Arial Black','Segoe UI',system-ui,sans-serif;user-select:none;"
+    >
+      <img
+        src="./logo.png"
+        alt="OG SHERU: STREET BRAWL"
+        width="92"
+        height="92"
+        style="width:92px;height:92px;border-radius:16px;border:2px solid #facc15;box-shadow:0 0 28px rgba(250,204,21,0.35),4px 4px 0 #dc2626;object-fit:cover;display:block;"
+      />
+      <div
+        style="color:#facc15;font-size:clamp(22px,4.5vw,38px);font-weight:900;font-style:italic;letter-spacing:0.06em;text-align:center;text-shadow:0 3px 0 #110b08,0 0 22px rgba(250,204,21,0.4);padding:0 16px;"
+      >
+        OG SHERU: STREET BRAWL
+      </div>
+      <div
+        aria-hidden="true"
+        style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(250,204,21,0.22);border-top-color:#facc15;border-right-color:#dc2626;animation:initialSplashSpin 0.75s linear infinite;"
+      ></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

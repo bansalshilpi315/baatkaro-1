@@ -7,7 +7,6 @@ import { EndlessGateModal } from './components/EndlessGateModal';
 import { FightHud, type EndlessTransitionBanner } from './components/FightHud';
 import { FightTutorialOverlay } from './components/FightTutorialOverlay';
 import { AboutModal, HowToPlayModal } from './components/InfoModals';
-import { LoadingScreen } from './components/LoadingScreen';
 import { PauseModal } from './components/PauseModal';
 import { PortraitGuard } from './components/PortraitGuard';
 import { ReviveModal } from './components/ReviveModal';
@@ -84,6 +83,8 @@ import {
   type PlayerProfile,
 } from './game/playerAccount';
 import {
+  cgGameLoadingStart,
+  cgGameLoadingStop,
   cgGameplayStart,
   cgGameplayStop,
   cgHappyTime,
@@ -234,7 +235,7 @@ export default function App() {
     };
   });
 
-  const [screen, setScreen] = useState<GameScreen>(autostart ? 'playing' : 'loading');
+  const [screen, setScreen] = useState<GameScreen>(autostart ? 'playing' : 'title');
   const [p1Id, setP1Id] = useState<FighterId>(initialBootData.initialP1);
   const [p2Id, setP2Id] = useState<FighterId>(initialBootData.initialP2);
   const [stageId, setStageId] = useState<StageId>(initialBootData.initialStage);
@@ -354,13 +355,37 @@ export default function App() {
 
   const portraitBlockedRef = useRef(false);
 
-  // Apply persisted audio mute preferences immediately on boot & keep audio strictly silent until 100% booted
+  // Apply persisted audio mute preferences immediately on boot & fade out instant HTML splash once Main Menu mounts
   useEffect(() => {
     const prefs = initialBootData.initialAudioPrefs;
-    audioEngine.setBootReady(isAutostartRequested());
+    cgGameLoadingStart();
+    audioEngine.setBootReady(true);
     audioEngine.setMuted(prefs.sfxMuted);
     audioEngine.setMusicMuted(prefs.musicMuted);
     audioEngine.setGlobalMuted(prefs.globalMuted, false);
+    if (!isAutostartRequested() && !portraitBlockedRef.current) {
+      audioEngine.tryAutoStartMusic();
+    }
+
+    let removeTimer = 0;
+    const rafId = window.requestAnimationFrame(() => {
+      cgGameLoadingStop();
+      const splash = document.getElementById('initial-splash');
+      if (splash) {
+        splash.style.opacity = '0';
+        splash.style.pointerEvents = 'none';
+        removeTimer = window.setTimeout(() => {
+          splash.remove();
+        }, 260);
+      }
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (removeTimer) {
+        window.clearTimeout(removeTimer);
+      }
+    };
   }, [initialBootData]);
 
   // Persist selected fighter, opponent, stage, and difficulty via localStorage SaveStore
@@ -944,22 +969,6 @@ export default function App() {
       screenRef.current !== 'device_select'
     ) {
       void tryAutoMobileFullscreen();
-    }
-  }, []);
-
-  const handleLoadingComplete = useCallback(() => {
-    const activeDevice = deviceModeRef.current;
-    // Kid-safe instant guest play on all devices (TV, PC, Mobile): zero Sign In / Sign Up gate
-    const nextScreen: GameScreen = 'title';
-    audioEngine.setBootReady(true);
-    engineRef.current?.setScreen(nextScreen);
-    setScreen(nextScreen);
-    if (!portraitBlockedRef.current) {
-      if (activeDevice === 'mobile') {
-        void tryAutoMobileFullscreen();
-      }
-      // Start continuous gapless ./audio/bgm.mp3 immediately if AudioContext is already unlocked
-      audioEngine.tryAutoStartMusic();
     }
   }, []);
 
@@ -2123,7 +2132,7 @@ export default function App() {
         if (isFormFieldTarget(e.target)) return;
         e.preventDefault();
       }}
-      className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden bg-[#0e0c0a]"
+      className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden bg-[#0B0E17]"
     >
       {/* Isolated WebGL Three.js Canvas Mount */}
       <div
@@ -2134,7 +2143,6 @@ export default function App() {
       />
 
       {/* Screen Overlays */}
-      {screen === 'loading' && <LoadingScreen onComplete={handleLoadingComplete} />}
 
       {screen === 'device_select' && (
         <DeviceSelectScreen

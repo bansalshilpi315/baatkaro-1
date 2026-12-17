@@ -330,7 +330,7 @@ export class DesiShowdownEngine {
   private rigs: [FighterRig | null, FighterRig | null] = [null, null];
   private matchState: MatchState;
 
-  private currentScreen: GameScreen = 'loading';
+  private currentScreen: GameScreen = 'title';
   private p1Id: FighterId = 'sheru';
   private p2Id: FighterId = 'billa';
   private stageId: StageId = 'mohalla';
@@ -1075,6 +1075,7 @@ export class DesiShowdownEngine {
       this.notifyPreviewState(false);
       clearAllMidFightDialogues(this.dialogueTracker);
       this.callbacks.onClearCallouts();
+      this.clearProjectiles();
       this.resetAllSuperVfx();
       audioEngine.stopSuperAudio();
       audioEngine.stopDahiKoAudio();

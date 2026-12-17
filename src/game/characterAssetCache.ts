@@ -38,7 +38,7 @@ export interface CharacterLoadProgress {
 }
 
 export interface CharacterAssetLoaderHooks {
-  loadGlb?: (id: FighterId) => Promise<boolean>;
+  loadGlb?: (id: FighterId, onGlbProgress?: (percent: number) => void) => Promise<boolean>;
   loadFaceTexture?: (id: FighterId) => Promise<void>;
   loadSuperAudio?: (url: string) => Promise<unknown>;
 }
@@ -103,18 +103,22 @@ export function formatCharacterLoadingLabel(ids: readonly FighterId[]): string {
   return `Loading ${uniqueNames[0]} & ${uniqueNames[1]}...`;
 }
 
-async function defaultLoadGlbForFighter(id: FighterId): Promise<boolean> {
+async function defaultLoadGlbForFighter(
+  id: FighterId,
+  onGlbProgress?: (percent: number) => void,
+): Promise<boolean> {
+  const forward = onGlbProgress ? (pct: number) => onGlbProgress(pct) : undefined;
   switch (id) {
     case 'father':
-      return preloadFatherGlbHead(undefined, 2, 250);
+      return preloadFatherGlbHead(undefined, 2, 250, forward);
     case 'samyak':
-      return preloadSamyakGlbHead(undefined, 2, 250);
+      return preloadSamyakGlbHead(undefined, 2, 250, forward);
     case 'adi':
-      return preloadAdiGlbHead(undefined, 2, 250);
+      return preloadAdiGlbHead(undefined, 2, 250, forward);
     case 'krish':
-      return preloadKrishGlbHead(undefined, 2, 250);
+      return preloadKrishGlbHead(undefined, 2, 250, forward);
     case 'utkarsh':
-      return preloadUtkarshGlbHead(undefined, 2, 250);
+      return preloadUtkarshGlbHead(undefined, 2, 250, forward);
     default:
       return true;
   }
@@ -143,18 +147,24 @@ export async function loadCharacterAssets(
   const loadSuperAudio =
     hooks?.loadSuperAudio ?? ((url: string) => audioEngine.preloadSuperAudio(url, 1, 200));
 
-  let completedSubtasks = 0;
-  const totalSubtasks = pendingIds.reduce(
+  let completedNonGlbSubtasks = 0;
+  const glbFractionMap = new Map<FighterId, number>();
+  const totalWeight = pendingIds.reduce(
     (sum, id) => sum + (hasLazyGlbModel(id) ? 3 : 1),
     0,
   );
 
   const report = (forcePct?: number) => {
+    const glbProgressUnits = Array.from(glbFractionMap.values()).reduce(
+      (sum, frac) => sum + frac,
+      0,
+    );
+    const computedUnits = completedNonGlbSubtasks + glbProgressUnits;
     const pct =
       forcePct !== undefined
         ? forcePct
-        : totalSubtasks > 0
-          ? Math.min(99, Math.max(8, Math.round((completedSubtasks / totalSubtasks) * 100)))
+        : totalWeight > 0
+          ? Math.min(99, Math.max(8, Math.round((computedUnits / totalWeight) * 100)))
           : 100;
     onProgress?.({
       percent: pct,
@@ -176,11 +186,15 @@ export async function loadCharacterAssets(
       const jobs: Array<Promise<unknown>> = [];
 
       if (isGlb) {
+        glbFractionMap.set(id, 0);
         jobs.push(
-          loadGlb(id)
+          loadGlb(id, (glbPct) => {
+            glbFractionMap.set(id, Math.max(0, Math.min(1, glbPct / 100)));
+            report();
+          })
             .catch(() => false)
             .finally(() => {
-              completedSubtasks += 1;
+              glbFractionMap.set(id, 1);
               report();
             }),
         );
@@ -188,7 +202,7 @@ export async function loadCharacterAssets(
           loadFaceTexture(id)
             .catch(() => undefined)
             .finally(() => {
-              completedSubtasks += 1;
+              completedNonGlbSubtasks += 1;
               report();
             }),
         );
@@ -198,7 +212,7 @@ export async function loadCharacterAssets(
         loadSuperAudio(audioUrl)
           .catch(() => null)
           .finally(() => {
-            completedSubtasks += 1;
+            completedNonGlbSubtasks += 1;
             report();
           }),
       );

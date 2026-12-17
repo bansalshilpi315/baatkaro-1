@@ -1,5 +1,13 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  evictCachedModel,
+  loadModelTemplate,
+  stripEmbeddedLightsAndCameras,
+  type ModelProgressCallback,
+} from '../../utils/modelLoader';
+
+export { stripEmbeddedLightsAndCameras };
 
 export const FATHER_GLB_HEAD_URL = './models/father_head.glb';
 export const SAMYAK_GLB_HEAD_URL = './models/samyak_head.glb';
@@ -167,25 +175,6 @@ const adiGlbCache: GlbHeadCache = createGlbHeadCache();
 const krishGlbCache: GlbHeadCache = createGlbHeadCache();
 const utkarshGlbCache: GlbHeadCache = createGlbHeadCache();
 
-let sharedGltfLoader: GLTFLoader | null = null;
-
-/**
- * Removes embedded KHR_lights_punctual / Camera nodes from exported GLB scenes
- * so they never pollute or blow out the stage lighting or duplicate lights in mirror matches.
- */
-export function stripEmbeddedLightsAndCameras(root: THREE.Object3D): void {
-  const toRemove: THREE.Object3D[] = [];
-  root.traverse((obj) => {
-    if (obj === root) return;
-    if ((obj as THREE.Light).isLight || (obj as THREE.Camera).isCamera) {
-      toRemove.push(obj);
-    }
-  });
-  for (const node of toRemove) {
-    node.parent?.remove(node);
-  }
-}
-
 function buildFittedGlbHead(
   templateScene: THREE.Object3D,
   config: GlbHeadConfig,
@@ -290,8 +279,12 @@ function preloadCachedGlbHead(
   loaderFactory?: () => Pick<GLTFLoader, 'load'>,
   maxRetries = 0,
   retryBackoffMs = 300,
+  onProgress?: ModelProgressCallback,
 ): Promise<boolean> {
-  if (cache.status === 'loaded') return Promise.resolve(true);
+  if (cache.status === 'loaded') {
+    onProgress?.(100, 1, 1);
+    return Promise.resolve(true);
+  }
   if (cache.status === 'failed') return Promise.resolve(false);
   if (typeof window === 'undefined' && !loaderFactory) return Promise.resolve(false);
 
@@ -313,11 +306,18 @@ function preloadCachedGlbHead(
     resolveCacheWaiters(cache, false);
   };
 
-  const runAttempt = () => {
-    const loader = loaderFactory
-      ? loaderFactory()
-      : (sharedGltfLoader ?? (sharedGltfLoader = new GLTFLoader()));
+  const applyResolvedScene = (scene: THREE.Group) => {
+    stripEmbeddedLightsAndCameras(scene);
+    cache.templateScene = scene;
+    cache.status = 'loaded';
+    for (const listener of cache.listeners) {
+      listener(scene);
+    }
+    cache.listeners.clear();
+    resolveCacheWaiters(cache, true);
+  };
 
+  const runAttempt = () => {
     const handleFailure = () => {
       if (attempt < maxRetries) {
         attempt += 1;
@@ -327,6 +327,18 @@ function preloadCachedGlbHead(
       failPermanently();
     };
 
+    if (!loaderFactory) {
+      void loadModelTemplate(url, onProgress)
+        .then((gltf) => {
+          applyResolvedScene(gltf.scene);
+        })
+        .catch(() => {
+          handleFailure();
+        });
+      return;
+    }
+
+    const loader = loaderFactory();
     try {
       loader.load(
         url,
@@ -335,16 +347,14 @@ function preloadCachedGlbHead(
             handleFailure();
             return;
           }
-          stripEmbeddedLightsAndCameras(gltf.scene);
-          cache.templateScene = gltf.scene;
-          cache.status = 'loaded';
-          for (const listener of cache.listeners) {
-            listener(gltf.scene);
-          }
-          cache.listeners.clear();
-          resolveCacheWaiters(cache, true);
+          applyResolvedScene(gltf.scene);
         },
-        undefined,
+        (xhr) => {
+          if (onProgress && xhr && xhr.lengthComputable && xhr.total > 0) {
+            const pct = Math.max(0, Math.min(99, Math.round((xhr.loaded / xhr.total) * 100)));
+            onProgress(pct, xhr.loaded, xhr.total);
+          }
+        },
         () => {
           handleFailure();
         },
@@ -410,6 +420,7 @@ export function preloadFatherGlbHead(
   loaderFactory?: () => Pick<GLTFLoader, 'load'>,
   maxRetries = 0,
   retryBackoffMs = 300,
+  onProgress?: ModelProgressCallback,
 ): Promise<boolean> {
   return preloadCachedGlbHead(
     FATHER_GLB_HEAD_URL,
@@ -417,6 +428,7 @@ export function preloadFatherGlbHead(
     loaderFactory,
     maxRetries,
     retryBackoffMs,
+    onProgress,
   );
 }
 
@@ -428,6 +440,7 @@ export function preloadSamyakGlbHead(
   loaderFactory?: () => Pick<GLTFLoader, 'load'>,
   maxRetries = 0,
   retryBackoffMs = 300,
+  onProgress?: ModelProgressCallback,
 ): Promise<boolean> {
   return preloadCachedGlbHead(
     SAMYAK_GLB_HEAD_URL,
@@ -435,6 +448,7 @@ export function preloadSamyakGlbHead(
     loaderFactory,
     maxRetries,
     retryBackoffMs,
+    onProgress,
   );
 }
 
@@ -617,6 +631,7 @@ export function preloadAdiGlbHead(
   loaderFactory?: () => Pick<GLTFLoader, 'load'>,
   maxRetries = 0,
   retryBackoffMs = 300,
+  onProgress?: ModelProgressCallback,
 ): Promise<boolean> {
   return preloadCachedGlbHead(
     ADI_GLB_HEAD_URL,
@@ -624,6 +639,7 @@ export function preloadAdiGlbHead(
     loaderFactory,
     maxRetries,
     retryBackoffMs,
+    onProgress,
   );
 }
 
@@ -716,6 +732,7 @@ export function buildFittedKrishGlbHead(
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = false;
+    mesh.userData.sharedGeometry = true;
 
     const calibrateMaterial = (orig: THREE.Material): THREE.Material => {
       const mat = orig.clone();
@@ -772,6 +789,7 @@ export function preloadKrishGlbHead(
   loaderFactory?: () => Pick<GLTFLoader, 'load'>,
   maxRetries = 0,
   retryBackoffMs = 300,
+  onProgress?: ModelProgressCallback,
 ): Promise<boolean> {
   return preloadCachedGlbHead(
     KRISH_GLB_HEAD_URL,
@@ -779,6 +797,7 @@ export function preloadKrishGlbHead(
     loaderFactory,
     maxRetries,
     retryBackoffMs,
+    onProgress,
   );
 }
 
@@ -869,6 +888,7 @@ export function buildFittedUtkarshGlbHead(
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = false;
+    mesh.userData.sharedGeometry = true;
 
     const calibrateMaterial = (orig: THREE.Material): THREE.Material => {
       const mat = orig.clone();
@@ -925,6 +945,7 @@ export function preloadUtkarshGlbHead(
   loaderFactory?: () => Pick<GLTFLoader, 'load'>,
   maxRetries = 0,
   retryBackoffMs = 300,
+  onProgress?: ModelProgressCallback,
 ): Promise<boolean> {
   return preloadCachedGlbHead(
     UTKARSH_GLB_HEAD_URL,
@@ -932,6 +953,7 @@ export function preloadUtkarshGlbHead(
     loaderFactory,
     maxRetries,
     retryBackoffMs,
+    onProgress,
   );
 }
 
@@ -1000,6 +1022,7 @@ export function clearFatherGlbHeadCacheForTests(): void {
   fatherGlbCache.templateScene = null;
   fatherGlbCache.listeners.clear();
   fatherGlbCache.waiters.clear();
+  evictCachedModel(FATHER_GLB_HEAD_URL);
 }
 
 export function clearSamyakGlbHeadCacheForTests(): void {
@@ -1007,6 +1030,7 @@ export function clearSamyakGlbHeadCacheForTests(): void {
   samyakGlbCache.templateScene = null;
   samyakGlbCache.listeners.clear();
   samyakGlbCache.waiters.clear();
+  evictCachedModel(SAMYAK_GLB_HEAD_URL);
 }
 
 export function clearAdiGlbHeadCacheForTests(): void {
@@ -1014,6 +1038,7 @@ export function clearAdiGlbHeadCacheForTests(): void {
   adiGlbCache.templateScene = null;
   adiGlbCache.listeners.clear();
   adiGlbCache.waiters.clear();
+  evictCachedModel(ADI_GLB_HEAD_URL);
 }
 
 export function clearKrishGlbHeadCacheForTests(): void {
@@ -1021,6 +1046,7 @@ export function clearKrishGlbHeadCacheForTests(): void {
   krishGlbCache.templateScene = null;
   krishGlbCache.listeners.clear();
   krishGlbCache.waiters.clear();
+  evictCachedModel(KRISH_GLB_HEAD_URL);
 }
 
 export function clearUtkarshGlbHeadCacheForTests(): void {
@@ -1028,4 +1054,5 @@ export function clearUtkarshGlbHeadCacheForTests(): void {
   utkarshGlbCache.templateScene = null;
   utkarshGlbCache.listeners.clear();
   utkarshGlbCache.waiters.clear();
+  evictCachedModel(UTKARSH_GLB_HEAD_URL);
 }
