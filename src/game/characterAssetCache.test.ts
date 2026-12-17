@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   clearCharacterAssetCacheForTests,
   formatCharacterLoadingLabel,
+  formatEndlessChallengerLoadingLabel,
   hasLazyGlbModel,
   isCharacterCached,
   loadCharacterAssets,
@@ -32,6 +33,10 @@ test('characterAssetCache identifies GLB vs procedural fighters and formats over
   assert.equal(formatCharacterLoadingLabel(['samyak']), 'Loading Samyak...');
   assert.equal(formatCharacterLoadingLabel(['sheru', 'utkarsh']), 'Loading Utkarsh...');
   assert.equal(formatCharacterLoadingLabel(['samyak', 'adi']), 'Loading Samyak & Adi...');
+  assert.equal(
+    formatEndlessChallengerLoadingLabel('father'),
+    'Loading Next Challenger: Principal Man...',
+  );
 });
 
 test('characterAssetCache caches loaded characters in Map, deduplicates concurrent loads, and serves instant re-selection', async () => {
@@ -40,6 +45,7 @@ test('characterAssetCache caches loaded characters in Map, deduplicates concurre
   let faceLoadCalls = 0;
   let audioLoadCalls = 0;
   const reportedPercents: number[] = [];
+  const reportedLabels: string[] = [];
 
   const mockDeps = {
     loadGlb: async () => {
@@ -82,5 +88,19 @@ test('characterAssetCache caches loaded characters in Map, deduplicates concurre
   assert.equal(faceLoadCalls, 1);
   assert.equal(audioLoadCalls, 1);
 
+  // Endless mode labelOverride emits custom next-challenger label smoothly
+  await loadCharacterAssets(
+    ['father'],
+    (p) => {
+      reportedLabels.push(p.label);
+    },
+    {
+      ...mockDeps,
+      labelOverride: formatEndlessChallengerLoadingLabel('father'),
+    },
+  );
+  assert.ok(reportedLabels.includes('Loading Next Challenger: Principal Man...'));
+
   clearCharacterAssetCacheForTests();
 });
+

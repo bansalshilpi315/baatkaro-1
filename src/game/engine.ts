@@ -336,6 +336,7 @@ export class DesiShowdownEngine {
   private stageId: StageId = 'mohalla';
   private difficulty: Difficulty = 'normal';
   private contextLost = false;
+  private adPaused = false;
   private hitstopTimer = 0;
   private shakeImpulseX = 0;
   private shakeImpulseY = 0;
@@ -1053,6 +1054,13 @@ export class DesiShowdownEngine {
     }
   }
 
+  public setAdPaused(paused: boolean): void {
+    this.adPaused = paused;
+    if (paused) {
+      this.clearInputs();
+    }
+  }
+
   public setScreen(screen: GameScreen): void {
     this.currentScreen = screen;
     if (screen === 'playing') {
@@ -1068,15 +1076,15 @@ export class DesiShowdownEngine {
       screen === 'loading' ||
       screen === 'device_select'
     ) {
-      // Explicitly exited to menu: reset Super VFX, preview flags, mid-fight dialogues, callouts, and stop active Super audio
+      // Explicitly exited to menu: full fighter, arena, VFX, particle, and audio reset
       this.previewPendingSuper = false;
       this.previewSuperWasActive = false;
       this.previewResetTimer = 0;
       this.notifyPreviewState(false);
-      clearAllMidFightDialogues(this.dialogueTracker);
+      this.endlessMode = false;
+      this.endlessStreak = 0;
       this.callbacks.onClearCallouts();
-      this.clearProjectiles();
-      this.resetAllSuperVfx();
+      this.resetArenaAndFightersToSpawn(this.p1Id, this.p2Id, false);
       audioEngine.stopSuperAudio();
       audioEngine.stopDahiKoAudio();
     }
@@ -1312,20 +1320,19 @@ export class DesiShowdownEngine {
       this.stageId = stage;
       this.loadStage(stage);
     }
-    if (p1 !== this.p1Id || p2 !== this.p2Id) {
-      this.p1Id = p1;
-      this.p2Id = p2;
-      this.loadFighters(p1, p2);
-      this.matchState = createMatchState(p1, p2, false);
-      for (let i = 0; i < 2; i++) {
-        const rig = this.rigs[i];
-        if (rig) {
-          animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 0, false);
-        }
-      }
-      if (!this.contextLost) {
-        this.renderer.render(this.scene, this.camera);
-      }
+    const fightersChanged = p1 !== this.p1Id || p2 !== this.p2Id;
+    this.p1Id = p1;
+    this.p2Id = p2;
+    this.resetArenaAndFightersToSpawn(p1, p2, fightersChanged);
+    if (this.currentScreen === 'select') {
+      this.camPos.set(0, 2.2, 7.6);
+      this.camLook.set(0, 1.38, 0);
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camLook);
+      this.camera.updateMatrixWorld(true);
+    }
+    if (!this.contextLost) {
+      this.renderer.render(this.scene, this.camera);
     }
   }
 
@@ -1384,10 +1391,16 @@ export class DesiShowdownEngine {
     }
     this.loadFighters(this.p1Id, options.opponentId);
     this.clearProjectiles();
+    this.clearParticlesAndRings();
     this.resetAllSuperVfx();
+    this.resetStageLightingToDefault();
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();
     this.koBannerAudioTriggered = false;
+    this.hitstopTimer = 0;
+    this.shakeImpulseX = 0;
+    this.shakeImpulseY = 0;
+    this.p1ReviveFlashTimer = 0;
 
     this.matchState = createMatchState(this.p1Id, options.opponentId, true);
     this.matchState.roundsToWin = 1;
@@ -1427,8 +1440,18 @@ export class DesiShowdownEngine {
     this.camera.lookAt(this.camLook);
     this.camera.updateMatrixWorld(true);
 
+    for (let i = 0; i < 2; i++) {
+      const rig = this.rigs[i];
+      if (rig) {
+        animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 1.0, false);
+      }
+    }
+
     this.clearInputs();
     this.emitHud(true);
+    if (!this.contextLost) {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   public startMatch(
@@ -1459,7 +1482,9 @@ export class DesiShowdownEngine {
     }
     this.loadFighters(p1, p2);
     this.clearProjectiles();
+    this.clearParticlesAndRings();
     this.resetAllSuperVfx();
+    this.resetStageLightingToDefault();
     this.prewarmSuperShaders();
     // Explicit match start/restart: stop any prior Super/KO audio and reset hitstop/shake cleanly
     audioEngine.stopSuperAudio();
@@ -1567,7 +1592,7 @@ export class DesiShowdownEngine {
     for (let i = 0; i < 2; i++) {
       const rig = this.rigs[i];
       if (rig) {
-        animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 0, false);
+        animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 1.0, false);
       }
     }
 
@@ -1622,6 +1647,95 @@ export class DesiShowdownEngine {
       this.projectileGroup.remove(mesh);
     });
     this.projectileMeshes.clear();
+  }
+
+  private clearParticlesAndRings(): void {
+    for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+      const p = this.particles[i];
+      p.active = false;
+      p.life = 0;
+      p.x = 0;
+      p.y = -100;
+      p.z = 0;
+      p.vx = 0;
+      p.vy = 0;
+      p.vz = 0;
+      _mat4.makeScale(0, 0, 0);
+      this.particleMesh.setMatrixAt(i, _mat4);
+    }
+    this.particleMesh.instanceMatrix.needsUpdate = true;
+
+    this.shockwaveTimer = 0;
+    this.shockwaveRing.visible = false;
+
+    for (let i = 0; i < IMPACT_RING_POOL_SIZE; i++) {
+      const r = this.impactRings[i];
+      r.active = false;
+      r.life = 0;
+      r.group.visible = false;
+      r.innerMat.opacity = 0;
+      r.outerMat.opacity = 0;
+    }
+  }
+
+  private resetStageLightingToDefault(): void {
+    if (!this.stage) return;
+    this.keyLight.intensity = this.stage.keyLightIntensity;
+    this.hemiLight.intensity = this.stage.hemiIntensity * 0.92;
+    this.rimLight.intensity = Math.max(1.35, this.stage.rimLightIntensity * 1.15);
+    this.scene.environmentIntensity = 1;
+    this.renderer.toneMappingExposure = 1.05;
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.setHex(this.stage.backgroundColor);
+    }
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.setHex(this.stage.fogColor);
+    }
+  }
+
+  private resetArenaAndFightersToSpawn(
+    p1: FighterId,
+    p2: FighterId,
+    rebuildFighters: boolean,
+  ): void {
+    if (rebuildFighters) {
+      this.loadFighters(p1, p2);
+    }
+    this.clearInputs();
+    this.clearProjectiles();
+    this.clearParticlesAndRings();
+    this.resetAllSuperVfx();
+    this.resetStageLightingToDefault();
+    this.hitstopTimer = 0;
+    this.shakeImpulseX = 0;
+    this.shakeImpulseY = 0;
+    this.trauma = 0;
+    this.p1ReviveFlashTimer = 0;
+    this.koBannerAudioTriggered = false;
+    this.revivePromptDispatched = false;
+    this.endlessBoutWinDispatched = false;
+    this.resultDispatched = false;
+    this.moveCalloutText = null;
+    this.moveCalloutTimer = 0;
+    clearAllMidFightDialogues(this.dialogueTracker);
+    this.matchState = createMatchState(p1, p2, false);
+
+    for (let i = 0; i < 2; i++) {
+      const rig = this.rigs[i];
+      if (!rig) continue;
+      if (rig.hatPivot && rig.hatPivot.parent !== rig.torso) {
+        rig.torso.add(rig.hatPivot);
+      }
+      for (const mat of rig.flashMaterials) {
+        const baseEmissive =
+          typeof mat.userData.baseEmissiveIntensity === 'number'
+            ? mat.userData.baseEmissiveIntensity
+            : 0;
+        mat.emissiveIntensity = baseEmissive;
+      }
+      this.strikeTrails[i].reset();
+      animateFighterRig(rig, this.matchState.fighters[i], this.elapsed, 1.0, false);
+    }
   }
 
   private spawnImpactRing(x: number, y: number, isHeavy: boolean): void {
@@ -3265,7 +3379,7 @@ export class DesiShowdownEngine {
     this.lastTime = now;
     const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
 
-    if (this.currentScreen !== 'paused') {
+    if (this.currentScreen !== 'paused' && !this.adPaused) {
       this.elapsed += dt;
       this.stage?.update(this.elapsed, dt);
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AuraShopModal } from './components/AuraShopModal';
 import { CharacterLoadingOverlay } from './components/CharacterLoadingOverlay';
+import { CrazyGamesAdPlaceholderModal } from './components/CrazyGamesAdPlaceholderModal';
 import { DeviceSelectScreen } from './components/DeviceSelectScreen';
 import { EndlessGateModal } from './components/EndlessGateModal';
 import { FightHud, type EndlessTransitionBanner } from './components/FightHud';
@@ -25,6 +26,7 @@ import {
 } from './game/careerStats';
 import {
   formatCharacterLoadingLabel,
+  formatEndlessChallengerLoadingLabel,
   loadCharacterAssets,
   needsCharacterLoadingOverlay,
 } from './game/characterAssetCache';
@@ -89,6 +91,9 @@ import {
   cgGameplayStop,
   cgHappyTime,
   cgRequestRewardedAd,
+  getPlaceholderAdState,
+  subscribePlaceholderAdState,
+  type PlaceholderAdState,
 } from './utils/crazyGamesBridge';
 import {
   FriendRoomManager,
@@ -271,6 +276,9 @@ export default function App() {
     label: string;
     percent: number;
   } | null>(null);
+  const [placeholderAd, setPlaceholderAd] = useState<PlaceholderAdState>(() =>
+    getPlaceholderAdState(),
+  );
   const charLoadSeqRef = useRef(0);
   const [adToast, setAdToast] = useState<{
     tone: 'success' | 'error';
@@ -324,6 +332,7 @@ export default function App() {
   const endgameStateRef = useRef<EndgameState>(endgameState);
   const boostersRef = useRef<MatchBoosters>(boosters);
   const revivePromptOpenRef = useRef<boolean>(revivePromptOpen);
+  const placeholderAdActiveRef = useRef<boolean>(placeholderAd.active);
   const endlessRunRef = useRef({
     streak: 0,
     coinsEarned: 0,
@@ -352,6 +361,7 @@ export default function App() {
   endgameStateRef.current = endgameState;
   boostersRef.current = boosters;
   revivePromptOpenRef.current = revivePromptOpen;
+  placeholderAdActiveRef.current = placeholderAd.active;
 
   const portraitBlockedRef = useRef(false);
 
@@ -397,6 +407,11 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.setP1VisualAuras(getActiveAuraFlags(endgameState));
   }, [endgameState]);
+
+  // Subscribe to 5-second CrazyGames Ad Placeholder state when SDK is not yet injected
+  useEffect(() => {
+    return subscribePlaceholderAdState(setPlaceholderAd);
+  }, []);
 
   // Cleanup toast & endless transition timers on unmount
   useEffect(() => {
@@ -591,38 +606,71 @@ export default function App() {
         const nextBout = pickNextEndlessBout(p1IdRef.current, defeatedId, nextStreak);
         const recoveredHp = computeEndlessRecoveryHp(remainingHp, maxHp);
         const nextOppName = FIGHTER_CONFIGS[nextBout.opponentId].name;
+        const seq = ++charLoadSeqRef.current;
 
-        // Preload ONLY the next Endless opponent silently while the transition banner plays
+        const finishTransitionToNextBout = () => {
+          if (charLoadSeqRef.current !== seq) return;
+          setEndlessTransitionBanner(null);
+          setCharacterLoading(null);
+          if (screenRef.current !== 'playing') return;
+          setP2Id(nextBout.opponentId);
+          setStageId(nextBout.stageId);
+          engineRef.current?.continueEndlessNextBout({
+            opponentId: nextBout.opponentId,
+            stageId: nextBout.stageId,
+            difficulty: nextBout.difficulty,
+            recoveredHp,
+            carryShakti: remainingShakti,
+            opponentHpScale: nextBout.opponentHpScale,
+            endlessStreak: nextStreak,
+            endlessBestStreak: endgameStateRef.current.endlessBestStreak,
+            reviveEligible: !endlessRunRef.current.reviveUsed,
+            p1PunchKickMultiplier: endlessRunRef.current.powerFistsMultiplier,
+          });
+        };
+
+        if (endlessTransitionTimerRef.current !== null) {
+          window.clearTimeout(endlessTransitionTimerRef.current);
+          endlessTransitionTimerRef.current = null;
+        }
+
+        // If the next challenger's .glb model isn't cached yet, show the dedicated
+        // CharacterLoadingOverlay right away so the player never feels a frozen screen.
+        if (needsCharacterLoadingOverlay([nextBout.opponentId])) {
+          const loadingLabel = formatEndlessChallengerLoadingLabel(nextBout.opponentId);
+          setEndlessTransitionBanner(null);
+          setCharacterLoading({
+            label: loadingLabel,
+            percent: 8,
+          });
+          void loadCharacterAssets(
+            [nextBout.opponentId],
+            (info) => {
+              if (charLoadSeqRef.current !== seq) return;
+              setCharacterLoading({
+                label: info.label,
+                percent: info.percent,
+              });
+            },
+            { labelOverride: loadingLabel },
+          ).then(() => {
+            finishTransitionToNextBout();
+          });
+          return;
+        }
+
+        // Cached / procedural opponent: display quick KO transition banner cleanly
         const nextOppLoad = loadCharacterAssets([nextBout.opponentId]);
-
         setEndlessTransitionBanner({
           streak: nextStreak,
           coinsEarned: koCoins,
           nextOpponentName: nextOppName,
         });
 
-        if (endlessTransitionTimerRef.current !== null) {
-          window.clearTimeout(endlessTransitionTimerRef.current);
-        }
         endlessTransitionTimerRef.current = window.setTimeout(() => {
           endlessTransitionTimerRef.current = null;
           void nextOppLoad.then(() => {
-            setEndlessTransitionBanner(null);
-            if (screenRef.current !== 'playing') return;
-            setP2Id(nextBout.opponentId);
-            setStageId(nextBout.stageId);
-            engineRef.current?.continueEndlessNextBout({
-              opponentId: nextBout.opponentId,
-              stageId: nextBout.stageId,
-              difficulty: nextBout.difficulty,
-              recoveredHp,
-              carryShakti: remainingShakti,
-              opponentHpScale: nextBout.opponentHpScale,
-              endlessStreak: nextStreak,
-              endlessBestStreak: endgameStateRef.current.endlessBestStreak,
-              reviveEligible: !endlessRunRef.current.reviveUsed,
-              p1PunchKickMultiplier: endlessRunRef.current.powerFistsMultiplier,
-            });
+            finishTransitionToNextBout();
           });
         }, 1750);
       },
@@ -892,6 +940,9 @@ export default function App() {
       ) {
         e.preventDefault();
       }
+      if (placeholderAdActiveRef.current) {
+        return;
+      }
       if (
         e.code === 'KeyP' ||
         (screenRef.current === 'playing' &&
@@ -1110,10 +1161,12 @@ export default function App() {
   }, []);
 
   const pauseForAd = useCallback(() => {
+    engineRef.current?.setAdPaused(true);
     audioEngine.pauseAllAudio();
   }, []);
 
   const restoreAfterAd = useCallback(() => {
+    engineRef.current?.setAdPaused(false);
     const shouldResumeMusic =
       !globalMutedRef.current &&
       !musicMutedRef.current &&
@@ -1955,6 +2008,8 @@ export default function App() {
   }, []);
 
   const handleQuitToSelect = useCallback(() => {
+    charLoadSeqRef.current += 1;
+    setCharacterLoading(null);
     if (endlessTransitionTimerRef.current !== null) {
       window.clearTimeout(endlessTransitionTimerRef.current);
       endlessTransitionTimerRef.current = null;
@@ -2027,9 +2082,13 @@ export default function App() {
     auraShopOpen ||
     endlessGateOpen ||
     revivePromptOpen ||
+    placeholderAd.active ||
     Boolean(disconnectNotice);
 
   const handleMenuBack = useCallback(() => {
+    if (placeholderAd.active) {
+      return;
+    }
     if (revivePromptOpen) {
       handleReviveGiveUp();
       return;
@@ -2105,16 +2164,17 @@ export default function App() {
     handleReviveGiveUp,
     handleVictoryBackToSelect,
     howToPlayOpen,
+    placeholderAd.active,
     revivePromptOpen,
     satireNoticeOpen,
     settingsOpen,
   ]);
 
   useTvSpatialNav({
-    enabled: (screen !== 'playing' && screen !== 'loading') || anyModalOpen,
+    enabled: ((screen !== 'playing' && screen !== 'loading') || anyModalOpen) && !placeholderAd.active,
     deviceMode,
     forceAutoFocus: screen === 'device_select' || revivePromptOpen || auraShopOpen || endlessGateOpen,
-    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${Boolean(disconnectNotice)}`,
+    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${placeholderAd.active}-${Boolean(disconnectNotice)}`,
     onBack: handleMenuBack,
   });
 
@@ -2438,6 +2498,9 @@ export default function App() {
           percent={characterLoading.percent}
         />
       )}
+
+      {/* CrazyGames 5-Second Ad Placeholder Screen (Pre-SDK Preview) */}
+      <CrazyGamesAdPlaceholderModal state={placeholderAd} />
 
       {/* Mobile Portrait Orientation Guard */}
       <PortraitGuard

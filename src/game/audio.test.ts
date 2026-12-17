@@ -524,3 +524,50 @@ test('Gapless continuous /audio/bgm.mp3 loops via AudioBufferSourceNode at 0.35 
   }
 });
 
+test('playDahiKoAudio respects mute gates without ducking BGM, awaits suspended AudioContext.resume(), and replays across consecutive KOs', async () => {
+  clearSuperAudioCacheForTests();
+  const env = createMockAudioEnv((async () => {
+    const bytes = new Uint8Array(256);
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => 'audio/mpeg' },
+      arrayBuffer: async () => bytes.buffer,
+    } as unknown as Response;
+  }) as typeof fetch);
+
+  try {
+    const engine = new DesiAudioEngine();
+    await engine.preloadSuperAudio(DAHI_KO_AUDIO_URL);
+
+    // Triggering KO audio while muted must NOT start a source or duck BGM
+    engine.setMuted(true);
+    engine.playDahiKoAudio();
+    assert.equal(engine.isDahiKoAudioPlaying(), false);
+    assert.equal(env.sources.length, 0);
+    const duckCallsWhileMuted = env.gainNodes.flatMap((g) =>
+      g.calls.filter((c) => c.method === 'setTargetAtTime' && c.args[0] === BGM_DUCKED_GAIN),
+    );
+    assert.equal(duckCallsWhileMuted.length, 0, 'Muted playDahiKoAudio must not duck BGM');
+
+    // Unmute while AudioContext is suspended: must resume AudioContext asynchronously and then start source
+    engine.setMuted(false);
+    engine.playDahiKoAudio();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.ok(env.getResumeCalls() >= 1, 'Suspended AudioContext must be resumed before starting Dahi KO buffer');
+    assert.equal(engine.isDahiKoAudioPlaying(), true);
+    assert.equal(env.sources.length, 1);
+
+    // Finish first KO and trigger a second consecutive KO immediately
+    env.sources[0].onended?.();
+    assert.equal(engine.isDahiKoAudioPlaying(), false);
+    engine.playDahiKoAudio();
+    assert.equal(engine.isDahiKoAudioPlaying(), true);
+    assert.equal(env.sources.length, 2, 'Consecutive KO matches must replay Dahi KO audio reliably');
+    engine.stopDahiKoAudio();
+  } finally {
+    env.restore();
+    clearSuperAudioCacheForTests();
+  }
+});
+

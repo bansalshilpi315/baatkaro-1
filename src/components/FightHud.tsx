@@ -370,35 +370,42 @@ export function FightHud({
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] bg-white/25" />
               </div>
 
-              {/* 2 Round-Win Indicator Circles (Best of 3) */}
-              <div
-                data-testid="p1-rounds"
-                className="mt-1 flex items-center gap-1.5 px-0.5"
-                aria-label={`P1 rounds won: ${hud.p1RoundsWon} of 2`}
-              >
-                {[0, 1].map((idx) => {
-                  const won = hud.p1RoundsWon > idx;
-                  return (
+              {/* 2 Round-Win Indicator Circles (Best of 3 — hidden completely in Endless Mode) */}
+              {(!hud.isEndlessMode || p1SuperReady) && (
+                <div
+                  data-testid="p1-rounds"
+                  className="mt-1 flex items-center gap-1.5 px-0.5"
+                  aria-label={
+                    hud.isEndlessMode
+                      ? 'Endless Survival Shakti Status'
+                      : `P1 rounds won: ${hud.p1RoundsWon} of 2`
+                  }
+                >
+                  {!hud.isEndlessMode &&
+                    [0, 1].map((idx) => {
+                      const won = hud.p1RoundsWon > idx;
+                      return (
+                        <span
+                          key={idx}
+                          data-won={won ? 'true' : 'false'}
+                          className={`hud-round-dot h-3 w-3 rounded-full border-[1.5px] transition-all duration-200 ${
+                            won
+                              ? 'border-[#fef9c3] bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.95)]'
+                              : 'border-[#facc15]/60 bg-black/65'
+                          }`}
+                        />
+                      );
+                    })}
+                  {p1SuperReady && (
                     <span
-                      key={idx}
-                      data-won={won ? 'true' : 'false'}
-                      className={`hud-round-dot h-3 w-3 rounded-full border-[1.5px] transition-all duration-200 ${
-                        won
-                          ? 'border-[#fef9c3] bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.95)]'
-                          : 'border-[#facc15]/60 bg-black/65'
-                      }`}
-                    />
-                  );
-                })}
-                {p1SuperReady && (
-                  <span
-                    data-testid="p1-shakti-ready"
-                    className="hud-shakti-ready-text ml-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs"
-                  >
-                    SHAKTI READY!
-                  </span>
-                )}
-              </div>
+                      data-testid="p1-shakti-ready"
+                      className="hud-shakti-ready-text ml-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs"
+                    >
+                      SHAKTI READY!
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Sleek Emerald-to-Gold Shakti Bar */}
               <div
@@ -517,32 +524,39 @@ export function FightHud({
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] bg-white/25" />
               </div>
 
-              {/* 2 Round-Win Indicator Circles (Right-aligned) */}
-              <div
-                data-testid="p2-rounds"
-                className="mt-1 flex items-center justify-end gap-1.5 px-0.5"
-                aria-label={`CPU rounds won: ${hud.p2RoundsWon} of 2`}
-              >
-                {p2SuperReady && (
-                  <span className="hud-shakti-ready-text mr-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs">
-                    SHAKTI READY!
-                  </span>
-                )}
-                {[1, 0].map((idx) => {
-                  const won = hud.p2RoundsWon > idx;
-                  return (
-                    <span
-                      key={idx}
-                      data-won={won ? 'true' : 'false'}
-                      className={`hud-round-dot h-3 w-3 rounded-full border-[1.5px] transition-all duration-200 ${
-                        won
-                          ? 'border-[#fef9c3] bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.95)]'
-                          : 'border-[#facc15]/60 bg-black/65'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
+              {/* 2 Round-Win Indicator Circles (Right-aligned — hidden completely in Endless Mode) */}
+              {(!hud.isEndlessMode || p2SuperReady) && (
+                <div
+                  data-testid="p2-rounds"
+                  className="mt-1 flex items-center justify-end gap-1.5 px-0.5"
+                  aria-label={
+                    hud.isEndlessMode
+                      ? 'Endless Opponent Shakti Status'
+                      : `CPU rounds won: ${hud.p2RoundsWon} of 2`
+                  }
+                >
+                  {p2SuperReady && (
+                    <span className="hud-shakti-ready-text mr-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs">
+                      SHAKTI READY!
+                    </span>
+                  )}
+                  {!hud.isEndlessMode &&
+                    [1, 0].map((idx) => {
+                      const won = hud.p2RoundsWon > idx;
+                      return (
+                        <span
+                          key={idx}
+                          data-won={won ? 'true' : 'false'}
+                          className={`hud-round-dot h-3 w-3 rounded-full border-[1.5px] transition-all duration-200 ${
+                            won
+                              ? 'border-[#fef9c3] bg-[#facc15] shadow-[0_0_8px_rgba(250,204,21,0.95)]'
+                              : 'border-[#facc15]/60 bg-black/65'
+                          }`}
+                        />
+                      );
+                    })}
+                </div>
+              )}
 
               {/* Sleek Emerald-to-Gold Shakti Bar (Fills Right-to-Left) */}
               <div

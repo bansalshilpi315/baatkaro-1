@@ -5,7 +5,6 @@ import {
   KO_REVIVE_COUNTDOWN_SECONDS,
 } from '../game/endgameProgression';
 import { formatCoins, sanitizeCoinInt } from '../game/playerAccount';
-import { isCrazyGamesSdkReady } from '../utils/crazyGamesBridge';
 
 interface ReviveModalProps {
   coins: number;
@@ -25,7 +24,6 @@ export function ReviveModal({
   const [secondsLeft, setSecondsLeft] = useState(KO_REVIVE_COUNTDOWN_SECONDS);
   const expiredRef = useRef(false);
   const safeCoins = sanitizeCoinInt(coins, 0);
-  const crazyGamesAdReady = isCrazyGamesSdkReady();
   const canAffordCoins = safeCoins >= KO_REVIVE_COIN_COST;
   const shortfall = Math.max(0, KO_REVIVE_COIN_COST - safeCoins);
 
@@ -112,26 +110,23 @@ export function ReviveModal({
             </span>
           </button>
 
-          {/* Option 2 (Visible ONLY when CrazyGames SDK is loaded) */}
-          {crazyGamesAdReady && (
-            <button
-              type="button"
-              data-testid="revive-ad-btn"
-              data-tv-autofocus={!canAffordCoins ? 'true' : undefined}
-              disabled={watchingAd}
-              onClick={onReviveWithAd}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/92 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
-              <span>{watchingAd ? 'LOADING AD...' : 'WATCH AD TO REVIVE (FREE)'}</span>
-            </button>
-          )}
+          {/* Option 2 (Always Visible: Real CrazyGames Ad or 5s Placeholder) */}
+          <button
+            type="button"
+            data-testid="revive-ad-btn"
+            data-tv-autofocus={!canAffordCoins ? 'true' : undefined}
+            disabled={watchingAd}
+            onClick={onReviveWithAd}
+            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/92 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
+            <span>{watchingAd ? 'PLAYING AD...' : 'WATCH AD TO REVIVE (FREE)'}</span>
+          </button>
 
           {/* Option 3: Give Up / Continue */}
           <button
             type="button"
             data-testid="revive-giveup-btn"
-            data-tv-autofocus={!canAffordCoins && !crazyGamesAdReady ? 'true' : undefined}
             disabled={watchingAd}
             onClick={onGiveUp}
             className="flex w-full cursor-pointer items-center justify-center gap-2 border border-white/25 bg-[#1c1512] px-4 py-2 font-display text-sm font-extrabold uppercase tracking-widest text-[#d6d3d1] transition hover:border-white/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"

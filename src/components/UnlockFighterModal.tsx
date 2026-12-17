@@ -9,7 +9,6 @@ import {
   sanitizeCoinInt,
   type PlayerProfile,
 } from '../game/playerAccount';
-import { isCrazyGamesSdkReady } from '../utils/crazyGamesBridge';
 import type { FighterId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
 
@@ -46,7 +45,6 @@ export function UnlockFighterModal({
   const adProgress = getFighterAdProgress(playerProfile, fighterId);
   const canAffordCoins = safeCoins >= coinCost;
   const isAlreadyUnlocked = fighterId === 'sheru' || playerProfile.unlockedFighters.includes(fighterId);
-  const crazyGamesAdReady = isCrazyGamesSdkReady();
 
   const [watchingAd, setWatchingAd] = useState(false);
   const [adSecondsLeft, setAdSecondsLeft] = useState<number | null>(null);
@@ -174,31 +172,27 @@ export function UnlockFighterModal({
             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>YOUR COINS: {formatCoins(safeCoins)}</span>
           </div>
-          {crazyGamesAdReady && (
-            <div className="flex items-center justify-end gap-1.5 font-mono-num font-bold text-[#38bdf8]">
-              <Tv className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span data-testid="unlock-modal-ad-progress">
-                ADS: {adProgress.watched}/{requiredAds}
-              </span>
-            </div>
-          )}
+          <div className="flex items-center justify-end gap-1.5 font-mono-num font-bold text-[#38bdf8]">
+            <Tv className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span data-testid="unlock-modal-ad-progress">
+              ADS: {adProgress.watched}/{requiredAds}
+            </span>
+          </div>
         </div>
 
-        {/* Rewarded Ad Progress Bar (Hidden until CrazyGames SDK is loaded) */}
-        {crazyGamesAdReady && (
-          <div className="mt-3">
-            <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#d6d3d1]">
-              <span>Rewarded Ad Unlock Progress</span>
-              <span className="font-mono-num text-[#38bdf8]">{adPct}%</span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden border border-white/20 bg-[#0b0807]">
-              <div
-                className="h-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#facc15] transition-[width] duration-300"
-                style={{ width: `${adPct}%` }}
-              />
-            </div>
+        {/* Rewarded Ad Progress Bar */}
+        <div className="mt-3">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#d6d3d1]">
+            <span>Rewarded Ad Unlock Progress</span>
+            <span className="font-mono-num text-[#38bdf8]">{adPct}%</span>
           </div>
-        )}
+          <div className="h-2.5 w-full overflow-hidden border border-white/20 bg-[#0b0807]">
+            <div
+              className="h-full bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#facc15] transition-[width] duration-300"
+              style={{ width: `${adPct}%` }}
+            />
+          </div>
+        </div>
 
         {/* Active Rewarded Ad State */}
         {watchingAd && (
@@ -253,24 +247,22 @@ export function UnlockFighterModal({
             </span>
           </button>
 
-          {crazyGamesAdReady && (
-            <button
-              type="button"
-              data-testid="modal-watch-ad-btn"
-              disabled={watchingAd || isAlreadyUnlocked}
-              onClick={() => void handleStartAd()}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/90 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
-              <span>
-                {watchingAd
-                  ? adSecondsLeft !== null
-                    ? `Watching Ad (${adSecondsLeft}s)...`
-                    : 'Playing Ad...'
-                  : `Watch Ad (${adProgress.watched}/${requiredAds})`}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid="modal-watch-ad-btn"
+            disabled={watchingAd || isAlreadyUnlocked}
+            onClick={() => void handleStartAd()}
+            className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#38bdf8] bg-[#0c4a6e]/90 px-4 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_#0284c7] transition hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Tv className="h-4 w-4 shrink-0 text-[#fde047]" aria-hidden="true" />
+            <span>
+              {watchingAd
+                ? adSecondsLeft !== null
+                  ? `Watching Ad (${adSecondsLeft}s)...`
+                  : 'Playing Ad...'
+                : `Watch Ad (${adProgress.watched}/${requiredAds})`}
+            </span>
+          </button>
         </div>
       </div>
     </div>

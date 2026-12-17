@@ -41,6 +41,7 @@ export interface CharacterAssetLoaderHooks {
   loadGlb?: (id: FighterId, onGlbProgress?: (percent: number) => void) => Promise<boolean>;
   loadFaceTexture?: (id: FighterId) => Promise<void>;
   loadSuperAudio?: (url: string) => Promise<unknown>;
+  labelOverride?: string;
 }
 
 export const LAZY_GLB_FIGHTER_IDS: readonly FighterId[] = [
@@ -103,6 +104,11 @@ export function formatCharacterLoadingLabel(ids: readonly FighterId[]): string {
   return `Loading ${uniqueNames[0]} & ${uniqueNames[1]}...`;
 }
 
+export function formatEndlessChallengerLoadingLabel(opponentId: FighterId): string {
+  const name = FIGHTER_CONFIGS[opponentId]?.name ?? opponentId;
+  return `Loading Next Challenger: ${name}...`;
+}
+
 async function defaultLoadGlbForFighter(
   id: FighterId,
   onGlbProgress?: (percent: number) => void,
@@ -140,7 +146,7 @@ export async function loadCharacterAssets(
     return;
   }
 
-  const label = formatCharacterLoadingLabel(pendingIds);
+  const label = hooks?.labelOverride ?? formatCharacterLoadingLabel(pendingIds);
   const loadGlb = hooks?.loadGlb ?? defaultLoadGlbForFighter;
   const loadFaceTexture =
     hooks?.loadFaceTexture ?? ((id: FighterId) => preloadSingleRealFaceTexture(id));
