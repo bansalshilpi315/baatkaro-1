@@ -27,9 +27,9 @@ export function FightTutorialOverlay({
         role="status"
         aria-live="polite"
         data-testid="tutorial-complete-banner"
-        className="pointer-events-none fixed top-[3.6rem] left-1/2 z-40 -translate-x-1/2 sm:top-[5.3rem]"
+        className="pointer-events-none fixed top-[4.25rem] left-1/2 z-40 -translate-x-1/2 sm:top-[5.95rem]"
       >
-        <div className="arcade-glass flex items-center gap-2 rounded-xl !border-[#4ade80]/75 px-4 py-1.5 font-display text-sm font-extrabold uppercase italic tracking-wider text-[#dcfce7] sm:text-base">
+        <div className="arcade-glass flex items-center gap-2 rounded-xl !border-[#4ade80]/75 px-4 py-1.5 font-display text-sm font-bold uppercase tracking-wider text-[#dcfce7] sm:text-base">
           <Check className="h-4 w-4 text-[#4ade80]" aria-hidden="true" />
           <span>TUTORIAL COMPLETE! FIGHT ON!</span>
         </div>
@@ -47,7 +47,7 @@ export function FightTutorialOverlay({
     <div
       data-testid="fight-tutorial-overlay"
       data-step={tutorial.step}
-      className="tutorial-overlay-wrap pointer-events-none fixed inset-x-0 top-[3.35rem] z-35 flex justify-center px-3 sm:top-[5.15rem]"
+      className="tutorial-overlay-wrap pointer-events-none fixed inset-x-0 top-[4.15rem] z-35 flex justify-center px-3 sm:top-[5.85rem]"
     >
       <div className="tutorial-overlay-card arcade-glass-accent pointer-events-auto flex max-w-2xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl px-3.5 py-1.5 text-white">
         {/* Step Pill + Progress Pips */}
@@ -78,7 +78,7 @@ export function FightTutorialOverlay({
         {/* Step Title */}
         <span
           data-testid="tutorial-step-title"
-          className="tutorial-step-title font-display text-sm font-extrabold uppercase italic leading-none tracking-wide text-[var(--theme-primary)] sm:text-base"
+          className="tutorial-step-title py-0.5 font-display text-sm font-bold uppercase leading-[1.15] tracking-wide text-[var(--theme-primary)] sm:text-base"
         >
           {copy.title}
         </span>

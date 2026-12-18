@@ -41,6 +41,7 @@ export const LOADING_OVERLAY_DELAY_MS = 200;
 export interface CachedCharacterEntry {
   id: FighterId;
   hasGlbModel: boolean;
+  audioLoaded: boolean;
   loadedAt: number;
 }
 
@@ -54,6 +55,7 @@ export interface CharacterAssetLoaderHooks {
   loadGlb?: (id: FighterId, onGlbProgress?: (percent: number) => void) => Promise<boolean>;
   loadFaceTexture?: (id: FighterId) => Promise<void>;
   loadSuperAudio?: (url: string) => Promise<unknown>;
+  includeAudio?: boolean;
   labelOverride?: string;
   signal?: AbortSignal;
 }
@@ -107,12 +109,38 @@ export function isCharacterGlbLoaded(id: FighterId): boolean {
   }
 }
 
+export const FUN_LOADING_MESSAGES: readonly string[] = [
+  "Polishing Sheru's shades...",
+  'Warming up the street arena...',
+  'Charging Superpower meter...',
+  'Lacing up the fighting gloves...',
+  'Setting up the 9 PM showdown...',
+  'Hyping up the crowd...',
+];
+
+export const GAMEPLAY_TIPS: readonly string[] = [
+  'Tip: Play Normal Mode for FREE to earn 75 Coins per match!',
+  'Tip: Land combos to charge your Superpower faster!',
+  'Tip: Use Grab when opponents keep blocking!',
+  'Tip: Tap the palette icon anytime to switch UI theme colors!',
+];
+
+export function pickRandomLoadingMessage(rng: () => number = Math.random): string {
+  const idx = Math.floor(Math.max(0, Math.min(0.999999, rng())) * FUN_LOADING_MESSAGES.length);
+  return FUN_LOADING_MESSAGES[idx] ?? FUN_LOADING_MESSAGES[0];
+}
+
+export function pickRandomGameplayTip(rng: () => number = Math.random): string {
+  const idx = Math.floor(Math.max(0, Math.min(0.999999, rng())) * GAMEPLAY_TIPS.length);
+  return GAMEPLAY_TIPS[idx] ?? GAMEPLAY_TIPS[0];
+}
+
 export function isCharacterCached(id: FighterId): boolean {
-  return characterAssetCache.has(id);
+  return Boolean(characterAssetCache.get(id)?.audioLoaded);
 }
 
 export function isCharacterExtraAssetsCached(id: FighterId): boolean {
-  if (characterAssetCache.has(id)) return true;
+  if (characterAssetCache.get(id)?.audioLoaded) return true;
   const audioUrl = CHARACTER_SUPER_AUDIO_URLS[id];
   return !hasLazyGlbModel(id) && isSuperAudioCached(audioUrl);
 }
@@ -121,9 +149,15 @@ export function getCachedCharacterIds(): FighterId[] {
   return Array.from(characterAssetCache.keys());
 }
 
-export function needsCharacterAudioOrExtraLoad(ids: readonly FighterId[]): boolean {
+export function needsCharacterAudioOrExtraLoad(
+  ids: readonly FighterId[],
+  includeAudio = true,
+): boolean {
   for (const id of ids) {
-    if (!characterAssetCache.has(id)) {
+    const entry = characterAssetCache.get(id);
+    if (includeAudio) {
+      if (!entry?.audioLoaded) return true;
+    } else if (hasLazyGlbModel(id) && !entry && !isCharacterGlbLoaded(id)) {
       return true;
     }
   }
@@ -132,7 +166,7 @@ export function needsCharacterAudioOrExtraLoad(ids: readonly FighterId[]): boole
 
 export function needsCharacterLoadingOverlay(ids: readonly FighterId[]): boolean {
   for (const id of ids) {
-    if (hasLazyGlbModel(id) && !characterAssetCache.has(id)) {
+    if (hasLazyGlbModel(id) && !characterAssetCache.get(id)?.audioLoaded) {
       return true;
     }
   }
@@ -140,20 +174,16 @@ export function needsCharacterLoadingOverlay(ids: readonly FighterId[]): boolean
 }
 
 export function formatCharacterLoadingLabel(ids: readonly FighterId[]): string {
-  const uncachedGlb = ids.filter((id) => hasLazyGlbModel(id) && !characterAssetCache.has(id));
+  const uncachedGlb = ids.filter(
+    (id) => hasLazyGlbModel(id) && !characterAssetCache.get(id)?.audioLoaded,
+  );
   const targetIds = uncachedGlb.length > 0 ? uncachedGlb : ids;
   const uniqueNames = Array.from(
     new Set(targetIds.map((id) => FIGHTER_CONFIGS[id]?.name ?? id)),
   );
-  if (uniqueNames.length === 0) return 'Syncing audio...';
+  if (uniqueNames.length === 0) return pickRandomLoadingMessage();
   if (uniqueNames.length === 1) return `Loading ${uniqueNames[0]}...`;
   return `Loading ${uniqueNames[0]} & ${uniqueNames[1]}...`;
-}
-
-export function formatCharacterAudioSyncLabel(ids: readonly FighterId[]): string {
-  const uniqueNames = Array.from(new Set(ids.map((id) => FIGHTER_CONFIGS[id]?.name ?? id)));
-  if (uniqueNames.length === 1) return `Syncing ${uniqueNames[0]} audio...`;
-  return 'Syncing audio...';
 }
 
 export function formatEndlessChallengerLoadingLabel(opponentId: FighterId): string {
@@ -197,8 +227,13 @@ export async function loadCharacterAssets(
     return;
   }
 
+  const includeAudio = hooks?.includeAudio ?? true;
   const uniqueIds = Array.from(new Set(ids));
-  const pendingIds = uniqueIds.filter((id) => !characterAssetCache.has(id));
+  const pendingIds = uniqueIds.filter((id) => {
+    const entry = characterAssetCache.get(id);
+    if (includeAudio) return !entry?.audioLoaded;
+    return hasLazyGlbModel(id) && !entry && !isCharacterGlbLoaded(id);
+  });
 
   if (pendingIds.length === 0) {
     return;
@@ -215,10 +250,11 @@ export async function loadCharacterAssets(
   const glbFractionMap = new Map<FighterId, number>();
   const totalWeight = pendingIds.reduce((sum, id) => {
     const needsGlbWork = Boolean(customLoadGlb) || (hasLazyGlbModel(id) && !isCharacterGlbLoaded(id));
+    const audioUnit = includeAudio ? 1 : 0;
     if (hasLazyGlbModel(id) && needsGlbWork) {
-      return sum + 3;
+      return sum + 2 + audioUnit;
     }
-    return sum + (hasLazyGlbModel(id) ? 2 : 1);
+    return sum + (hasLazyGlbModel(id) ? 1 + audioUnit : Math.max(1, audioUnit));
   }, 0);
 
   const report = (forcePct?: number) => {
@@ -282,20 +318,24 @@ export async function loadCharacterAssets(
         );
       }
 
-      jobs.push(
-        loadSuperAudio(audioUrl)
-          .catch(() => null)
-          .finally(() => {
-            completedNonGlbSubtasks += 1;
-            report();
-          }),
-      );
+      if (includeAudio) {
+        jobs.push(
+          loadSuperAudio(audioUrl)
+            .catch(() => null)
+            .finally(() => {
+              completedNonGlbSubtasks += 1;
+              report();
+            }),
+        );
+      }
 
       await Promise.all(jobs);
 
+      const prevEntry = characterAssetCache.get(id);
       characterAssetCache.set(id, {
         id,
         hasGlbModel: isGlb,
+        audioLoaded: Boolean(prevEntry?.audioLoaded || includeAudio),
         loadedAt: Date.now(),
       });
     })().finally(() => {

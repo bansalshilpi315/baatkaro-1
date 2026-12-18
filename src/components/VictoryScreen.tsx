@@ -181,16 +181,16 @@ export function VictoryScreen({
           <div className="arcade-glass-accent rounded-2xl p-4">
             <div
               data-testid="victory-ko-banner"
-              className="mb-1.5 inline-block rounded-lg border border-[var(--theme-primary)]/70 bg-[#dc2626] px-2.5 py-0.5 font-display text-xs font-extrabold uppercase italic tracking-[0.16em] text-white shadow-[0_4px_14px_rgba(220,38,38,0.45)] sm:text-sm"
+              className="mb-1.5 inline-block rounded-lg border border-[var(--theme-primary)]/70 bg-[#dc2626] px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_4px_14px_rgba(220,38,38,0.45)] sm:text-sm"
             >
               {result.finishReason === 'ko'
                 ? 'K.O.! — DAHI KHATAM!'
                 : 'TIME UP! — TIME KHATAM!'}
             </div>
-            <div className="font-display text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--theme-primary)] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-sm">
+            <div className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[var(--theme-primary)] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-sm">
               {announcementEyebrow}
             </div>
-            <h2 className="victory-winner-title news-stroke mt-0.5 font-display text-4xl font-extrabold uppercase italic leading-[0.98] tracking-wide text-white sm:text-5xl">
+            <h2 className="victory-winner-title news-stroke mt-0.5 py-0.5 font-display text-4xl font-bold uppercase leading-[1.12] tracking-wide text-white sm:text-5xl">
               {announcementTitle}
             </h2>
             <div className="mt-1.5 flex items-center gap-2 font-mono-num text-xs font-bold uppercase tracking-wider text-white/80">
@@ -279,7 +279,7 @@ export function VictoryScreen({
               data-start="true"
               data-testid="victory-rematch-btn"
               onClick={onRematch}
-              className="victory-cta-btn theme-cta-primary relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-3 font-display text-xl font-extrabold uppercase italic tracking-wider transition duration-150 hover:scale-[1.01] hover:brightness-110 active:scale-[0.96] sm:text-2xl"
+              className="victory-cta-btn theme-cta-primary relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-3 font-display text-xl font-bold uppercase tracking-wider transition duration-150 hover:scale-[1.01] hover:brightness-110 active:scale-[0.96] sm:text-2xl"
             >
               <RotateCcw className="h-5 w-5 shrink-0 stroke-[2.6]" aria-hidden="true" />
               <span>

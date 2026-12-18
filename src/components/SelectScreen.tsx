@@ -253,7 +253,7 @@ export function SelectScreen({
             </div>
           )}
 
-          <h1 className="select-header-title hidden truncate font-display text-lg font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)] sm:block sm:text-2xl">
+          <h1 className="select-header-title hidden truncate py-0.5 font-display text-lg font-bold uppercase leading-[1.18] tracking-wider text-[var(--theme-primary)] sm:block sm:text-2xl">
             {isEndless ? 'ENDLESS SURVIVAL' : 'SELECT FIGHTERS'}
           </h1>
 
@@ -441,7 +441,7 @@ export function SelectScreen({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="select-fighter-name truncate font-display text-sm font-extrabold uppercase leading-tight text-white sm:text-base">
+                      <span className="select-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase leading-[1.2] text-white sm:text-base">
                         {SHORT_NAMES[f.id]}
                       </span>
                       <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#fde047]/90">
@@ -601,7 +601,7 @@ export function SelectScreen({
                 className="select-nameplate arcade-glass min-w-0 rounded-xl border-l-4 px-2.5 py-1"
                 style={{ borderLeftColor: 'var(--theme-primary)' }}
               >
-                <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
+                <div className="select-nameplate-title truncate py-0.5 pr-2 font-display text-base font-bold uppercase leading-[1.18] text-white sm:text-lg">
                   {p1Cfg.name}
                 </div>
                 <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[var(--theme-primary)]">
@@ -609,7 +609,7 @@ export function SelectScreen({
                 </div>
               </div>
               <div className="select-nameplate arcade-glass min-w-0 rounded-xl border-r-4 border-r-[#ef4444] px-2.5 py-1 text-right">
-                <div className="select-nameplate-title truncate font-display text-base font-extrabold uppercase italic leading-none text-white sm:text-lg">
+                <div className="select-nameplate-title truncate py-0.5 pr-2 font-display text-base font-bold uppercase leading-[1.18] text-white sm:text-lg">
                   {isEndless ? 'RANDOM CHALLENGERS' : p2Cfg.name}
                 </div>
                 <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#fda4af]">
@@ -721,7 +721,7 @@ export function SelectScreen({
                         <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#fda4af]/90">
                           {f.maxHp}
                         </span>
-                        <span className="select-fighter-name truncate font-display text-sm font-extrabold uppercase leading-tight text-white sm:text-base">
+                        <span className="select-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase leading-[1.2] text-white sm:text-base">
                           {SHORT_NAMES[f.id]}
                         </span>
                       </div>

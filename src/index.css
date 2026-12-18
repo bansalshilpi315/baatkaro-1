@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --font-display: 'Russo One', 'Impact', 'Arial Black', sans-serif;
+    --font-display: 'Kaushan Script', 'Russo One', cursive;
     --font-sans: 'Chakra Petch', system-ui, -apple-system, sans-serif;
-    --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    --font-mono: 'Chakra Petch', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
     --font-serif-news: Georgia, 'Times New Roman', Times, serif;
 
     /* Default Arcade Theme: Royal Gold */
@@ -89,8 +89,12 @@
   font-family: var(--font-display);
 }
 
+.font-sans {
+  font-family: var(--font-sans);
+}
+
 .font-mono-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -233,8 +237,7 @@
 
 .comic-pop-text {
   font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 800;
+  font-weight: 700;
   -webkit-text-stroke: 3px #0f0a06;
   paint-order: stroke fill;
   text-shadow: 3px 4px 0 #0f0a06;

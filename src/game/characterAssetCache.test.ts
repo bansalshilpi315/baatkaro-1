@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   clearCharacterAssetCacheForTests,
-  formatCharacterAudioSyncLabel,
   formatCharacterLoadingLabel,
   formatEndlessChallengerLoadingLabel,
+  FUN_LOADING_MESSAGES,
+  GAMEPLAY_TIPS,
   hasLazyGlbModel,
   isCharacterCached,
   loadCharacterAssets,
   LOADING_OVERLAY_DELAY_MS,
   needsCharacterAudioOrExtraLoad,
   needsCharacterLoadingOverlay,
+  pickRandomGameplayTip,
+  pickRandomLoadingMessage,
 } from './characterAssetCache';
 
 test('characterAssetCache identifies GLB vs procedural fighters and formats overlay labels cleanly', () => {
@@ -40,6 +43,17 @@ test('characterAssetCache identifies GLB vs procedural fighters and formats over
     formatEndlessChallengerLoadingLabel('father'),
     'Loading Next Challenger: Principal Man...',
   );
+
+  // Fun loading lines & gameplay tips pools contain zero "Syncing audio..." strings
+  assert.ok(FUN_LOADING_MESSAGES.length >= 6);
+  assert.ok(GAMEPLAY_TIPS.length >= 4);
+  for (const msg of FUN_LOADING_MESSAGES) {
+    assert.equal(msg.toLowerCase().includes('syncing'), false);
+  }
+  const pickedMsg = pickRandomLoadingMessage(() => 0.2);
+  const pickedTip = pickRandomGameplayTip(() => 0.5);
+  assert.ok(FUN_LOADING_MESSAGES.includes(pickedMsg));
+  assert.ok(GAMEPLAY_TIPS.includes(pickedTip));
 });
 
 test('characterAssetCache caches loaded characters in Map, deduplicates concurrent loads, and serves instant re-selection', async () => {
@@ -65,6 +79,16 @@ test('characterAssetCache caches loaded characters in Map, deduplicates concurre
       return null;
     },
   };
+
+  // Opening select with includeAudio: false must NEVER trigger character audio downloads or mark audioLoaded
+  await loadCharacterAssets(['samyak'], undefined, { ...mockDeps, includeAudio: false });
+  assert.equal(audioLoadCalls, 0, 'Character Select open must not preload character audio');
+  assert.equal(isCharacterCached('samyak'), false, 'Audio must remain uncached until character click or match start');
+  assert.equal(needsCharacterAudioOrExtraLoad(['samyak'], true), true);
+
+  clearCharacterAssetCacheForTests();
+  glbLoadCalls = 0;
+  faceLoadCalls = 0;
 
   // Concurrent requests for the same character deduplicate into a single load
   await Promise.all([
@@ -110,8 +134,6 @@ test('characterAssetCache caches loaded characters in Map, deduplicates concurre
 test('characterAssetCache exposes 200ms overlay delay and aborts cleanly via AbortSignal', async () => {
   clearCharacterAssetCacheForTests();
   assert.equal(LOADING_OVERLAY_DELAY_MS, 200);
-  assert.equal(formatCharacterAudioSyncLabel(['utkarsh']), 'Syncing Utkarsh audio...');
-  assert.equal(formatCharacterAudioSyncLabel(['sheru', 'billa']), 'Syncing audio...');
   assert.equal(needsCharacterAudioOrExtraLoad(['sheru']), true);
 
   const controller = new AbortController();

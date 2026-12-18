@@ -183,13 +183,12 @@ export function TitleScreen({
 
           <text
             x="370"
-            y="100"
+            y="102"
             textAnchor="middle"
-            fontFamily="Russo One, Chakra Petch, Impact, Arial Black, sans-serif"
-            fontWeight="800"
-            fontStyle="italic"
-            fontSize="90"
-            letterSpacing="4"
+            fontFamily="'Kaushan Script', 'Russo One', cursive"
+            fontWeight="700"
+            fontSize="88"
+            letterSpacing="3"
             fill="#FFFFFF"
             stroke="#0F0A06"
             strokeWidth="12"
@@ -200,12 +199,12 @@ export function TitleScreen({
 
           <text
             x="365"
-            y="165"
+            y="164"
             textAnchor="middle"
-            fontFamily="Russo One, Chakra Petch, Impact, Arial Black, sans-serif"
-            fontWeight="800"
+            fontFamily="'Kaushan Script', 'Russo One', cursive"
+            fontWeight="700"
             fontSize="34"
-            letterSpacing="6.5"
+            letterSpacing="5"
             fill="var(--theme-text-on-primary)"
           >
             STREET BRAWL

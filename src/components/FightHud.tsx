@@ -349,7 +349,7 @@ export function FightHud({
                   <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
                     {leftRoleLabel}
                   </span>
-                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:text-xl">
+                  <span className="hud-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase leading-[1.2] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:text-lg">
                     {p1Cfg.name}
                   </span>
                 </div>
@@ -465,7 +465,7 @@ export function FightHud({
           <div className="flex shrink-0 flex-col items-center px-1 sm:px-2">
             <div
               data-testid="hud-timer"
-              className={`hud-timer-num font-display text-4xl font-extrabold leading-none tracking-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] sm:text-5xl ${
+              className={`hud-timer-num font-sans font-mono-num text-4xl font-black leading-none tracking-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] sm:text-5xl ${
                 timerUrgent ? 'text-[#f87171]' : 'text-white'
               }`}
             >
@@ -516,7 +516,7 @@ export function FightHud({
                   {p2HpDisplay} / {p2MaxHpDisplay}
                 </span>
                 <div className="flex min-w-0 items-baseline justify-end gap-1.5">
-                  <span className="hud-fighter-name truncate font-display text-base font-extrabold uppercase tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:text-xl">
+                  <span className="hud-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase leading-[1.2] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:text-lg">
                     {p2Cfg.name}
                   </span>
                   <span className="hud-role-tag font-display text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
@@ -643,9 +643,10 @@ export function FightHud({
             {hud.p1Combo >= 2 && (
               <div
                 data-testid="p1-combo-counter"
-                className="hud-combo-text news-stroke font-display text-2xl font-extrabold uppercase italic tracking-wide text-[#facc15] sm:text-3xl"
+                className="hud-combo-text news-stroke font-display text-2xl font-bold uppercase tracking-wide text-[#facc15] sm:text-3xl"
               >
-                {hud.p1Combo} HITS
+                <span className="font-sans font-mono-num font-black">{hud.p1Combo}</span>{' '}
+                <span>HITS</span>
               </div>
             )}
           </div>
@@ -654,7 +655,7 @@ export function FightHud({
             {hud.moveCallout && !hud.superBanner && !hud.bannerText && (
               <div
                 data-testid="move-callout"
-                className="move-callout-pop news-stroke -skew-x-[10deg] font-display text-lg font-extrabold uppercase italic tracking-wider text-[#fde047] sm:text-2xl"
+                className="move-callout-pop news-stroke -skew-x-[10deg] font-display text-lg font-bold uppercase tracking-wider text-[#fde047] sm:text-2xl"
               >
                 {hud.moveCallout}
               </div>
@@ -665,9 +666,10 @@ export function FightHud({
             {hud.p2Combo >= 2 && (
               <div
                 data-testid="p2-combo-counter"
-                className="hud-combo-text news-stroke font-display text-2xl font-extrabold uppercase italic tracking-wide text-[#facc15] sm:text-3xl"
+                className="hud-combo-text news-stroke font-display text-2xl font-bold uppercase tracking-wide text-[#facc15] sm:text-3xl"
               >
-                {hud.p2Combo} HITS
+                <span className="font-sans font-mono-num font-black">{hud.p2Combo}</span>{' '}
+                <span>HITS</span>
               </div>
             )}
           </div>
@@ -776,7 +778,7 @@ export function FightHud({
                 <div className="font-display text-xs font-extrabold uppercase tracking-[0.26em] text-[var(--theme-primary)] sm:text-sm">
                   {bannerData.fighterName} · SUPER POWER
                 </div>
-                <div className="hud-super-title news-stroke truncate font-display text-3xl font-extrabold uppercase italic leading-none tracking-wider text-white sm:text-6xl">
+                <div className="hud-super-title news-stroke truncate py-0.5 pr-2 font-display text-3xl font-bold uppercase leading-[1.15] tracking-wider text-white sm:text-6xl">
                   {bannerData.superName}
                 </div>
               </div>
@@ -793,7 +795,7 @@ export function FightHud({
           <div
             data-testid="arcade-center-banner"
             data-tone={hud.bannerTone}
-            className={`hud-arcade-banner font-display font-extrabold uppercase italic tracking-wider ${
+            className={`hud-arcade-banner font-display font-bold uppercase leading-[1.12] tracking-wider ${
               hud.bannerTone === 'ko'
                 ? 'arcade-banner-ko text-5xl sm:text-8xl'
                 : hud.bannerTone === 'winner'
@@ -813,10 +815,10 @@ export function FightHud({
           className="pointer-events-none fixed inset-0 z-35 flex items-center justify-center px-4"
         >
           <div className="arcade-glass-accent rounded-2xl px-6 py-4 text-center">
-            <div className="font-display text-xs font-extrabold uppercase tracking-[0.24em] text-[#4ade80]">
+            <div className="font-display text-xs font-bold uppercase tracking-[0.22em] text-[#4ade80]">
               ENDLESS WIN STREAK: {endlessTransitionBanner.streak}
             </div>
-            <div className="news-stroke mt-1 font-display text-3xl font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)] sm:text-5xl">
+            <div className="news-stroke mt-1 py-0.5 font-display text-3xl font-bold uppercase leading-[1.12] tracking-wider text-[var(--theme-primary)] sm:text-5xl">
               NEXT: {endlessTransitionBanner.nextOpponentName}!
             </div>
             <div className="mt-1.5 flex items-center justify-center gap-3 font-mono-num text-xs font-extrabold uppercase text-white/90 sm:text-sm">

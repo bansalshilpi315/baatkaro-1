@@ -1393,6 +1393,8 @@ export class DesiShowdownEngine {
   public declinePlayerRevive(): void {
     if (this.matchState.phase !== 'revive_pending') return;
     this.revivePromptDispatched = false;
+    this.koBannerAudioTriggered = false;
+    resetSimulationFlagsForPlay(this.simFlags);
     declinePlayerRevive(this.matchState);
     this.emitHud(true);
     this.ensureRenderLoopActive();
@@ -1423,6 +1425,7 @@ export class DesiShowdownEngine {
     this.resetStageLightingToDefault();
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();
+    void audioEngine.preloadDahiKoAudio();
     this.koBannerAudioTriggered = false;
     resetSimulationFlagsForPlay(this.simFlags);
     this.shakeImpulseX = 0;
@@ -1507,9 +1510,10 @@ export class DesiShowdownEngine {
     this.resetAllSuperVfx();
     this.resetStageLightingToDefault();
     this.prewarmSuperShaders();
-    // Explicit match start/restart: stop any prior Super/KO audio and reset all simulation freeze flags cleanly
+    // Explicit match start/restart: stop any prior Super/KO audio, pre-buffer dahi.mp3 for KO, and reset simulation flags
     audioEngine.stopSuperAudio();
     audioEngine.stopDahiKoAudio();
+    void audioEngine.preloadDahiKoAudio();
     this.koBannerAudioTriggered = false;
     resetSimulationFlagsForPlay(this.simFlags);
     this.shakeImpulseX = 0;

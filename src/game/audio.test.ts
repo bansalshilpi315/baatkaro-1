@@ -571,3 +571,50 @@ test('playDahiKoAudio respects mute gates without ducking BGM, awaits suspended 
   }
 });
 
+test('unlock() loads ONLY BGM without preloading character supers or dahi.mp3; preloadDahiKoAudio() buffers ONLY dahi.mp3 on match start', async () => {
+  clearSuperAudioCacheForTests();
+  const fetchedUrls: string[] = [];
+
+  const env = createMockAudioEnv((async (url: string | URL | Request) => {
+    fetchedUrls.push(String(url));
+    const bytes = new Uint8Array(256);
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => 'audio/mpeg' },
+      arrayBuffer: async () => bytes.buffer,
+    } as unknown as Response;
+  }) as typeof fetch);
+
+  try {
+    const engine = new DesiAudioEngine();
+    engine.unlock();
+    await new Promise((r) => setTimeout(r, 15));
+
+    assert.deepEqual(
+      fetchedUrls,
+      [BGM_AUDIO_URL],
+      'Startup/Title unlock() must ONLY preload BGM and ZERO character/KO MP3s',
+    );
+    assert.equal(fetchedUrls.includes(DAHI_KO_AUDIO_URL), false);
+    assert.equal(fetchedUrls.includes('./audio/supers/sheru.mp3'), false);
+
+    // Match start pre-buffers ONLY dahi.mp3
+    await engine.preloadDahiKoAudio();
+    assert.equal(fetchedUrls.includes(DAHI_KO_AUDIO_URL), true);
+    assert.equal(fetchedUrls.length, 2);
+
+    // Triggering KO plays cleanly and playVictoryFanfare does not interrupt active Dahi KO audio
+    engine.playDahiKoAudio();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(engine.isDahiKoAudioPlaying(), true);
+    engine.playVictoryFanfare();
+    assert.equal(engine.isDahiKoAudioPlaying(), true);
+    engine.stopDahiKoAudio();
+  } finally {
+    env.restore();
+    clearSuperAudioCacheForTests();
+  }
+});
+
+

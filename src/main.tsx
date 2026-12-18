@@ -1,3 +1,4 @@
+import '@fontsource/kaushan-script/400.css';
 import '@fontsource/russo-one/400.css';
 import '@fontsource/chakra-petch/400.css';
 import '@fontsource/chakra-petch/600.css';

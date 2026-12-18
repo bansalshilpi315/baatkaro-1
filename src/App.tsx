@@ -25,11 +25,12 @@ import {
   type CareerStats,
 } from './game/careerStats';
 import {
-  formatCharacterAudioSyncLabel,
   formatEndlessChallengerLoadingLabel,
   loadCharacterAssets,
   LOADING_OVERLAY_DELAY_MS,
   needsCharacterAudioOrExtraLoad,
+  pickRandomGameplayTip,
+  pickRandomLoadingMessage,
 } from './game/characterAssetCache';
 import { FIGHTER_CONFIGS, STAGE_LIST } from './game/characters';
 import {
@@ -288,6 +289,7 @@ export default function App() {
   const [isNewEndlessBest, setIsNewEndlessBest] = useState(false);
   const [characterLoading, setCharacterLoading] = useState<{
     label: string;
+    tip: string;
     percent: number;
   } | null>(null);
   const [placeholderAd, setPlaceholderAd] = useState<PlaceholderAdState>(() =>
@@ -297,7 +299,7 @@ export default function App() {
   const charLoadAbortRef = useRef<AbortController | null>(null);
   const charLoadShowTimerRef = useRef<number | null>(null);
   const activeLoadContextRef = useRef<ActiveLoadContext | null>(null);
-  const characterLoadingRef = useRef<{ label: string; percent: number } | null>(null);
+  const characterLoadingRef = useRef<{ label: string; tip: string; percent: number } | null>(null);
   const [adToast, setAdToast] = useState<{
     tone: 'success' | 'error';
     text: string;
@@ -594,13 +596,14 @@ export default function App() {
     (
       ids: FighterId[],
       onReady: () => void,
-      opts?: { label?: string; context?: ActiveLoadContext },
+      opts?: { label?: string; tip?: string; includeAudio?: boolean; context?: ActiveLoadContext },
     ) => {
       const seq = ++charLoadSeqRef.current;
       clearCharLoadTimersAndAbort();
       activeLoadContextRef.current = opts?.context ?? null;
+      const includeAudio = opts?.includeAudio ?? true;
 
-      if (!needsCharacterAudioOrExtraLoad(ids)) {
+      if (!needsCharacterAudioOrExtraLoad(ids, includeAudio)) {
         activeLoadContextRef.current = null;
         setCharacterLoading(null);
         onReady();
@@ -609,13 +612,14 @@ export default function App() {
 
       const controller = new AbortController();
       charLoadAbortRef.current = controller;
-      const label = opts?.label ?? formatCharacterAudioSyncLabel(ids);
+      const label = opts?.label ?? pickRandomLoadingMessage();
+      const tip = opts?.tip ?? pickRandomGameplayTip();
       let latestPct = 10;
 
       charLoadShowTimerRef.current = window.setTimeout(() => {
         charLoadShowTimerRef.current = null;
         if (charLoadSeqRef.current !== seq || controller.signal.aborted) return;
-        setCharacterLoading({ label, percent: latestPct });
+        setCharacterLoading({ label, tip, percent: latestPct });
       }, LOADING_OVERLAY_DELAY_MS);
 
       void loadCharacterAssets(
@@ -623,9 +627,9 @@ export default function App() {
         (info) => {
           if (charLoadSeqRef.current !== seq || controller.signal.aborted) return;
           latestPct = info.percent;
-          setCharacterLoading((prev) => (prev ? { label, percent: info.percent } : null));
+          setCharacterLoading((prev) => (prev ? { label, tip, percent: info.percent } : null));
         },
-        { signal: controller.signal, labelOverride: label },
+        { signal: controller.signal, labelOverride: label, includeAudio },
       ).then(() => {
         if (charLoadSeqRef.current !== seq || controller.signal.aborted) return;
         clearCharLoadTimersAndAbort();
@@ -806,6 +810,7 @@ export default function App() {
         charLoadAbortRef.current = controller;
         activeLoadContextRef.current = { kind: 'endless_next_bout' };
         const loadingLabel = formatEndlessChallengerLoadingLabel(nextBout.opponentId);
+        const loadingTip = pickRandomGameplayTip();
         let latestPct = 10;
         let overlayShown = false;
 
@@ -820,7 +825,7 @@ export default function App() {
           if (charLoadSeqRef.current !== seq || controller.signal.aborted) return;
           overlayShown = true;
           setEndlessTransitionBanner(null);
-          setCharacterLoading({ label: loadingLabel, percent: latestPct });
+          setCharacterLoading({ label: loadingLabel, tip: loadingTip, percent: latestPct });
         }, LOADING_OVERLAY_DELAY_MS);
 
         const startedAt = performance.now();
@@ -830,7 +835,7 @@ export default function App() {
             if (charLoadSeqRef.current !== seq || controller.signal.aborted) return;
             latestPct = info.percent;
             setCharacterLoading((prev) =>
-              prev ? { label: loadingLabel, percent: info.percent } : null,
+              prev ? { label: loadingLabel, tip: loadingTip, percent: info.percent } : null,
             );
           },
           { labelOverride: loadingLabel, signal: controller.signal },
@@ -1247,7 +1252,7 @@ export default function App() {
           engineRef.current?.setPreviewSelection(safeP1, p2IdRef.current, safeStage, difficultyRef.current);
           setScreen('select');
         },
-        { context: { kind: 'open_select' } },
+        { includeAudio: false, context: { kind: 'open_select' } },
       );
     },
     [ensureFightersLoaded, getSafeUnlockedFighter, getSafeUnlockedStage],
@@ -2649,6 +2654,7 @@ export default function App() {
       {characterLoading && (
         <CharacterLoadingOverlay
           label={characterLoading.label}
+          tip={characterLoading.tip}
           percent={characterLoading.percent}
           onCancel={cancelActiveLoading}
         />

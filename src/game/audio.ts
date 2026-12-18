@@ -219,6 +219,23 @@ export class DesiAudioEngine {
     return this.preloadSuperAudio(BGM_AUDIO_URL, maxRetries, retryBackoffMs);
   }
 
+  /**
+   * Pre-buffers ONLY `/audio/supers/dahi.mp3` when a match begins (NEVER on app startup),
+   * preparing both the Web Audio AudioBuffer and a persistent global HTMLAudio fallback element.
+   */
+  public preloadDahiKoAudio(maxRetries = 2, retryBackoffMs = 250): Promise<AudioBuffer | null> {
+    if (typeof Audio !== 'undefined' && !this.dahiHtmlAudio) {
+      try {
+        const el = new Audio(DAHI_KO_AUDIO_URL);
+        el.preload = 'auto';
+        this.dahiHtmlAudio = el;
+      } catch {
+        // Ignore HTMLAudio pre-creation restrictions
+      }
+    }
+    return this.preloadSuperAudio(DAHI_KO_AUDIO_URL, maxRetries, retryBackoffMs);
+  }
+
   public preloadAllSuperAudios(): Promise<Array<AudioBuffer | null>> {
     return Promise.all([
       this.preloadBgmAudio(),
@@ -283,11 +300,8 @@ export class DesiAudioEngine {
   public unlock(): void {
     if (!this.bootReady || this.portraitBlocked) return;
     this.ensureContext();
-    // Lazy audio startup: load ONLY BGM + KO clip on user gesture; fighter Super MP3s load on demand
-    void Promise.all([
-      this.preloadBgmAudio(),
-      this.preloadSuperAudio(DAHI_KO_AUDIO_URL),
-    ]).then(() => {
+    // Strict lazy audio startup: load ONLY BGM on user gesture; character supers & dahi.mp3 never load on startup
+    void this.preloadBgmAudio().then(() => {
       if (
         this.bootReady &&
         !this.portraitBlocked &&
@@ -741,26 +755,54 @@ export class DesiAudioEngine {
       this.startDecodedDahiBuffer(targetCtx, buf, token);
     };
 
-    const cached = superAudioBuffers.get(DAHI_KO_AUDIO_URL);
-    if (ctx && cached) {
-      if (ctx.state === 'suspended') {
-        this.dahiAudioPending = true;
-        ctx
+    const resumeContextWithFallback = (
+      targetCtx: AudioContext,
+      onRunning: () => void,
+    ) => {
+      this.dahiAudioPending = true;
+      let settled = false;
+      const resumeGuard = globalThis.setTimeout(() => {
+        if (settled || token !== this.dahiPlaybackToken) return;
+        settled = true;
+        this.dahiAudioPending = false;
+        this.playDahiHtmlAudioFallback(token);
+      }, 150);
+
+      try {
+        targetCtx
           .resume()
           .then(() => {
+            if (settled) return;
+            settled = true;
+            globalThis.clearTimeout(resumeGuard);
             if (token !== this.dahiPlaybackToken) return;
             this.dahiAudioPending = false;
-            if (ctx.state === 'running') {
-              playWithBuffer(ctx, cached);
+            if (targetCtx.state === 'running') {
+              onRunning();
             } else {
               this.playDahiHtmlAudioFallback(token);
             }
           })
           .catch(() => {
+            if (settled) return;
+            settled = true;
+            globalThis.clearTimeout(resumeGuard);
             if (token !== this.dahiPlaybackToken) return;
             this.dahiAudioPending = false;
             this.playDahiHtmlAudioFallback(token);
           });
+      } catch {
+        settled = true;
+        globalThis.clearTimeout(resumeGuard);
+        this.dahiAudioPending = false;
+        this.playDahiHtmlAudioFallback(token);
+      }
+    };
+
+    const cached = superAudioBuffers.get(DAHI_KO_AUDIO_URL);
+    if (ctx && cached) {
+      if (ctx.state === 'suspended') {
+        resumeContextWithFallback(ctx, () => playWithBuffer(ctx, cached));
         return;
       }
       playWithBuffer(ctx, cached);
@@ -783,22 +825,8 @@ export class DesiAudioEngine {
         return;
       }
       if (this.ctx.state === 'suspended') {
-        this.ctx
-          .resume()
-          .then(() => {
-            if (token !== this.dahiPlaybackToken) return;
-            this.dahiAudioPending = false;
-            if (this.ctx && this.ctx.state === 'running') {
-              playWithBuffer(this.ctx, decoded);
-            } else {
-              this.playDahiHtmlAudioFallback(token);
-            }
-          })
-          .catch(() => {
-            if (token !== this.dahiPlaybackToken) return;
-            this.dahiAudioPending = false;
-            this.playDahiHtmlAudioFallback(token);
-          });
+        const activeCtx = this.ctx;
+        resumeContextWithFallback(activeCtx, () => playWithBuffer(activeCtx, decoded));
         return;
       }
       this.dahiAudioPending = false;
@@ -1555,6 +1583,8 @@ export class DesiAudioEngine {
   }
 
   public playVictoryFanfare(): void {
+    // Never step on or drown out active "DAHI KHATAM!" KO audio across screen transition
+    if (this.dahiAudioActive || this.dahiAudioPending) return;
     const ctx = this.ensureSfxContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -1598,3 +1628,4 @@ export class DesiAudioEngine {
 }
 
 export const audioEngine = new DesiAudioEngine();
+export const globalAudioManager = audioEngine;

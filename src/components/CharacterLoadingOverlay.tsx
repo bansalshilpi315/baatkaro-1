@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 
 interface CharacterLoadingOverlayProps {
   label: string;
+  tip?: string;
   percent: number;
   onCancel?: () => void;
 }
@@ -14,6 +15,7 @@ interface CharacterLoadingOverlayProps {
  */
 export function CharacterLoadingOverlay({
   label,
+  tip,
   percent,
   onCancel,
 }: CharacterLoadingOverlayProps) {
@@ -40,7 +42,7 @@ export function CharacterLoadingOverlay({
         </button>
       )}
 
-      <div className="arcade-glass-accent w-full max-w-xs rounded-2xl px-5 py-4 text-center text-white">
+      <div className="arcade-glass-accent w-full max-w-sm rounded-2xl px-6 py-5 text-center text-white">
         {/* Crisp Arcade Spinner */}
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center">
           <div
@@ -51,7 +53,7 @@ export function CharacterLoadingOverlay({
 
         <p
           data-testid="character-loading-label"
-          className="font-display text-lg font-extrabold uppercase italic tracking-wider text-[var(--theme-primary)]"
+          className="py-0.5 font-display text-xl font-bold leading-[1.2] tracking-wide text-[var(--theme-primary)] sm:text-2xl"
         >
           {label}
         </p>
@@ -67,10 +69,19 @@ export function CharacterLoadingOverlay({
 
         <div
           data-testid="character-loading-pct"
-          className="mt-1.5 font-mono-num text-[11px] font-bold tracking-widest text-white/85"
+          className="mt-1.5 font-sans font-mono-num text-[11px] font-bold tracking-widest text-white/85"
         >
           {clampedPct}%
         </div>
+
+        {tip && (
+          <p
+            data-testid="character-loading-tip"
+            className="mt-2.5 border-t border-white/10 pt-2.5 font-sans text-[11px] font-medium leading-snug text-white/75 sm:text-xs"
+          >
+            {tip}
+          </p>
+        )}
       </div>
     </div>
   );
