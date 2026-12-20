@@ -169,28 +169,35 @@ export function cgInit(): Promise<CrazyGamesEnvironment> {
 export function getCrazyGamesEnvironment(): CrazyGamesEnvironment {
   const sdk = getCrazyGamesSdk();
   if (!sdk) return 'disabled';
+  if (typeof sdk.init === 'function' && !initialized) {
+    return 'disabled';
+  }
+  if (initialized) return currentEnvironment;
   if (sdk.environment === 'crazygames' || sdk.environment === 'local') {
     return sdk.environment;
   }
-  if (initialized) return currentEnvironment;
-  // Treat injected mock SDKs without explicit environment field as usable when init isn't required.
-  return typeof sdk.init === 'function' ? 'disabled' : 'local';
+  // Treat injected mock SDKs without explicit init/environment fields as local.
+  return sdk.environment === 'disabled' ? 'disabled' : 'local';
 }
 
 export function isCrazyGamesSdkReady(): boolean {
   const sdk = getCrazyGamesSdk();
   if (!sdk) return false;
-  if (sdk.environment === 'disabled') return false;
-  if (typeof sdk.init === 'function' && !initialized && sdk.environment === undefined) {
-    return false;
+  if (typeof sdk.init === 'function') {
+    return initialized && currentEnvironment !== 'disabled';
   }
-  return true;
+  return sdk.environment !== 'disabled';
 }
 
 export function cgIsPlatformMuted(): boolean {
-  const sdk = getCrazyGamesSdk();
-  if (sdk?.game?.settings && typeof sdk.game.settings.muteAudio === 'boolean') {
-    return sdk.game.settings.muteAudio;
+  if (!isCrazyGamesSdkReady()) return platformMuted;
+  try {
+    const sdk = getCrazyGamesSdk();
+    if (sdk?.game?.settings && typeof sdk.game.settings.muteAudio === 'boolean') {
+      return sdk.game.settings.muteAudio;
+    }
+  } catch {
+    // Safe fallback if SDK settings getter throws
   }
   return platformMuted;
 }

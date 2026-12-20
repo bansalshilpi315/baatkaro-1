@@ -101,6 +101,41 @@ test('CrazyGames bridge enforces strict SDK v3 lifecycle: no fake rewards when a
     assert.equal(midgameResult, false);
     assert.equal(midgameCompleted, true);
 
+    // Uninitialized SDK v3 (environment already set to 'local', getters throwing before init completes)
+    resetCrazyGamesBridgeStateForTests();
+    let resolvePendingInit!: () => void;
+    (globalThis as { window?: unknown }).window = {
+      CrazyGames: {
+        SDK: {
+          environment: 'local',
+          init: () =>
+            new Promise<void>((res) => {
+              resolvePendingInit = res;
+            }),
+          get game() {
+            throw new Error('CrazySDK is not initialized yet.');
+          },
+          get data() {
+            throw new Error('CrazySDK is not initialized yet.');
+          },
+          get user() {
+            throw new Error('CrazySDK is not initialized yet.');
+          },
+        },
+      },
+    };
+    const pendingInit = cgInit();
+    assert.equal(isCrazyGamesSdkReady(), false, 'SDK must NOT be ready before init() resolves');
+    assert.doesNotThrow(() => {
+      assert.equal(cgIsPlatformMuted(), false);
+      cgGameLoadingStart();
+      cgGameplayStart();
+      cgGameplayStop();
+      cgHappyTime();
+    });
+    resolvePendingInit();
+    await pendingInit;
+
     // When window.CrazyGames.SDK v3 is present, init, muteAudio, lifecycle & ad callbacks work strictly.
     resetCrazyGamesBridgeStateForTests();
     let called = false;

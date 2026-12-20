@@ -132,9 +132,9 @@ jobs:
               base="$(basename "$mp3")"
               tmp_mp3="${mp3}.opt.mp3"
               if [ "$base" = "bgm.mp3" ]; then
-                ffmpeg -y -loglevel error -i "$mp3" -codec:a libmp3lame -b:a 96k "$tmp_mp3"
+                ffmpeg -nostdin -y -loglevel error -i "$mp3" -codec:a libmp3lame -b:a 96k "$tmp_mp3"
               else
-                ffmpeg -y -loglevel error -i "$mp3" -codec:a libmp3lame -b:a 64k -ac 1 "$tmp_mp3"
+                ffmpeg -nostdin -y -loglevel error -i "$mp3" -codec:a libmp3lame -b:a 64k -ac 1 "$tmp_mp3"
               fi
               if [ -f "$tmp_mp3" ] && [ "$(stat -c%s "$tmp_mp3")" -lt "$(stat -c%s "$mp3")" ]; then
                 mv "$tmp_mp3" "$mp3"
