@@ -21,6 +21,7 @@ interface TitleScreenProps {
   onToggleMusic: () => void;
   onOpenHowToPlay: () => void;
   onOpenSatireNotice: () => void;
+  onOpenLegal: () => void;
   onOpenAbout: () => void;
 }
 
@@ -39,6 +40,7 @@ export function TitleScreen({
   onToggleMusic,
   onOpenHowToPlay,
   onOpenSatireNotice,
+  onOpenLegal,
   onOpenAbout,
 }: TitleScreenProps) {
   useEffect(() => {
@@ -251,13 +253,13 @@ export function TitleScreen({
         </div>
       </div>
 
-      {/* Clean Glass Bottom Bar: How to Play · Satire Notice · About */}
+      {/* Clean Glass Bottom Bar: How to Play · Satire Notice · Privacy & Terms · About */}
       <div className="flex items-center justify-center">
-        <div className="title-bottom-bar arcade-glass pointer-events-auto flex items-center gap-3 rounded-full px-5 py-2">
+        <div className="title-bottom-bar arcade-glass pointer-events-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full px-4 py-1.5 sm:gap-3 sm:px-5 sm:py-2">
           <button
             type="button"
             onClick={onOpenHowToPlay}
-            className="cursor-pointer font-display text-sm font-extrabold uppercase tracking-wider text-[var(--theme-primary)] transition hover:text-white active:scale-[0.96] sm:text-base"
+            className="cursor-pointer whitespace-nowrap font-display text-xs font-extrabold uppercase tracking-wider text-[var(--theme-primary)] transition hover:text-white active:scale-[0.96] sm:text-base"
           >
             How to Play
           </button>
@@ -267,7 +269,7 @@ export function TitleScreen({
           <button
             type="button"
             onClick={onOpenSatireNotice}
-            className="cursor-pointer font-display text-sm font-extrabold uppercase tracking-wider text-white/85 transition hover:text-[var(--theme-primary)] active:scale-[0.96] sm:text-base"
+            className="cursor-pointer whitespace-nowrap font-display text-xs font-extrabold uppercase tracking-wider text-white/85 transition hover:text-[var(--theme-primary)] active:scale-[0.96] sm:text-base"
           >
             Satire Notice
           </button>
@@ -276,8 +278,19 @@ export function TitleScreen({
           </span>
           <button
             type="button"
+            data-testid="title-legal-btn"
+            onClick={onOpenLegal}
+            className="cursor-pointer whitespace-nowrap font-display text-xs font-extrabold uppercase tracking-wider text-white/85 transition hover:text-[var(--theme-primary)] active:scale-[0.96] sm:text-base"
+          >
+            Privacy &amp; Terms
+          </button>
+          <span className="text-white/30" aria-hidden="true">
+            ·
+          </span>
+          <button
+            type="button"
             onClick={onOpenAbout}
-            className="cursor-pointer font-display text-sm font-extrabold uppercase tracking-wider text-white/85 transition hover:text-[var(--theme-primary)] active:scale-[0.96] sm:text-base"
+            className="cursor-pointer whitespace-nowrap font-display text-xs font-extrabold uppercase tracking-wider text-white/85 transition hover:text-[var(--theme-primary)] active:scale-[0.96] sm:text-base"
           >
             About
           </button>

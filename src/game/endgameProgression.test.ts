@@ -103,6 +103,8 @@ test('CrazyGames bridge enforces strict SDK v3 lifecycle: no fake rewards when a
 
     // Uninitialized SDK v3 (environment already set to 'local', getters throwing before init completes)
     resetCrazyGamesBridgeStateForTests();
+    const flushedEvents: string[] = [];
+    let initDone = false;
     let resolvePendingInit!: () => void;
     (globalThis as { window?: unknown }).window = {
       CrazyGames: {
@@ -110,10 +112,19 @@ test('CrazyGames bridge enforces strict SDK v3 lifecycle: no fake rewards when a
           environment: 'local',
           init: () =>
             new Promise<void>((res) => {
-              resolvePendingInit = res;
+              resolvePendingInit = () => {
+                initDone = true;
+                res();
+              };
             }),
           get game() {
-            throw new Error('CrazySDK is not initialized yet.');
+            if (!initDone) throw new Error('CrazySDK is not initialized yet.');
+            return {
+              loadingStart: () => flushedEvents.push('loadingStart'),
+              loadingStop: () => flushedEvents.push('loadingStop'),
+              gameplayStart: () => flushedEvents.push('gameplayStart'),
+              gameplayStop: () => flushedEvents.push('gameplayStop'),
+            };
           },
           get data() {
             throw new Error('CrazySDK is not initialized yet.');
@@ -129,12 +140,13 @@ test('CrazyGames bridge enforces strict SDK v3 lifecycle: no fake rewards when a
     assert.doesNotThrow(() => {
       assert.equal(cgIsPlatformMuted(), false);
       cgGameLoadingStart();
+      cgGameLoadingStop();
       cgGameplayStart();
-      cgGameplayStop();
       cgHappyTime();
     });
     resolvePendingInit();
     await pendingInit;
+    assert.deepEqual(flushedEvents, ['loadingStart', 'loadingStop', 'gameplayStart']);
 
     // When window.CrazyGames.SDK v3 is present, init, muteAudio, lifecycle & ad callbacks work strictly.
     resetCrazyGamesBridgeStateForTests();

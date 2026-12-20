@@ -6,6 +6,7 @@ import { EndlessGateModal } from './components/EndlessGateModal';
 import { FightHud, type EndlessTransitionBanner } from './components/FightHud';
 import { FightTutorialOverlay } from './components/FightTutorialOverlay';
 import { AboutModal, HowToPlayModal } from './components/InfoModals';
+import { LegalModal, type LegalTab } from './components/LegalModal';
 import { PauseModal } from './components/PauseModal';
 import { PortraitGuard } from './components/PortraitGuard';
 import { ReviveModal } from './components/ReviveModal';
@@ -264,6 +265,7 @@ export default function App() {
   const [graphics, setGraphics] = useState<GraphicsQuality>('high');
   const [howToPlayOpen, setHowToPlayOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [satireNoticeOpen, setSatireNoticeOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themeId, setThemeId] = useState<ThemeId>(() => loadThemePreference());
@@ -551,6 +553,7 @@ export default function App() {
       !settingsOpen &&
       !howToPlayOpen &&
       !aboutOpen &&
+      !legalTab &&
       !satireNoticeOpen;
     if (inActivePlay) {
       cgGameplayStart();
@@ -565,6 +568,7 @@ export default function App() {
     settingsOpen,
     howToPlayOpen,
     aboutOpen,
+    legalTab,
     satireNoticeOpen,
   ]);
 
@@ -2322,6 +2326,7 @@ export default function App() {
   const anyModalOpen =
     howToPlayOpen ||
     aboutOpen ||
+    Boolean(legalTab) ||
     satireNoticeOpen ||
     settingsOpen ||
     auraShopOpen ||
@@ -2354,6 +2359,11 @@ export default function App() {
     }
     if (disconnectNotice) {
       handleReturnToVsCpu();
+      return;
+    }
+    if (legalTab) {
+      audioEngine.playUiClick();
+      setLegalTab(null);
       return;
     }
     if (settingsOpen) {
@@ -2405,6 +2415,7 @@ export default function App() {
     handleReviveGiveUp,
     handleVictoryBackToSelect,
     howToPlayOpen,
+    legalTab,
     adActive,
     revivePromptOpen,
     satireNoticeOpen,
@@ -2415,7 +2426,7 @@ export default function App() {
     enabled: ((screen !== 'playing' && screen !== 'loading') || anyModalOpen) && !adActive,
     deviceMode,
     forceAutoFocus: revivePromptOpen || auraShopOpen || endlessGateOpen,
-    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${adActive}-${Boolean(disconnectNotice)}`,
+    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${legalTab ?? ''}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${adActive}-${Boolean(disconnectNotice)}`,
     onBack: handleMenuBack,
   });
 
@@ -2450,7 +2461,7 @@ export default function App() {
           themeId={themeId}
           globalMuted={globalMuted}
           musicMuted={musicMuted}
-          modalOpen={howToPlayOpen || aboutOpen || satireNoticeOpen || settingsOpen || endlessGateOpen}
+          modalOpen={howToPlayOpen || aboutOpen || Boolean(legalTab) || satireNoticeOpen || settingsOpen || endlessGateOpen}
           endlessBestStreak={endgameState.endlessBestStreak}
           onQuickFight={handlePlayNormalFromEndlessGate}
           onStart={handleOpenSelectNormal}
@@ -2470,6 +2481,10 @@ export default function App() {
           onOpenSatireNotice={() => {
             audioEngine.playUiClick();
             setSatireNoticeOpen(true);
+          }}
+          onOpenLegal={() => {
+            audioEngine.playUiClick();
+            setLegalTab('privacy');
           }}
           onOpenAbout={() => {
             audioEngine.playUiClick();
@@ -2680,6 +2695,10 @@ export default function App() {
           onToggleMusic={handleToggleMusic}
           onStartSuperPreview={handleStartSuperPreview}
           onReplayTutorial={handleReplayTutorial}
+          onOpenLegal={(tab) => {
+            audioEngine.playUiClick();
+            setLegalTab(tab);
+          }}
           onClose={() => {
             audioEngine.playUiClick();
             setSettingsOpen(false);
@@ -2696,6 +2715,15 @@ export default function App() {
       )}
       {howToPlayOpen && <HowToPlayModal onClose={() => setHowToPlayOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
+      {legalTab && (
+        <LegalModal
+          initialTab={legalTab}
+          onClose={() => {
+            audioEngine.playUiClick();
+            setLegalTab(null);
+          }}
+        />
+      )}
 
       {/* Non-Intrusive Reward / Coin Status Toast */}
       {adToast && (

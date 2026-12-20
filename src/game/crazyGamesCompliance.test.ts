@@ -71,9 +71,15 @@ test('Zero copyrighted brand names, franchise identifiers, fake placeholder ads,
 
   const appSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'App.tsx'), 'utf8');
   assert.equal(/CrazyGamesAdPlaceholderModal/i.test(appSrc), false, 'App must not render fake placeholder ad modal');
+  assert.ok(appSrc.includes('LegalModal'), 'App must render LegalModal for Privacy Policy and Terms & Conditions');
+
+  const legalSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'components', 'LegalModal.tsx'), 'utf8');
+  assert.ok(legalSrc.includes('PRIVACY POLICY'), 'LegalModal must include Privacy Policy');
+  assert.ok(legalSrc.includes('TERMS & CONDITIONS'), 'LegalModal must include Terms & Conditions');
 
   const titleSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'components', 'TitleScreen.tsx'), 'utf8');
   assert.equal(/sign\s*in|sign\s*up/i.test(titleSrc), false, 'TitleScreen must not show Sign In / Sign Up walls');
+  assert.ok(titleSrc.includes('Privacy &amp; Terms'), 'TitleScreen must provide access to Privacy Policy and Terms');
 });
 
 test('vite.config.ts and .github/workflows/crazygames-build.yml enforce relative paths, esbuild minify, no sourcemaps, recursive audio compression, no Draco, and <20MB root zip', () => {

@@ -5,11 +5,13 @@ import {
   Code2,
   Coins,
   Copy,
+  FileText,
   GraduationCap,
   Mail,
   Music,
   Palette,
   Settings,
+  ShieldCheck,
   User,
   Volume2,
   VolumeX,
@@ -31,6 +33,7 @@ import {
   DEVELOPER_VISION_NOTE,
 } from '../utils/bugReport';
 import { GameLogoBadge } from './GameLogoBadge';
+import type { LegalTab } from './LegalModal';
 import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 
 interface SettingsModalProps {
@@ -45,6 +48,7 @@ interface SettingsModalProps {
   onToggleMusic: () => void;
   onStartSuperPreview: () => void;
   onReplayTutorial: () => void;
+  onOpenLegal?: (tab: LegalTab) => void;
   onClose: () => void;
 }
 
@@ -60,6 +64,7 @@ export function SettingsModal({
   onToggleMusic,
   onStartSuperPreview,
   onReplayTutorial,
+  onOpenLegal,
   onClose,
 }: SettingsModalProps) {
   const [emailCopied, setEmailCopied] = useState(false);
@@ -428,6 +433,30 @@ export function SettingsModal({
             {DEVELOPER_VISION_NOTE}
           </p>
         </section>
+
+        {/* Legal: Privacy Policy & Terms and Conditions */}
+        {onOpenLegal && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              data-testid="settings-privacy-btn"
+              onClick={() => onOpenLegal('privacy')}
+              className="arcade-glass-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-white/90 hover:text-[var(--theme-primary)] active:scale-[0.96]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--theme-primary)]" aria-hidden="true" />
+              <span>Privacy Policy</span>
+            </button>
+            <button
+              type="button"
+              data-testid="settings-terms-btn"
+              onClick={() => onOpenLegal('terms')}
+              className="arcade-glass-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-white/90 hover:text-[var(--theme-primary)] active:scale-[0.96]"
+            >
+              <FileText className="h-3.5 w-3.5 text-[var(--theme-primary)]" aria-hidden="true" />
+              <span>Terms &amp; Conditions</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -225,7 +225,7 @@ export function AboutModal({ onClose }: ModalProps) {
             <strong className="text-[var(--theme-primary)]">OG SHERU: STREET BRAWL</strong> is a 2.5D Indian street satire arcade fighter celebrating over-the-top prime-time TV news drama, iconic desi archetypes, and fast 60 FPS arcade action.
           </p>
           <p className="text-xs text-[#d6d3d1]">
-            Built with articulated 3D fighters, custom 3D head models, living Desi stages with cheering spectators, signature voice lines with English subtitles, and gapless Web Audio soundtrack playback — 100% self-contained with zero external CDNs.
+            Built with articulated 3D fighters, custom 3D head models, living Desi stages with cheering spectators, signature voice lines with English subtitles, gapless Web Audio soundtrack playback, and official CrazyGames SDK v3 integration.
           </p>
           <div className="border-t border-white/15 pt-3 text-xs text-white/85">
             <strong>Full Arcade Edition:</strong> {FIGHTER_LIST.length} Playable Fighters · {STAGE_LIST.length} Living 3D Stages · 5-Stage Progressive CPU AI · TV / PC / Mobile Ready · Super Power Test Lab.

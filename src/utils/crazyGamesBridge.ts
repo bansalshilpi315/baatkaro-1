@@ -86,6 +86,10 @@ let initPromise: Promise<CrazyGamesEnvironment> | null = null;
 let initialized = false;
 let currentEnvironment: CrazyGamesEnvironment = 'disabled';
 let gameplayActive = false;
+let sentGameplayStart = false;
+let loadingState: 'idle' | 'loading' | 'loaded' = 'idle';
+let sentLoadingStart = false;
+let sentLoadingStop = false;
 let adInFlight = false;
 let platformMuted = false;
 let attachedSettingsListener: ((settings: CrazyGamesSettings) => void) | null = null;
@@ -128,9 +132,29 @@ function bindSettingsListener(sdk: CrazyGamesSdkV3): void {
   }
 }
 
+function flushQueuedLifecycleEvents(sdk: CrazyGamesSdkV3): void {
+  try {
+    if ((loadingState === 'loading' || loadingState === 'loaded') && !sentLoadingStart) {
+      sentLoadingStart = true;
+      sdk.game?.loadingStart?.();
+    }
+    if (loadingState === 'loaded' && !sentLoadingStop) {
+      sentLoadingStop = true;
+      sdk.game?.loadingStop?.();
+    }
+    if (gameplayActive && !sentGameplayStart) {
+      sentGameplayStart = true;
+      sdk.game?.gameplayStart?.();
+    }
+  } catch {
+    // Safe no-op
+  }
+}
+
 /**
  * Safely initializes CrazyGames SDK v3 once.
  * Never throws and resolves to `'disabled'` if the SDK script is absent or blocked.
+ * Automatically flushes queued loadingStart/loadingStop/gameplayStart events once ready.
  */
 export function cgInit(): Promise<CrazyGamesEnvironment> {
   if (initPromise) return initPromise;
@@ -154,6 +178,7 @@ export function cgInit(): Promise<CrazyGamesEnvironment> {
           : 'disabled';
       if (currentEnvironment !== 'disabled') {
         bindSettingsListener(sdk);
+        flushQueuedLifecycleEvents(sdk);
       }
       return currentEnvironment;
     } catch {
@@ -260,7 +285,9 @@ export async function cgHasAdblock(): Promise<boolean> {
 }
 
 export function cgGameLoadingStart(): void {
-  if (!isCrazyGamesSdkReady()) return;
+  loadingState = 'loading';
+  if (!isCrazyGamesSdkReady() || sentLoadingStart) return;
+  sentLoadingStart = true;
   try {
     getCrazyGamesSdk()?.game?.loadingStart?.();
   } catch {
@@ -269,9 +296,16 @@ export function cgGameLoadingStart(): void {
 }
 
 export function cgGameLoadingStop(): void {
-  if (!isCrazyGamesSdkReady()) return;
+  loadingState = 'loaded';
+  if (!isCrazyGamesSdkReady() || sentLoadingStop) return;
+  const sdk = getCrazyGamesSdk();
   try {
-    getCrazyGamesSdk()?.game?.loadingStop?.();
+    if (!sentLoadingStart) {
+      sentLoadingStart = true;
+      sdk?.game?.loadingStart?.();
+    }
+    sentLoadingStop = true;
+    sdk?.game?.loadingStop?.();
   } catch {
     // Safe no-op
   }
@@ -281,6 +315,8 @@ export function cgGameplayStart(): void {
   if (gameplayActive) return;
   gameplayActive = true;
   if (!isCrazyGamesSdkReady()) return;
+  if (sentGameplayStart) return;
+  sentGameplayStart = true;
   try {
     getCrazyGamesSdk()?.game?.gameplayStart?.();
   } catch {
@@ -291,7 +327,8 @@ export function cgGameplayStart(): void {
 export function cgGameplayStop(): void {
   if (!gameplayActive) return;
   gameplayActive = false;
-  if (!isCrazyGamesSdkReady()) return;
+  if (!isCrazyGamesSdkReady() || !sentGameplayStart) return;
+  sentGameplayStart = false;
   try {
     getCrazyGamesSdk()?.game?.gameplayStop?.();
   } catch {
@@ -454,6 +491,10 @@ export function resetCrazyGamesBridgeStateForTests(): void {
   initialized = false;
   currentEnvironment = 'disabled';
   gameplayActive = false;
+  sentGameplayStart = false;
+  loadingState = 'idle';
+  sentLoadingStart = false;
+  sentLoadingStop = false;
   adInFlight = false;
   platformMuted = false;
 }
