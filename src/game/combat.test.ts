@@ -424,7 +424,7 @@ test('All 10 fighters have custom named Signature Moves (never SPECIAL), 3.5s co
     anda: 'ANDA SQUASH',
     mausi: 'BELAN THROW',
     father: 'DIARY NOTE',
-    samyak: 'LAXMIKANT SLAM',
+    samyak: 'POLITY SLAM',
     adi: 'NOTEBOOK SMASH',
     krish: 'DROP-BARRAGE',
   };

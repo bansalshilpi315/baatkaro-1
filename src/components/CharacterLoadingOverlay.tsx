@@ -36,7 +36,7 @@ export function CharacterLoadingOverlay({
           aria-label="Cancel loading"
           title="Cancel (Esc / Back)"
           data-testid="character-loading-cancel-btn"
-          className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-[75] flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border-2 border-white/90 bg-black/75 text-white shadow-[0_6px_20px_rgba(0,0,0,0.85)] transition-colors hover:border-[#facc15] hover:bg-[#dc2626] focus-visible:outline-2 focus-visible:outline-[#facc15]"
+          className="fixed top-[max(1rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] right-[max(1rem,var(--safe-area-inset-right,env(safe-area-inset-right)))] z-[75] flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border-2 border-white/90 bg-black/75 text-white shadow-[0_6px_20px_rgba(0,0,0,0.85)] transition-colors hover:border-[#facc15] hover:bg-[#dc2626] focus-visible:outline-2 focus-visible:outline-[#facc15]"
         >
           <X className="h-5 w-5 stroke-[2.75]" aria-hidden="true" />
         </button>

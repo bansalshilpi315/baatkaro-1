@@ -187,7 +187,7 @@ describe('Standalone Arcade QA Readiness', () => {
         'Crack mat bolna, hard-boiled hoon main!',
         'Laddoo khayega ya belan khayega beta?',
         'Uniform kahan hai?! Diary nikaal abhi!',
-        'Subah 5 baje deadlift, shaam ko Laxmikanth — ready hai kya?',
+        'Subah 5 baje deadlift, shaam ko Polity — ready hai kya?',
         'Ye le 18% GST ke saath pitai!',
         'Phatak! Machhar jaise uda diya!',
         'Dharna mode ON — ab bhaag mat!',

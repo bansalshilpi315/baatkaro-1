@@ -117,7 +117,7 @@ const COMBO_FINISHER_CALLOUTS: Record<FighterId, string> = {
 };
 
 const GRAB_THROW_CALLOUTS: Record<FighterId, string> = {
-  sheru: 'SYSTUMM PATKI!',
+  sheru: 'SWAG PATKI!',
   billa: 'CATAPULT TOSS!',
   utkarsh: 'QUICK-STEP TOSS!',
   neta: 'DHARNA DHAKKA!',
@@ -1419,7 +1419,7 @@ function spawnSpecialProjectileIfNeeded(
     };
     state.projectiles.push(proj);
   } else if (cfg.special.id === 'laxmikant_slam') {
-    // Fast-spinning heavy red 3D Indian Polity (Laxmikanth) textbook projectile!
+    // Fast-spinning heavy red 3D Polity textbook projectile!
     const proj: ProjectileState = {
       uid: state.nextProjectileUid++,
       ownerSlot: fighter.slot,
@@ -2417,7 +2417,7 @@ export function stepMatch(
               : proj.kind === 'diary'
                 ? 'DIARY NOTE!'
                 : proj.kind === 'polity'
-                  ? 'LAXMIKANT SLAM!'
+                  ? 'POLITY SLAM!'
                   : proj.kind === 'notebook'
                     ? 'NOTEBOOK SMASH!'
                     : undefined;

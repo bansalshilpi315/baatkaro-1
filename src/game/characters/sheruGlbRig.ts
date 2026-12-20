@@ -557,11 +557,6 @@ export function collectAndMapSheruSkeleton(
 
   if (logOnce && !hasLoggedSheruBones && boneNames.length > 0) {
     hasLoggedSheruBones = true;
-    const mappedSummary = Object.fromEntries(
-      SHERU_BONE_KEYS.map((k) => [k, skeleton[k]?.bone.name ?? null]),
-    );
-    console.log('[SheruGLB] Discovered skeleton bones:', boneNames);
-    console.log('[SheruGLB] Mapped 12 fighting bones:', mappedSummary);
   }
 
   // Auto-detect T-pose (arms horizontal in bind pose, restDirY.y > -0.5) vs downward A/I-pose

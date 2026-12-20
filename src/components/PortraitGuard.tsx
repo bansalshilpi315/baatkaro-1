@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isCrazyGamesSdkReady } from '../utils/crazyGamesBridge';
 import { isFormFieldTarget } from '../utils/formTarget';
 
 import type { DeviceMode } from '../game/deviceMode';
@@ -16,7 +17,8 @@ export function PortraitGuard({
 
   useEffect(() => {
     const check = () => {
-      if (deviceMode === 'tv' || deviceMode === 'pc') {
+      // CrazyGames handles mobile orientation prompting automatically; never render custom orientation lock there.
+      if (isCrazyGamesSdkReady() || deviceMode === 'tv' || deviceMode === 'pc') {
         setIsPortraitMobile(false);
         onPortraitBlockedChange?.(false);
         return;

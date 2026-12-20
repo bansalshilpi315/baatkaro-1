@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { Flame, Music, Settings, Volume2, VolumeX } from 'lucide-react';
+import { Flame, Music, Settings, Users, Volume2, VolumeX } from 'lucide-react';
 import { ENDLESS_ENTRY_COIN_COST } from '../game/endgameProgression';
 import { formatCoins } from '../game/playerAccount';
 import type { ThemeId } from '../game/theme';
-import { FullscreenButton } from './FullscreenButton';
 import { GameLogoBadge } from './GameLogoBadge';
 import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 
@@ -11,17 +10,15 @@ interface TitleScreenProps {
   themeId: ThemeId;
   globalMuted: boolean;
   musicMuted: boolean;
-  isFullscreen: boolean;
-  fullscreenSupported: boolean;
   modalOpen?: boolean;
   endlessBestStreak?: number;
+  onQuickFight: () => void;
   onStart: () => void;
   onStartEndless: () => void;
   onOpenSettings: () => void;
   onCycleTheme: () => void;
   onToggleGlobalMute: () => void;
   onToggleMusic: () => void;
-  onToggleFullscreen: () => void;
   onOpenHowToPlay: () => void;
   onOpenSatireNotice: () => void;
   onOpenAbout: () => void;
@@ -31,17 +28,15 @@ export function TitleScreen({
   themeId,
   globalMuted,
   musicMuted,
-  isFullscreen,
-  fullscreenSupported,
   modalOpen = false,
   endlessBestStreak = 0,
+  onQuickFight,
   onStart,
   onStartEndless,
   onOpenSettings,
   onCycleTheme,
   onToggleGlobalMute,
   onToggleMusic,
-  onToggleFullscreen,
   onOpenHowToPlay,
   onOpenSatireNotice,
   onOpenAbout,
@@ -59,18 +54,18 @@ export function TitleScreen({
           return;
         }
         e.preventDefault();
-        onStart();
+        onQuickFight();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onStart, modalOpen]);
+  }, [onQuickFight, modalOpen]);
 
   const effectiveMusicMuted = globalMuted || musicMuted;
 
   return (
     <div className="safe-pad-screen pointer-events-none fixed inset-0 z-20 flex h-[100dvh] w-[100dvw] flex-col justify-between overflow-hidden select-none touch-none sm:p-7">
-      {/* Top Bar: Official Logo Emblem + Live Arena Badge (Left) & Theme / Settings / Audio / Fullscreen Toggles (Right) */}
+      {/* Top Bar: Official Logo Emblem + Live Arena Badge (Left) & Theme / Settings / Audio Toggles (Right) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <GameLogoBadge
@@ -147,13 +142,6 @@ export function TitleScreen({
               />
             )}
           </button>
-
-          <FullscreenButton
-            isFullscreen={isFullscreen}
-            isSupported={fullscreenSupported}
-            onToggle={onToggleFullscreen}
-            variant="title"
-          />
         </div>
       </div>
 
@@ -211,23 +199,33 @@ export function TitleScreen({
           </text>
         </svg>
 
-        {/* Pulsing Arcade Start CTA + Endless Survival Mode CTA */}
-        <div className="title-cta-wrap mb-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4">
+        {/* 1-Click Play CTA + Select Fighter + Endless Survival */}
+        <div className="title-cta-wrap mb-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
           <button
             type="button"
             data-start="true"
             data-tv-autofocus="true"
-            onClick={onStart}
+            onClick={onQuickFight}
             className="title-cta-btn theme-cta-primary cta-pulse pointer-events-auto cursor-pointer whitespace-nowrap shrink-0 rounded-2xl px-7 py-3 font-display text-xl font-extrabold uppercase italic tracking-wider transition-transform hover:-translate-y-0.5 hover:brightness-105 active:scale-[0.96] sm:px-9 sm:py-3.5 sm:text-3xl"
           >
-            TAP TO START · PRESS ENTER
+            PLAY NOW · FIGHT!
+          </button>
+
+          <button
+            type="button"
+            data-testid="title-select-btn"
+            onClick={onStart}
+            className="title-cta-btn arcade-glass-btn pointer-events-auto flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-2xl border border-[var(--theme-border-soft)] px-5 py-3 font-display text-lg font-extrabold uppercase italic tracking-wider text-white transition hover:-translate-y-0.5 hover:border-[var(--theme-primary)] active:scale-[0.96] sm:px-6 sm:py-3.5 sm:text-xl"
+          >
+            <Users className="h-5 w-5 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
+            <span>FIGHTERS</span>
           </button>
 
           <button
             type="button"
             data-testid="title-endless-btn"
             onClick={onStartEndless}
-            className="title-cta-btn arcade-glass pointer-events-auto flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-2xl border border-[#f97316]/65 bg-gradient-to-br from-[#dc2626]/90 via-[#b91c1c]/88 to-[#7c2d12]/90 px-5 py-3 font-display text-lg font-extrabold uppercase italic tracking-wider text-white shadow-[0_12px_28px_rgba(220,38,38,0.45)] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] sm:px-6 sm:py-3.5 sm:text-2xl"
+            className="title-cta-btn arcade-glass pointer-events-auto flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-2xl border border-[#f97316]/65 bg-gradient-to-br from-[#dc2626]/90 via-[#b91c1c]/88 to-[#7c2d12]/90 px-5 py-3 font-display text-lg font-extrabold uppercase italic tracking-wider text-white shadow-[0_12px_28px_rgba(220,38,38,0.45)] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] sm:px-6 sm:py-3.5 sm:text-xl"
           >
             <Flame className="h-5 w-5 shrink-0 text-[var(--theme-primary)]" aria-hidden="true" />
             <span>ENDLESS SURVIVAL</span>

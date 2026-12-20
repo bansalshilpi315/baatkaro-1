@@ -302,12 +302,13 @@ export const DIALOGUE_ENGLISH_SUBTITLES: Record<string, string> = {
   'Line seedhi karo — discipline pehle, baaki baad mein!': 'Straighten the line — discipline first, everything else later!',
 
   // Samyak
-  'Subah 5 baje deadlift, shaam ko Laxmikanth — ready hai kya?': '5 AM deadlifts, evening exam prep — are you ready?',
+  'Subah 5 baje deadlift, shaam ko Polity — ready hai kya?': '5 AM deadlifts, evening exam prep — are you ready?',
   'Body bhi hai aur dimaag bhi — ab dekh IAS ki power!': 'Got brawn and brains — now feel top-rank power!',
   '18 ghante padhai aur 2 ghante gym — aaj teri Prelims fail!': '18 hrs study, 2 hrs gym — you fail Round 1 today!',
   'Arre mera pre-workout gir gaya!': 'Hey, my pre-workout spilled!',
   'Prelims mein jhatka, Mains mein phod dunga!': 'Shaken in Round 1 — I will crush the finals!',
-  'Ye le Laxmikanth 7th Edition seedha muh pe!': 'Take this heavy Polity textbook straight to the face!',
+  'Ye le Polity Guide seedha muh pe!': 'Take this heavy Polity textbook straight to the face!',
+  'Polity Guide seedha muh pe!': 'Heavy Polity textbook straight to the face!',
   'Article 21 tera defense suspend kar diya!': 'Article 21 just suspended your defense!',
   'First attempt mein hi knockout — AIR 1 confirmed!': 'Knockout on the very first attempt — Rank 1 confirmed!',
   'Gym pump bhi solid, Polity bhi solid!': 'Solid gym pump, solid exam prep!',

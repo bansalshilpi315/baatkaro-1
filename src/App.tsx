@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AuraShopModal } from './components/AuraShopModal';
 import { CharacterLoadingOverlay } from './components/CharacterLoadingOverlay';
-import { CrazyGamesAdPlaceholderModal } from './components/CrazyGamesAdPlaceholderModal';
 import { EndlessGateModal } from './components/EndlessGateModal';
 import { FightHud, type EndlessTransitionBanner } from './components/FightHud';
 import { FightTutorialOverlay } from './components/FightTutorialOverlay';
@@ -94,10 +93,10 @@ import {
   cgGameplayStart,
   cgGameplayStop,
   cgHappyTime,
+  cgInit,
+  cgRequestMidgameAd,
   cgRequestRewardedAd,
-  getPlaceholderAdState,
-  subscribePlaceholderAdState,
-  type PlaceholderAdState,
+  cgSubscribePlatformMute,
 } from './utils/crazyGamesBridge';
 import {
   FriendRoomManager,
@@ -115,7 +114,6 @@ import type {
   StageId,
 } from './game/types';
 import { isFormFieldTarget } from './utils/formTarget';
-import { tryAutoMobileFullscreen, useFullscreen } from './utils/fullscreen';
 import {
   loadAudioPrefs,
   loadSelectionPrefs,
@@ -292,9 +290,7 @@ export default function App() {
     tip: string;
     percent: number;
   } | null>(null);
-  const [placeholderAd, setPlaceholderAd] = useState<PlaceholderAdState>(() =>
-    getPlaceholderAdState(),
-  );
+  const [adActive, setAdActive] = useState(false);
   const charLoadSeqRef = useRef(0);
   const charLoadAbortRef = useRef<AbortController | null>(null);
   const charLoadShowTimerRef = useRef<number | null>(null);
@@ -306,11 +302,6 @@ export default function App() {
   } | null>(null);
   const adToastTimerRef = useRef<number | null>(null);
   const endlessTransitionTimerRef = useRef<number | null>(null);
-  const {
-    isFullscreen,
-    isSupported: fullscreenSupported,
-    toggleFullscreen,
-  } = useFullscreen();
 
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [callouts, setCallouts] = useState<FloatingCallout[]>([]);
@@ -347,7 +338,7 @@ export default function App() {
   const endgameStateRef = useRef<EndgameState>(endgameState);
   const boostersRef = useRef<MatchBoosters>(boosters);
   const revivePromptOpenRef = useRef<boolean>(revivePromptOpen);
-  const placeholderAdActiveRef = useRef<boolean>(placeholderAd.active);
+  const adActiveRef = useRef<boolean>(adActive);
   const endlessRunRef = useRef({
     streak: 0,
     coinsEarned: 0,
@@ -376,7 +367,7 @@ export default function App() {
   endgameStateRef.current = endgameState;
   boostersRef.current = boosters;
   revivePromptOpenRef.current = revivePromptOpen;
-  placeholderAdActiveRef.current = placeholderAd.active;
+  adActiveRef.current = adActive;
   characterLoadingRef.current = characterLoading;
 
   const portraitBlockedRef = useRef(false);
@@ -491,9 +482,30 @@ export default function App() {
     setThemeId(nextId);
   }, []);
 
-  // Subscribe to 5-second CrazyGames Ad Placeholder state when SDK is not yet injected
+  // Initialize CrazyGames SDK v3 non-blockingly and honor platform muteAudio override
   useEffect(() => {
-    return subscribePlaceholderAdState(setPlaceholderAd);
+    const unsubscribeMute = cgSubscribePlatformMute((platformMuted) => {
+      const shouldResumeMusic =
+        !platformMuted &&
+        !globalMutedRef.current &&
+        !musicMutedRef.current &&
+        screenRef.current !== 'paused' &&
+        screenRef.current !== 'loading' &&
+        !document.hidden;
+      audioEngine.setPlatformMuted(platformMuted, shouldResumeMusic);
+    });
+    void cgInit().then((env) => {
+      if (env !== 'disabled') {
+        const detected = detectDeviceType();
+        if (detected !== deviceModeRef.current) {
+          deviceModeRef.current = detected;
+          setDeviceMode(detected);
+        }
+      }
+    });
+    return () => {
+      unsubscribeMute();
+    };
   }, []);
 
   // Cleanup toast, loading & endless transition timers on unmount
@@ -532,12 +544,29 @@ export default function App() {
     document.body.dataset.device = deviceMode;
     document.body.dataset.deviceSource = 'auto';
 
-    if (screen === 'playing') {
+    const inActivePlay =
+      screen === 'playing' &&
+      !revivePromptOpen &&
+      !adActive &&
+      !settingsOpen &&
+      !howToPlayOpen &&
+      !aboutOpen &&
+      !satireNoticeOpen;
+    if (inActivePlay) {
       cgGameplayStart();
     } else {
       cgGameplayStop();
     }
-  }, [screen, deviceMode]);
+  }, [
+    screen,
+    deviceMode,
+    revivePromptOpen,
+    adActive,
+    settingsOpen,
+    howToPlayOpen,
+    aboutOpen,
+    satireNoticeOpen,
+  ]);
 
   const clearCharLoadTimersAndAbort = useCallback(() => {
     if (charLoadShowTimerRef.current !== null) {
@@ -1120,7 +1149,7 @@ export default function App() {
       ) {
         e.preventDefault();
       }
-      if (placeholderAdActiveRef.current) {
+      if (adActiveRef.current) {
         return;
       }
       if (
@@ -1173,39 +1202,49 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cancelActiveLoading]);
 
-  // Unlock Web Audio, trigger mobile fullscreen (outside auth inputs), & start ./audio/bgm.mp3 on first post-boot landscape gesture
+  // Unlock Web Audio (including iOS touchend/click interruption recovery) on first post-boot gesture
   useEffect(() => {
     const handleFirstGesture = (e: Event) => {
       if (isFormFieldTarget(e.target)) return;
       if (screenRef.current === 'loading' || portraitBlockedRef.current) return;
       audioEngine.unlock();
-      if (deviceModeRef.current === 'mobile') {
-        void tryAutoMobileFullscreen();
-      }
       window.removeEventListener('pointerdown', handleFirstGesture);
       window.removeEventListener('keydown', handleFirstGesture);
       window.removeEventListener('touchstart', handleFirstGesture);
+      window.removeEventListener('touchend', handleFirstGesture);
+      window.removeEventListener('click', handleFirstGesture);
+    };
+    const handleIosAudioResume = (e: Event) => {
+      if (isFormFieldTarget(e.target)) return;
+      if (
+        screenRef.current === 'loading' ||
+        portraitBlockedRef.current ||
+        adActiveRef.current ||
+        audioEngine.isGlobalMuted()
+      ) {
+        return;
+      }
+      audioEngine.unlock();
     };
     window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
     window.addEventListener('keydown', handleFirstGesture, { passive: true });
     window.addEventListener('touchstart', handleFirstGesture, { passive: true });
+    window.addEventListener('touchend', handleFirstGesture, { passive: true });
+    window.addEventListener('click', handleFirstGesture, { passive: true });
+    window.addEventListener('touchend', handleIosAudioResume, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', handleFirstGesture);
       window.removeEventListener('keydown', handleFirstGesture);
       window.removeEventListener('touchstart', handleFirstGesture);
+      window.removeEventListener('touchend', handleFirstGesture);
+      window.removeEventListener('click', handleFirstGesture);
+      window.removeEventListener('touchend', handleIosAudioResume);
     };
   }, []);
 
   const handlePortraitBlockedChange = useCallback((blocked: boolean) => {
     portraitBlockedRef.current = blocked;
     audioEngine.setPortraitBlocked(blocked);
-    if (
-      !blocked &&
-      deviceModeRef.current === 'mobile' &&
-      screenRef.current !== 'loading'
-    ) {
-      void tryAutoMobileFullscreen();
-    }
   }, []);
 
   const getSafeUnlockedFighter = useCallback((id: FighterId): FighterId => {
@@ -1225,9 +1264,6 @@ export default function App() {
 
   const handleOpenSelect = useCallback(
     (mode: GameMode = 'normal') => {
-      if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
-        void tryAutoMobileFullscreen();
-      }
       audioEngine.unlock();
       audioEngine.playUiClick();
       const safeP1 = getSafeUnlockedFighter(p1IdRef.current);
@@ -1294,13 +1330,26 @@ export default function App() {
   }, []);
 
   const pauseForAd = useCallback(() => {
+    setAdActive(true);
+    adActiveRef.current = true;
+    cgGameplayStop();
     engineRef.current?.setAdPaused(true);
+  }, []);
+
+  const muteForAd = useCallback(() => {
+    // CrazyGames SDK v3 requirement: mute audio ONLY inside adStarted callback.
     audioEngine.pauseAllAudio();
   }, []);
 
   const restoreAfterAd = useCallback(() => {
+    setAdActive(false);
+    adActiveRef.current = false;
     engineRef.current?.setAdPaused(false);
+    if (typeof document !== 'undefined' && document.hidden) {
+      return;
+    }
     const shouldResumeMusic =
+      !audioEngine.isPlatformMuted() &&
       !globalMutedRef.current &&
       !musicMutedRef.current &&
       screenRef.current !== 'paused' &&
@@ -1349,16 +1398,19 @@ export default function App() {
             'success',
           );
         },
-        undefined,
+        () => {
+          showAdToast('Ad unavailable right now. Try again shortly or use coins!', 'error');
+        },
         {
           onBeforeStart: pauseForAd,
+          onAdStarted: muteForAd,
           onComplete: restoreAfterAd,
         },
       );
       setBoosterAdBusy(false);
       return granted;
     },
-    [boosterAdBusy, pauseForAd, restoreAfterAd, showAdToast],
+    [boosterAdBusy, muteForAd, pauseForAd, restoreAfterAd, showAdToast],
   );
 
   const handleBuyAura = useCallback(
@@ -1415,9 +1467,12 @@ export default function App() {
         engineRef.current?.setAdPaused(false);
         engineRef.current?.triggerPlayerRevive();
       },
-      undefined,
+      () => {
+        showAdToast('Ad could not be completed. Choose Coins or Give Up.', 'error');
+      },
       {
         onBeforeStart: pauseForAd,
+        onAdStarted: muteForAd,
         onComplete: restoreAfterAd,
       },
     );
@@ -1425,7 +1480,7 @@ export default function App() {
     if (!granted) {
       showAdToast('Ad could not be completed. Choose Coins or Give Up.', 'error');
     }
-  }, [reviveAdBusy, pauseForAd, restoreAfterAd, showAdToast]);
+  }, [reviveAdBusy, muteForAd, pauseForAd, restoreAfterAd, showAdToast]);
 
   const handleReviveGiveUp = useCallback(() => {
     audioEngine.unlock();
@@ -1478,6 +1533,7 @@ export default function App() {
         undefined,
         {
           onBeforeStart: pauseForAd,
+          onAdStarted: muteForAd,
           onComplete: restoreAfterAd,
         },
       );
@@ -1500,7 +1556,7 @@ export default function App() {
         unlockedNow: granted.unlockedNow,
       };
     },
-    [pauseForAd, restoreAfterAd],
+    [muteForAd, pauseForAd, restoreAfterAd],
   );
 
   const handleWatchFreeCoinsAd = useCallback(async (): Promise<boolean> => {
@@ -1516,16 +1572,19 @@ export default function App() {
         audioEngine.playCoinChime();
         showAdToast(`+${res.coinsGranted} Free Coins Added!`, 'success');
       },
-      undefined,
+      () => {
+        showAdToast('Ad unavailable right now. Play matches to earn coins!', 'error');
+      },
       {
         onBeforeStart: pauseForAd,
+        onAdStarted: muteForAd,
         onComplete: restoreAfterAd,
       },
     );
 
     setFreeCoinsAdBusy(false);
     return ok;
-  }, [freeCoinsAdBusy, pauseForAd, restoreAfterAd, showAdToast]);
+  }, [freeCoinsAdBusy, muteForAd, pauseForAd, restoreAfterAd, showAdToast]);
 
   const handleUnlockStage = useCallback((stageNumber: number) => {
     audioEngine.unlock();
@@ -1740,18 +1799,12 @@ export default function App() {
   );
 
   const handleTitleStartEndless = useCallback(() => {
-    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
-      void tryAutoMobileFullscreen();
-    }
     audioEngine.unlock();
     audioEngine.playUiClick();
     launchEndlessMatch(p1IdRef.current, createEmptyBoosters());
   }, [launchEndlessMatch]);
 
   const handlePlayNormalFromEndlessGate = useCallback(() => {
-    if (deviceModeRef.current === 'mobile' && !portraitBlockedRef.current) {
-      void tryAutoMobileFullscreen();
-    }
     audioEngine.unlock();
     audioEngine.playUiClick();
     setEndlessGateOpen(false);
@@ -2219,12 +2272,30 @@ export default function App() {
   }, [clearCharLoadTimersAndAbort, p2Id, difficulty, getSafeUnlockedFighter, getSafeUnlockedStage]);
 
   const handleVictoryRematch = useCallback(() => {
-    handleStartFight();
-  }, [handleStartFight]);
+    void cgRequestMidgameAd(
+      () => {
+        handleStartFight();
+      },
+      {
+        onBeforeStart: pauseForAd,
+        onAdStarted: muteForAd,
+        onComplete: restoreAfterAd,
+      },
+    );
+  }, [handleStartFight, muteForAd, pauseForAd, restoreAfterAd]);
 
   const handleVictoryBackToSelect = useCallback(() => {
-    handleQuitToSelect();
-  }, [handleQuitToSelect]);
+    void cgRequestMidgameAd(
+      () => {
+        handleQuitToSelect();
+      },
+      {
+        onBeforeStart: pauseForAd,
+        onAdStarted: muteForAd,
+        onComplete: restoreAfterAd,
+      },
+    );
+  }, [handleQuitToSelect, muteForAd, pauseForAd, restoreAfterAd]);
 
   const handleSkipIntro = useCallback(() => {
     audioEngine.playUiClick();
@@ -2256,11 +2327,11 @@ export default function App() {
     auraShopOpen ||
     endlessGateOpen ||
     revivePromptOpen ||
-    placeholderAd.active ||
+    adActive ||
     Boolean(disconnectNotice);
 
   const handleMenuBack = useCallback(() => {
-    if (placeholderAd.active) {
+    if (adActive) {
       return;
     }
     if (characterLoadingRef.current || activeLoadContextRef.current) {
@@ -2334,17 +2405,17 @@ export default function App() {
     handleReviveGiveUp,
     handleVictoryBackToSelect,
     howToPlayOpen,
-    placeholderAd.active,
+    adActive,
     revivePromptOpen,
     satireNoticeOpen,
     settingsOpen,
   ]);
 
   useTvSpatialNav({
-    enabled: ((screen !== 'playing' && screen !== 'loading') || anyModalOpen) && !placeholderAd.active,
+    enabled: ((screen !== 'playing' && screen !== 'loading') || anyModalOpen) && !adActive,
     deviceMode,
     forceAutoFocus: revivePromptOpen || auraShopOpen || endlessGateOpen,
-    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${placeholderAd.active}-${Boolean(disconnectNotice)}`,
+    autoFocusKey: `${screen}-${settingsOpen}-${howToPlayOpen}-${aboutOpen}-${satireNoticeOpen}-${auraShopOpen}-${endlessGateOpen}-${revivePromptOpen}-${adActive}-${Boolean(disconnectNotice)}`,
     onBack: handleMenuBack,
   });
 
@@ -2379,10 +2450,9 @@ export default function App() {
           themeId={themeId}
           globalMuted={globalMuted}
           musicMuted={musicMuted}
-          isFullscreen={isFullscreen}
-          fullscreenSupported={fullscreenSupported}
           modalOpen={howToPlayOpen || aboutOpen || satireNoticeOpen || settingsOpen || endlessGateOpen}
           endlessBestStreak={endgameState.endlessBestStreak}
+          onQuickFight={handlePlayNormalFromEndlessGate}
           onStart={handleOpenSelectNormal}
           onStartEndless={handleTitleStartEndless}
           onOpenSettings={() => {
@@ -2393,7 +2463,6 @@ export default function App() {
           onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
           onToggleMusic={handleToggleMusic}
-          onToggleFullscreen={toggleFullscreen}
           onOpenHowToPlay={() => {
             audioEngine.playUiClick();
             setHowToPlayOpen(true);
@@ -2424,8 +2493,6 @@ export default function App() {
           boosterAdBusy={boosterAdBusy}
           themeId={themeId}
           globalMuted={globalMuted}
-          isFullscreen={isFullscreen}
-          fullscreenSupported={fullscreenSupported}
           onSelectP1={handleSelectP1}
           onSelectP2={handleSelectP2}
           onSelectStage={handleSelectStage}
@@ -2445,7 +2512,6 @@ export default function App() {
           onUnlockStage={handleUnlockStage}
           onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
-          onToggleFullscreen={toggleFullscreen}
           onOpenHowToPlay={() => {
             audioEngine.playUiClick();
             setHowToPlayOpen(true);
@@ -2491,12 +2557,9 @@ export default function App() {
           activeAuras={getActiveAuraFlags(endgameState)}
           powerFistsActive={activeMatchPowerFists}
           endlessTransitionBanner={endlessTransitionBanner}
-          isFullscreen={isFullscreen}
-          fullscreenSupported={fullscreenSupported}
           onPause={handlePause}
           onCycleTheme={handleCycleTheme}
           onToggleGlobalMute={handleToggleGlobalMute}
-          onToggleFullscreen={toggleFullscreen}
           onSkipIntro={handleSkipIntro}
           onTouchDirection={handleTouchDirection}
           onTouchAction={handleTouchAction}
@@ -2660,10 +2723,7 @@ export default function App() {
         />
       )}
 
-      {/* CrazyGames 5-Second Ad Placeholder Screen (Pre-SDK Preview) */}
-      <CrazyGamesAdPlaceholderModal state={placeholderAd} />
-
-      {/* Mobile Portrait Orientation Guard */}
+      {/* Mobile Portrait Orientation Guard (auto-disabled inside CrazyGames) */}
       <PortraitGuard
         deviceMode={deviceMode}
         onPortraitBlockedChange={handlePortraitBlockedChange}

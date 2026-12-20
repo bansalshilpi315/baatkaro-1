@@ -5,7 +5,7 @@ export const FIGHTER_CONFIGS: Record<FighterId, FighterConfig> = {
     id: 'sheru',
     name: 'Sheru Bhai',
     tagline: 'White Lion Boss · All-White Suit & Gold Bling',
-    titleBadge: 'SYSTUMM KING',
+    titleBadge: 'SWAG KING',
     maxHp: 155,
     walkSpeed: 4.5,
     jumpVelocity: 10.8,
@@ -220,7 +220,7 @@ export const FIGHTER_CONFIGS: Record<FighterId, FighterConfig> = {
     },
     superName: 'GOL-GOL LADDOO BARRAGE',
     victoryQuotes: [
-      'BELAN SE BACHNA MUSHKIL HI NAHI, NAMUMKIN HAI!',
+      'BELAN KE SAAMNE KOI BACH NAHI SAKTA!',
       'JEET KE BAAD GARMA-GARAM LADDOO MUFT!',
     ],
   },
@@ -266,7 +266,7 @@ export const FIGHTER_CONFIGS: Record<FighterId, FighterConfig> = {
   samyak: {
     id: 'samyak',
     name: 'Samyak',
-    tagline: 'Bodybuilder & UPSC/IAS Aspirant · Beast Mode',
+    tagline: 'Bodybuilder & Civil Services Aspirant · Beast Mode',
     titleBadge: 'FUTURE IAS · AIR 1',
     maxHp: 185,
     attackPowerMultiplier: 1.1,
@@ -280,11 +280,11 @@ export const FIGHTER_CONFIGS: Record<FighterId, FighterConfig> = {
     skinHex: '#BC8866',
     special: {
       id: 'laxmikant_slam',
-      name: 'Laxmikant Slam',
-      shortLabel: 'LAXMIKANT SLAM',
+      name: 'Polity Slam',
+      shortLabel: 'POLITY SLAM',
       iconKey: 'polity',
       description:
-        'Winds up his muscular arm and hurls a thick, heavy, fast-spinning 3D red Indian Polity textbook across mid-range.',
+        'Winds up his muscular arm and hurls a thick, heavy, fast-spinning 3D red Polity textbook across mid-range.',
       cooldown: 3.5,
       damage: 14,
       range: 5.6,
@@ -442,7 +442,7 @@ export const STAGE_CONFIGS: Record<StageId, StageConfig> = {
     subtitle: 'Breaking Bakwas · Neon Debate Floor · Live Cam',
     accentHex: '#EF4444',
     headlines: [
-      'THE NATION WANTS TO KNOW: WHO LANDED THAT COMBO?!',
+      'EVERYONE WANTS TO KNOW: WHO LANDED THAT COMBO?!',
       'TRP METER SHATTERS AS ANCHOR SHOUTS OVER STUDIO CLASH!',
       'EXCLUSIVE: MIC DROPPED HARDER THAN OPPONENT!',
     ],
@@ -454,7 +454,7 @@ export const STAGE_CONFIGS: Record<StageId, StageConfig> = {
     accentHex: '#EC4899',
     headlines: [
       'PANEER COUNTER CHAOS ESCALATES INTO FULL PANDAL SHOWDOWN!',
-      'DJ WALE BABU DROPS HEAVY BASS FOR EVERY UPPERCUT!',
+      'WEDDING DJ DROPS HEAVY BASS FOR EVERY UPPERCUT!',
       'FOOFA JI OFFENDED AFTER PLASTIC CHAIR STACK TOPPLES!',
     ],
   },

@@ -280,7 +280,7 @@ const MID_FIGHT_ROASTS: Record<FighterId, string[]> = {
     'Zero discipline, full suspension!',
   ],
   samyak: [
-    'Laxmikanth 7th Ed seedha muh pe!',
+    'Polity Guide seedha muh pe!',
     'Article 21: defense suspended!',
     'No pain, no AIR 1 — beast mode!',
   ],
@@ -780,7 +780,7 @@ export class DesiShowdownEngine {
       metalness: 0.04,
     });
 
-    // Thick heavy red Indian Polity (Laxmikanth) textbook projectile for Samyak ("LAXMIKANT SLAM")
+    // Thick heavy red Polity textbook projectile for Samyak ("POLITY SLAM")
     this.polityBookTex = this.createPolityBookTexture();
     this.polityBookGeo = new THREE.BoxGeometry(0.46, 0.58, 0.14);
     this.polityBookCoverMat = new THREE.MeshStandardMaterial({
@@ -1997,7 +1997,7 @@ export class DesiShowdownEngine {
     c.width = 256;
     c.height = 320;
     const ctx = c.getContext('2d')!;
-    // Iconic deep red hardcover "INDIAN POLITY · LAXMIKANTH" UPSC textbook cover
+    // Deep red hardcover Polity Study Guide textbook cover
     ctx.fillStyle = '#B91C1C';
     ctx.fillRect(0, 0, 256, 320);
 
@@ -2020,17 +2020,17 @@ export class DesiShowdownEngine {
     ctx.font = '900 16px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('UPSC · IAS EDITION', 129, 52);
+    ctx.fillText('EXAM EDITION', 129, 52);
 
     // Main bold title
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 32px sans-serif';
-    ctx.fillText('INDIAN', 129, 118);
+    ctx.font = '900 30px sans-serif';
+    ctx.fillText('POLITY', 129, 118);
     ctx.fillStyle = '#FEF08A';
-    ctx.font = '900 38px sans-serif';
-    ctx.fillText('POLITY', 129, 160);
+    ctx.font = '900 34px sans-serif';
+    ctx.fillText('MANUAL', 129, 160);
 
-    // Gold Ashoka-style seal divider
+    // Gold divider
     ctx.strokeStyle = '#FACC15';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -2038,14 +2038,14 @@ export class DesiShowdownEngine {
     ctx.lineTo(206, 194);
     ctx.stroke();
 
-    // Author / iconic textbook name
+    // Generic textbook subtitle
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 22px sans-serif';
-    ctx.fillText('LAXMIKANTH', 129, 234);
+    ctx.font = '900 20px sans-serif';
+    ctx.fillText('STUDY GUIDE', 129, 234);
 
     ctx.fillStyle = '#FCA5A5';
     ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('HEAVYWEIGHT 7TH ED.', 129, 266);
+    ctx.fillText('HEAVYWEIGHT EDITION', 129, 266);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -2167,7 +2167,7 @@ export class DesiShowdownEngine {
         mesh.rotation.z = -proj.spin * 1.18;
         mesh.rotation.y = Math.sin(proj.spin * 0.72) * 0.44;
         mesh.rotation.x = Math.cos(proj.spin * 0.55) * 0.25;
-        // Fluttering textbook page & gold spark trail behind the heavy red Laxmikanth book
+        // Fluttering textbook page & gold spark trail behind the heavy red Polity book
         this.spawnParticles(proj.x, proj.y, 1, 0xfefce8, 2.4);
         this.spawnParticles(proj.x, proj.y, 1, 0xdc2626, 2.7);
         this.spawnParticles(proj.x, proj.y, 1, 0xfacc15, 2.5);
@@ -2252,7 +2252,7 @@ export class DesiShowdownEngine {
           audioEngine.playHeavyHit();
           this.spawnParticles(ev.x, ev.y, 12, 0xef4444, 6.0);
           this.spawnParticles(ev.x, ev.y, 10, 0xfef2f2, 5.2);
-        } else if (ev.type === 'heavy_hit' && attacker?.id === 'samyak' && ev.moveCallout === 'LAXMIKANT SLAM!') {
+        } else if (ev.type === 'heavy_hit' && attacker?.id === 'samyak' && ev.moveCallout === 'POLITY SLAM!') {
           audioEngine.playHeavyHit();
           this.spawnParticles(ev.x, ev.y, 14, 0xdc2626, 6.4);
           this.spawnParticles(ev.x, ev.y, 12, 0xfefce8, 5.6);

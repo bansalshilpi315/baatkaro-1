@@ -16,8 +16,8 @@ import {
   JOYSTICK_TOP_EXCLUSION_PX,
   type JoystickAnchor,
 } from '../game/virtualJoystick';
+import { getEnglishSubtitle } from '../game/dialogue';
 import { FighterPortrait } from './FighterPortrait';
-import { FullscreenButton } from './FullscreenButton';
 import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 import {
   getActionButtonHints,
@@ -49,13 +49,10 @@ interface FightHudProps {
   activeAuras?: ActiveAuraFlags;
   powerFistsActive?: boolean;
   endlessTransitionBanner?: EndlessTransitionBanner | null;
-  isFullscreen: boolean;
-  fullscreenSupported: boolean;
   themeId: ThemeId;
   onCycleTheme: () => void;
   onPause: () => void;
   onToggleGlobalMute: () => void;
-  onToggleFullscreen: () => void;
   onSkipIntro: () => void;
   onTouchDirection: (dir: { left: boolean; right: boolean; up: boolean; down: boolean }) => void;
   onTouchAction: (action: 'punch' | 'kick' | 'grab' | 'special' | 'superMove') => void;
@@ -94,6 +91,7 @@ function CompactSpeechBubble({
         : '-bottom-[5px] left-1/2 -translate-x-1/2 border-r-2 border-b-2';
 
   const revealed = bubble.text.slice(0, Math.max(1, visibleChars));
+  const englishSubtitle = getEnglishSubtitle(bubble.text);
 
   return (
     <div
@@ -107,16 +105,26 @@ function CompactSpeechBubble({
         transform: 'translate(-50%, -100%)',
       }}
     >
-      <div className="comic-bubble-pop relative flex max-w-[15rem] items-center gap-1.5 rounded-full border-2 border-[#110b08] bg-white/95 px-3 py-1 text-[#110b08] shadow-[3px_3px_0_#110b08] sm:max-w-[20.5rem] sm:px-3.5 sm:py-1.5">
-        <span className="shrink-0 rounded-full bg-[#dc2626] px-1.5 py-0.5 font-display text-[9px] font-extrabold uppercase leading-none tracking-wider text-white sm:text-[10px]">
-          {bubble.speakerName.split(' ')[0]}
-        </span>
-        <span
-          data-testid="comic-speech-line"
-          className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[11px] font-extrabold leading-none tracking-wide text-[#110b08] sm:text-xs"
-        >
-          &ldquo;{revealed}&rdquo;
-        </span>
+      <div className="comic-bubble-pop relative flex max-w-[16rem] flex-col gap-0.5 rounded-2xl border-2 border-[#110b08] bg-white/95 px-3 py-1 text-[#110b08] shadow-[3px_3px_0_#110b08] sm:max-w-[22rem] sm:px-3.5 sm:py-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="shrink-0 rounded-full bg-[#dc2626] px-1.5 py-0.5 font-display text-[9px] font-extrabold uppercase leading-none tracking-wider text-white sm:text-[10px]">
+            {bubble.speakerName.split(' ')[0]}
+          </span>
+          <span
+            data-testid="comic-speech-line"
+            className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[11px] font-extrabold leading-none tracking-wide text-[#110b08] sm:text-xs"
+          >
+            &ldquo;{revealed}&rdquo;
+          </span>
+        </div>
+        {englishSubtitle && (
+          <span
+            data-testid="comic-speech-subtitle"
+            className="truncate pl-0.5 text-[9px] font-semibold leading-tight text-[#44403c] sm:text-[10px]"
+          >
+            {englishSubtitle}
+          </span>
+        )}
         <div
           aria-hidden="true"
           className={`absolute h-2 w-2 rotate-45 border-[#110b08] bg-white/95 ${tailPosClass}`}
@@ -139,13 +147,10 @@ export function FightHud({
   activeAuras,
   powerFistsActive = false,
   endlessTransitionBanner = null,
-  isFullscreen,
-  fullscreenSupported,
   themeId,
   onCycleTheme,
   onPause,
   onToggleGlobalMute,
-  onToggleFullscreen,
   onSkipIntro,
   onTouchDirection,
   onTouchAction,
@@ -606,14 +611,8 @@ export function FightHud({
               />
             </div>
 
-            {/* Compact Top-Right Utility Controls (Fullscreen + Mute) Tucked Cleanly Beside Portrait */}
+            {/* Compact Top-Right Utility Control (Mute) Tucked Cleanly Beside Portrait */}
             <div className="pointer-events-auto flex shrink-0 flex-col gap-1">
-              <FullscreenButton
-                variant="hud"
-                isFullscreen={isFullscreen}
-                isSupported={fullscreenSupported}
-                onToggle={onToggleFullscreen}
-              />
               <button
                 type="button"
                 data-testid="global-mute-btn"

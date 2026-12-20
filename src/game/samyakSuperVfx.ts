@@ -380,7 +380,7 @@ export class SamyakSuperVfx {
 
     // 3. Pre-pooled 3D UPSC Books (POLITY, NCERT, HISTORY, UPSC) + Heavy Black Iron Gym Dumbbells
     const bookSpecs = [
-      { title: 'POLITY', sub: 'LAXMIKANTH', top: '#B91C1C', bot: '#7F1D1D', band: '#991B1B' },
+      { title: 'POLITY', sub: 'EXAM GUIDE', top: '#B91C1C', bot: '#7F1D1D', band: '#991B1B' },
       { title: 'NCERT', sub: 'CLASS VI-XII', top: '#1D4ED8', bot: '#1E3A8A', band: '#1E40AF' },
       { title: 'HISTORY', sub: 'SPECTRUM', top: '#047857', bot: '#064E3B', band: '#065F46' },
       { title: 'UPSC', sub: 'MISSION IAS', top: '#1E293B', bot: '#0F172A', band: '#B45309' },

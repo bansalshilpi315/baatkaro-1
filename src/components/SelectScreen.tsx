@@ -43,7 +43,6 @@ import {
 import type { ThemeId } from '../game/theme';
 import type { Difficulty, FighterId, StageId } from '../game/types';
 import { FighterPortrait } from './FighterPortrait';
-import { FullscreenButton } from './FullscreenButton';
 import { ThemeSwitcherButton } from './ThemeSwitcherButton';
 import { UnlockFighterModal, type RewardedAdFighterResult } from './UnlockFighterModal';
 
@@ -61,8 +60,6 @@ interface SelectScreenProps {
   boosterAdBusy?: boolean;
   themeId: ThemeId;
   globalMuted: boolean;
-  isFullscreen: boolean;
-  fullscreenSupported: boolean;
   onSelectP1: (id: FighterId) => void;
   onSelectP2: (id: FighterId) => void;
   onSelectStage: (id: StageId) => void;
@@ -81,7 +78,6 @@ interface SelectScreenProps {
   onUnlockStage: (stageNumber: number) => void;
   onCycleTheme: () => void;
   onToggleGlobalMute: () => void;
-  onToggleFullscreen: () => void;
   onOpenHowToPlay: () => void;
   onOpenSettings: () => void;
   onStartFight: () => void;
@@ -120,8 +116,6 @@ export function SelectScreen({
   boosterAdBusy = false,
   themeId,
   globalMuted,
-  isFullscreen,
-  fullscreenSupported,
   onSelectP1,
   onSelectP2,
   onSelectStage,
@@ -137,7 +131,6 @@ export function SelectScreen({
   onUnlockStage,
   onCycleTheme,
   onToggleGlobalMute,
-  onToggleFullscreen,
   onOpenHowToPlay,
   onOpenSettings,
   onStartFight,
@@ -348,13 +341,6 @@ export function SelectScreen({
               <Volume2 className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
             )}
           </button>
-
-          <FullscreenButton
-            isFullscreen={isFullscreen}
-            isSupported={fullscreenSupported}
-            onToggle={onToggleFullscreen}
-            variant="select"
-          />
         </div>
       </header>
 

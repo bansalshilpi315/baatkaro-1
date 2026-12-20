@@ -61,6 +61,7 @@ export class DesiAudioEngine {
   private ctx: AudioContext | null = null;
   private bgmGain: GainNode | null = null;
   private globalMuted = false;
+  private platformMuted = false;
   private audioPaused = false;
   private sfxMuted = false;
   private superSfxMuted = false;
@@ -69,6 +70,10 @@ export class DesiAudioEngine {
   private musicDesired = false;
   private bootReady = true;
   private portraitBlocked = false;
+
+  private isMasterMuted(): boolean {
+    return this.globalMuted || this.platformMuted;
+  }
 
   // Gapless continuous /audio/bgm.mp3 Web Audio BufferSource + HTMLAudio fallback
   private bgmBufferSource: AudioBufferSourceNode | null = null;
@@ -99,11 +104,11 @@ export class DesiAudioEngine {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
       this.bgmGain = this.ctx.createGain();
-      const initialBgmGain = this.globalMuted || this.musicMuted ? 0 : BGM_DEFAULT_GAIN;
+      const initialBgmGain = this.isMasterMuted() || this.musicMuted ? 0 : BGM_DEFAULT_GAIN;
       this.bgmGain.gain.setValueAtTime(initialBgmGain, this.ctx.currentTime);
       this.bgmGain.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended' && !this.globalMuted && !this.audioPaused) {
+    if (this.ctx.state === 'suspended' && !this.isMasterMuted() && !this.audioPaused) {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -111,7 +116,7 @@ export class DesiAudioEngine {
 
   private ensureSfxContext(ignoreSuperMute = false): AudioContext | null {
     if (
-      this.globalMuted ||
+      this.isMasterMuted() ||
       this.audioPaused ||
       this.sfxMuted ||
       !this.bootReady ||
@@ -282,7 +287,7 @@ export class DesiAudioEngine {
       if (this.bgmHtmlAudio && !this.bgmHtmlAudio.paused) {
         this.bgmHtmlAudio.pause();
       }
-    } else if (this.bootReady && !this.globalMuted && !this.audioPaused) {
+    } else if (this.bootReady && !this.isMasterMuted() && !this.audioPaused) {
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
@@ -308,14 +313,14 @@ export class DesiAudioEngine {
         this.musicDesired &&
         !this.bgmUsingMp3 &&
         !this.audioPaused &&
-        !this.globalMuted &&
+        !this.isMasterMuted() &&
         !this.musicMuted &&
         superAudioBuffers.has(BGM_AUDIO_URL)
       ) {
         this.startGaplessBgmBuffer();
       }
     });
-    if (!this.globalMuted && !this.musicMuted && !this.audioPaused) {
+    if (!this.isMasterMuted() && !this.musicMuted && !this.audioPaused) {
       this.startMusic();
     }
   }
@@ -328,7 +333,7 @@ export class DesiAudioEngine {
     if (
       !this.bootReady ||
       this.portraitBlocked ||
-      this.globalMuted ||
+      this.isMasterMuted() ||
       this.musicMuted ||
       this.audioPaused
     ) {
@@ -341,7 +346,7 @@ export class DesiAudioEngine {
   }
 
   private getTargetBgmGain(): number {
-    if (this.globalMuted || this.musicMuted) return 0;
+    if (this.isMasterMuted() || this.musicMuted) return 0;
     if (this.superAudioActive || this.dahiAudioActive) return BGM_DUCKED_GAIN;
     return BGM_DEFAULT_GAIN;
   }
@@ -350,11 +355,11 @@ export class DesiAudioEngine {
     const ctx = this.ctx;
     const bgmGain = this.bgmGain;
     if (this.bgmHtmlAudio) {
-      this.bgmHtmlAudio.volume = this.globalMuted || this.musicMuted ? 0 : BGM_DUCKED_GAIN;
+      this.bgmHtmlAudio.volume = this.isMasterMuted() || this.musicMuted ? 0 : BGM_DUCKED_GAIN;
     }
     if (!ctx || !bgmGain) return;
     try {
-      const target = this.globalMuted || this.musicMuted ? 0 : BGM_DUCKED_GAIN;
+      const target = this.isMasterMuted() || this.musicMuted ? 0 : BGM_DUCKED_GAIN;
       bgmGain.gain.setTargetAtTime(target, ctx.currentTime, 0.08);
     } catch {
       // Ignore Web Audio scheduling edge errors
@@ -390,7 +395,7 @@ export class DesiAudioEngine {
       source.buffer = buffer;
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(this.globalMuted || this.sfxMuted ? 0 : 1.0, ctx.currentTime);
+      gain.gain.setValueAtTime(this.isMasterMuted() || this.sfxMuted ? 0 : 1.0, ctx.currentTime);
 
       source.connect(gain);
       gain.connect(ctx.destination);
@@ -434,7 +439,7 @@ export class DesiAudioEngine {
    */
   public prepareForSuperAudio(): void {
     const ctx = this.ensureContext();
-    if (ctx && ctx.state === 'suspended' && !this.globalMuted && !this.audioPaused) {
+    if (ctx && ctx.state === 'suspended' && !this.isMasterMuted() && !this.audioPaused) {
       ctx.resume().catch(() => {});
     }
   }
@@ -449,7 +454,7 @@ export class DesiAudioEngine {
     if (this.superAudioActive) return;
 
     const ctx = this.ensureContext();
-    if (ctx && ctx.state === 'suspended' && !this.globalMuted && !this.audioPaused) {
+    if (ctx && ctx.state === 'suspended' && !this.isMasterMuted() && !this.audioPaused) {
       ctx.resume().catch(() => {});
     }
 
@@ -603,7 +608,7 @@ export class DesiAudioEngine {
       token !== this.dahiPlaybackToken ||
       this.dahiAudioActive ||
       superAudioFailedUrls.has(DAHI_KO_AUDIO_URL) ||
-      this.globalMuted ||
+      this.isMasterMuted() ||
       this.sfxMuted ||
       this.audioPaused ||
       !this.bootReady ||
@@ -671,7 +676,7 @@ export class DesiAudioEngine {
       source.buffer = buffer;
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(this.globalMuted || this.sfxMuted ? 0 : 1.0, ctx.currentTime);
+      gain.gain.setValueAtTime(this.isMasterMuted() || this.sfxMuted ? 0 : 1.0, ctx.currentTime);
 
       source.connect(gain);
       gain.connect(ctx.destination);
@@ -725,7 +730,7 @@ export class DesiAudioEngine {
     if (
       this.dahiAudioActive ||
       this.dahiAudioPending ||
-      this.globalMuted ||
+      this.isMasterMuted() ||
       this.sfxMuted ||
       this.audioPaused ||
       !this.bootReady ||
@@ -742,7 +747,7 @@ export class DesiAudioEngine {
       if (
         token !== this.dahiPlaybackToken ||
         this.dahiAudioActive ||
-        this.globalMuted ||
+        this.isMasterMuted() ||
         this.sfxMuted ||
         this.audioPaused ||
         !this.bootReady ||
@@ -906,11 +911,11 @@ export class DesiAudioEngine {
   private syncActiveGains(): void {
     const bgmLevel = this.getTargetBgmGain();
     if (this.bgmHtmlAudio) {
-      this.bgmHtmlAudio.muted = this.globalMuted || this.musicMuted;
+      this.bgmHtmlAudio.muted = this.isMasterMuted() || this.musicMuted;
       this.bgmHtmlAudio.volume = bgmLevel;
     }
     if (!this.ctx) return;
-    const voiceLevel = this.globalMuted || this.sfxMuted ? 0 : 1.0;
+    const voiceLevel = this.isMasterMuted() || this.sfxMuted ? 0 : 1.0;
     if (this.bgmGain) {
       try {
         this.bgmGain.gain.setTargetAtTime(bgmLevel, this.ctx.currentTime, 0.025);
@@ -935,15 +940,48 @@ export class DesiAudioEngine {
   }
 
   /**
+   * Platform-level mute override (e.g. CrazyGames `SDK.game.settings.muteAudio`).
+   * Overrides in-game audio without altering the user's saved mute preference.
+   */
+  public setPlatformMuted(mute: boolean, resumeMusicIfUnmuted = true): void {
+    this.platformMuted = mute;
+    const effectiveMuted = this.isMasterMuted();
+    this.syncHtmlMediaMute(effectiveMuted);
+    this.syncActiveGains();
+    if (effectiveMuted) {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    } else if (!this.audioPaused && this.bootReady && !this.portraitBlocked) {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (this.bgmHtmlAudio && this.musicDesired && !this.musicMuted) {
+        this.bgmHtmlAudio.muted = false;
+        this.bgmHtmlAudio.volume = this.getTargetBgmGain();
+        this.bgmHtmlAudio.play().catch(() => {});
+      }
+      if (resumeMusicIfUnmuted && !this.musicMuted) {
+        this.startMusic();
+      }
+    }
+  }
+
+  public isPlatformMuted(): boolean {
+    return this.platformMuted;
+  }
+
+  /**
    * Global master mute toggle:
    * Immediately silences/restores ALL active BGM, Web Audio contexts, SFX,
    * custom MP3 voice-lines, and any HTML5 media elements WITHOUT resetting BGM track position.
    */
   public setGlobalMuted(mute: boolean, resumeMusicIfUnmuted = true): void {
     this.globalMuted = mute;
-    this.syncHtmlMediaMute(mute);
+    const effectiveMuted = this.isMasterMuted();
+    this.syncHtmlMediaMute(effectiveMuted);
     this.syncActiveGains();
-    if (mute) {
+    if (effectiveMuted) {
       if (this.ctx && this.ctx.state === 'running') {
         this.ctx.suspend().catch(() => {});
       }
@@ -963,7 +1001,7 @@ export class DesiAudioEngine {
   }
 
   public isGlobalMuted(): boolean {
-    return this.globalMuted;
+    return this.isMasterMuted();
   }
 
   /**
@@ -994,11 +1032,11 @@ export class DesiAudioEngine {
 
   /**
    * Resumes audio after returning from pause / tab switch from the exact paused position
-   * (honoring current mute settings, boot gate, and portrait overlay).
+   * (honoring current mute settings, platform override, boot gate, and portrait overlay).
    */
   public resumeAllAudio(shouldPlayMusic = true): void {
     this.audioPaused = false;
-    if (this.globalMuted || !this.bootReady || this.portraitBlocked) return;
+    if (this.isMasterMuted() || !this.bootReady || this.portraitBlocked) return;
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -1019,7 +1057,7 @@ export class DesiAudioEngine {
   }
 
   public isMuted(): boolean {
-    return this.sfxMuted || this.globalMuted;
+    return this.sfxMuted || this.isMasterMuted();
   }
 
   public setMusicMuted(mute: boolean): void {
@@ -1030,7 +1068,7 @@ export class DesiAudioEngine {
       if (this.bgmHtmlAudio) {
         this.bgmHtmlAudio.muted = true;
       }
-    } else if (!this.globalMuted && !this.audioPaused && this.bootReady && !this.portraitBlocked) {
+    } else if (!this.isMasterMuted() && !this.audioPaused && this.bootReady && !this.portraitBlocked) {
       if (this.bgmHtmlAudio && this.musicDesired) {
         this.bgmHtmlAudio.muted = false;
         this.bgmHtmlAudio.volume = this.getTargetBgmGain();
@@ -1041,7 +1079,7 @@ export class DesiAudioEngine {
   }
 
   public isMusicMuted(): boolean {
-    return this.musicMuted || this.globalMuted;
+    return this.musicMuted || this.isMasterMuted();
   }
 
   public isBgmLooping(): boolean {
@@ -1102,7 +1140,7 @@ export class DesiAudioEngine {
         el.preload = 'auto';
         this.bgmHtmlAudio = el;
       }
-      this.bgmHtmlAudio.muted = this.globalMuted || this.musicMuted;
+      this.bgmHtmlAudio.muted = this.isMasterMuted() || this.musicMuted;
       this.bgmHtmlAudio.volume = this.getTargetBgmGain();
       void this.bgmHtmlAudio.play().catch(() => {});
       this.bgmUsingMp3 = true;
@@ -1122,7 +1160,7 @@ export class DesiAudioEngine {
       return;
     }
     this.musicDesired = true;
-    if (this.globalMuted || this.audioPaused || this.musicMuted || typeof window === 'undefined') {
+    if (this.isMasterMuted() || this.audioPaused || this.musicMuted || typeof window === 'undefined') {
       return;
     }
 
@@ -1153,7 +1191,7 @@ export class DesiAudioEngine {
             !this.portraitBlocked &&
             this.musicDesired &&
             !this.audioPaused &&
-            !this.globalMuted &&
+            !this.isMasterMuted() &&
             !this.musicMuted
           ) {
             this.startGaplessBgmBuffer();
@@ -1176,7 +1214,7 @@ export class DesiAudioEngine {
           !this.portraitBlocked &&
           this.musicDesired &&
           !this.audioPaused &&
-          !this.globalMuted &&
+          !this.isMasterMuted() &&
           !this.musicMuted
         ) {
           this.startGaplessBgmBuffer();

@@ -11,7 +11,7 @@ import {
 
 const ROOT_DIR = process.cwd();
 
-test('index.html declares all official ./logo.png favicons, Apple Touch Icon, manifest, theme-color, social share tags, and zero CrazyGames SDK script', () => {
+test('index.html declares all official ./logo.png favicons, Apple Touch Icon, manifest, theme-color, social share tags, and official CrazyGames SDK v3 script', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
 
   assert.ok(html.includes('<title>OG Sheru: Street Brawl</title>'));
@@ -29,8 +29,7 @@ test('index.html declares all official ./logo.png favicons, Apple Touch Icon, ma
   assert.ok(html.includes('<meta property="og:image" content="./logo.png" />'));
   assert.ok(html.includes('<meta name="twitter:card" content="summary" />'));
   assert.ok(html.includes('<meta name="twitter:image" content="./logo.png" />'));
-  assert.equal(html.includes('crazygames-sdk-v3.js'), false);
-  assert.equal(/crazygames/i.test(html), false);
+  assert.ok(html.includes('https://sdk.crazygames.com/crazygames-sdk-v3.js'));
 });
 
 test('public/manifest.json defines valid PWA configuration with relative ./logo.png icons for 192x192 and 512x512', () => {

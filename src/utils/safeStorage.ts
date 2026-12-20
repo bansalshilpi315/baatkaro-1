@@ -1,12 +1,14 @@
 /**
- * Unified `SaveStore` & safe `localStorage` wrapper.
+ * Unified `SaveStore` & safe storage wrapper.
  *
- * - Persists directly to standard `window.localStorage` inside `try/catch`
- *   with an automatic in-memory fallback so private browsing or restricted
- *   environments never throw SecurityError / QuotaExceededError.
+ * - Uses CrazyGames SDK `data` module when active (supports guest persistence and
+ *   CrazyGames account cloud sync), mirroring to `window.localStorage` and an
+ *   in-memory fallback so private browsing, `dataModuleDisabled`, or sandboxed
+ *   iframes never throw SecurityError / QuotaExceededError.
  */
 
 import type { Difficulty, FighterId, StageId } from '../game/types';
+import { cgGetDataModule } from './crazyGamesBridge';
 
 export interface SafeStorageLike {
   getItem: (key: string) => string | null;
@@ -49,7 +51,21 @@ export function safeGetItem(
       : null;
   }
 
-  // 1. Standard browser localStorage
+  // 1. CrazyGames SDK cloud-synced data module (when enabled)
+  const cgData = cgGetDataModule();
+  if (cgData?.getItem) {
+    try {
+      const cgValue = cgData.getItem(key);
+      if (cgValue !== null && cgValue !== undefined) {
+        memoryFallback[key] = cgValue;
+        return cgValue;
+      }
+    } catch {
+      // Ignore dataModuleDisabled or restricted environments
+    }
+  }
+
+  // 2. Standard browser localStorage
   const local = resolveBrowserStorage();
   if (local) {
     try {
@@ -63,7 +79,7 @@ export function safeGetItem(
     }
   }
 
-  // 2. Safe in-memory fallback
+  // 3. Safe in-memory fallback
   return Object.prototype.hasOwnProperty.call(memoryFallback, key)
     ? memoryFallback[key]
     : null;
@@ -86,17 +102,29 @@ export function safeSetItem(
     }
   }
 
+  let persisted = false;
+
+  const cgData = cgGetDataModule();
+  if (cgData?.setItem) {
+    try {
+      cgData.setItem(key, value);
+      persisted = true;
+    } catch {
+      // Fall through to localStorage
+    }
+  }
+
   const local = resolveBrowserStorage();
   if (local) {
     try {
       local.setItem(key, value);
-      return true;
+      persisted = true;
     } catch {
       // Keep value safely in memoryFallback
     }
   }
 
-  return false;
+  return persisted;
 }
 
 export function safeRemoveItem(
@@ -116,6 +144,15 @@ export function safeRemoveItem(
     return;
   }
 
+  const cgData = cgGetDataModule();
+  if (cgData?.removeItem) {
+    try {
+      cgData.removeItem(key);
+    } catch {
+      // Ignore dataModuleDisabled errors
+    }
+  }
+
   const local = resolveBrowserStorage();
   if (local) {
     try {
@@ -127,7 +164,7 @@ export function safeRemoveItem(
 }
 
 /**
- * Unified localStorage-backed storage facade (`SaveStore`) with safe fallback.
+ * Unified storage facade (`SaveStore`) with CrazyGames Data Module + localStorage + memory fallback.
  */
 export const SaveStore = {
   getItem: safeGetItem,
@@ -149,25 +186,26 @@ export interface StoredAudioPrefs {
   musicMuted: boolean;
 }
 
+export const DEFAULT_AUDIO_PREFS: StoredAudioPrefs = {
+  globalMuted: false,
+  sfxMuted: false,
+  musicMuted: false,
+};
+
 export function loadAudioPrefs(
   storage?: Pick<Storage, 'getItem'> | null,
 ): StoredAudioPrefs {
-  const raw = SaveStore.getItem(AUDIO_PREFS_STORAGE_KEY, storage);
-  if (!raw) {
-    return { globalMuted: false, sfxMuted: false, musicMuted: false };
-  }
+  const raw = safeGetItem(AUDIO_PREFS_STORAGE_KEY, storage);
+  if (!raw) return { ...DEFAULT_AUDIO_PREFS };
   try {
-    const parsed = JSON.parse(raw) as Partial<StoredAudioPrefs> | null;
-    if (!parsed || typeof parsed !== 'object') {
-      return { globalMuted: false, sfxMuted: false, musicMuted: false };
-    }
+    const parsed = JSON.parse(raw) as Partial<StoredAudioPrefs>;
     return {
       globalMuted: Boolean(parsed.globalMuted),
       sfxMuted: Boolean(parsed.sfxMuted),
       musicMuted: Boolean(parsed.musicMuted),
     };
   } catch {
-    return { globalMuted: false, sfxMuted: false, musicMuted: false };
+    return { ...DEFAULT_AUDIO_PREFS };
   }
 }
 
@@ -175,7 +213,19 @@ export function saveAudioPrefs(
   prefs: StoredAudioPrefs,
   storage?: Pick<Storage, 'setItem'> | null,
 ): void {
-  SaveStore.setItem(AUDIO_PREFS_STORAGE_KEY, JSON.stringify(prefs), storage);
+  try {
+    safeSetItem(
+      AUDIO_PREFS_STORAGE_KEY,
+      JSON.stringify({
+        globalMuted: Boolean(prefs.globalMuted),
+        sfxMuted: Boolean(prefs.sfxMuted),
+        musicMuted: Boolean(prefs.musicMuted),
+      }),
+      storage,
+    );
+  } catch {
+    // Ignore serialization errors
+  }
 }
 
 export const SELECTION_PREFS_STORAGE_KEY = 'desi_dangal_selection_prefs_v1';

@@ -1,4 +1,5 @@
 import type { PlayerProfile } from './playerAccount';
+import { cgGetDeviceType } from '../utils/crazyGamesBridge';
 import { safeGetItem, safeRemoveItem, safeSetItem } from '../utils/safeStorage';
 
 export type DeviceMode = 'tv' | 'pc' | 'mobile';
@@ -84,6 +85,11 @@ export function readBrowserDeviceEnv(): DeviceDetectionEnv {
  * 3. PC / Laptop: Default fallback.
  */
 export function detectDeviceMode(env?: DeviceDetectionEnv): DeviceMode {
+  if (!env) {
+    const cgDevice = cgGetDeviceType();
+    if (cgDevice === 'desktop') return 'pc';
+    if (cgDevice === 'mobile' || cgDevice === 'tablet') return 'mobile';
+  }
   const target = env ?? readBrowserDeviceEnv();
   const ua = target.userAgent || '';
 

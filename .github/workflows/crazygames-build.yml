@@ -43,8 +43,10 @@ jobs:
           echo "=== Initial dist/ size ==="
           du -sh dist/
 
-          # 1. Strip unused reference uploads, retired Sheru GLBs, unused textures, sourcemaps
+          # 1. Strip unused reference uploads, retired Sheru GLBs, unused textures, sourcemaps, unused draco & unbundled src copies
           rm -rf dist/assets/aistudio
+          rm -rf dist/draco
+          rm -rf dist/src/assets
           rm -f dist/models/sheru.glb dist/models/sheru_head.glb
           rm -f dist/textures/faces/father.png
           find dist -type f \( -name '*.map' -o -name '.gitkeep' -o -name '.DS_Store' \) -delete
@@ -124,10 +126,9 @@ jobs:
           })();
           EOF
 
-          # 4. Compress MP3 audio files cleanly (96k stereo for BGM, 64k mono for SFX/supers)
+          # 4. Compress ALL MP3 audio files recursively (96k stereo for BGM, 64k mono for SFX/supers)
           if [ -d dist/audio ]; then
-            for mp3 in dist/audio/*.mp3; do
-              [ -f "$mp3" ] || continue
+            while IFS= read -r -d '' mp3; do
               base="$(basename "$mp3")"
               tmp_mp3="${mp3}.opt.mp3"
               if [ "$base" = "bgm.mp3" ]; then
@@ -140,7 +141,7 @@ jobs:
               else
                 rm -f "$tmp_mp3"
               fi
-            done
+            done < <(find dist/audio -type f -name '*.mp3' -print0)
           fi
 
           # 5. Enforce strict < 20 MB unzipped CrazyGames limit (20 * 1024 * 1024 = 20,971,520 bytes)

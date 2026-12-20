@@ -46,13 +46,12 @@ import {
   cgGameplayStart,
   cgGameplayStop,
   cgHappyTime,
+  cgInit,
+  cgIsPlatformMuted,
   cgRequestMidgameAd,
   cgRequestRewardedAd,
-  getPlaceholderAdState,
   isCrazyGamesSdkReady,
   resetCrazyGamesBridgeStateForTests,
-  setPlaceholderAdDurationMsForTests,
-  subscribePlaceholderAdState,
 } from '../utils/crazyGamesBridge';
 
 function createMemoryStorage(): AccountStorage {
@@ -65,13 +64,13 @@ function createMemoryStorage(): AccountStorage {
   };
 }
 
-test('CrazyGames bridge runs 5s Ad Placeholder with pause/resume when SDK is absent, and bridges real SDK when present', async () => {
+test('CrazyGames bridge enforces strict SDK v3 lifecycle: no fake rewards when absent, muteAudio override, and adStarted/adFinished/adError callbacks', async () => {
   const originalWindow = (globalThis as { window?: unknown }).window;
   try {
     resetCrazyGamesBridgeStateForTests();
-    // When window.CrazyGames.SDK is absent, bridge runs the placeholder countdown,
-    // pauses/resumes via lifecycle callbacks, and grants reward cleanly.
+    // When window.CrazyGames.SDK is absent, bridge never fakes ads or grants free rewards.
     (globalThis as { window?: unknown }).window = {};
+    assert.equal(await cgInit(), 'disabled');
     assert.equal(isCrazyGamesSdkReady(), false);
     assert.doesNotThrow(() => {
       cgGameLoadingStart();
@@ -81,55 +80,50 @@ test('CrazyGames bridge runs 5s Ad Placeholder with pause/resume when SDK is abs
       cgHappyTime();
     });
 
-    setPlaceholderAdDurationMsForTests(40);
-    const observedActiveStates: boolean[] = [];
-    const unsubscribe = subscribePlaceholderAdState((s) => {
-      observedActiveStates.push(s.active);
-    });
-
-    let placeholderCalled = false;
-    let pausedForPlaceholder = false;
-    let resumedAfterPlaceholder = false;
-    const resultPlaceholderReward = await cgRequestRewardedAd(
+    let fakeRewardGranted = false;
+    let unavailableError: string | undefined;
+    const absentResult = await cgRequestRewardedAd(
       () => {
-        placeholderCalled = true;
+        fakeRewardGranted = true;
       },
-      undefined,
-      {
-        onBeforeStart: () => {
-          pausedForPlaceholder = true;
-        },
-        onComplete: () => {
-          resumedAfterPlaceholder = true;
-        },
+      (reason) => {
+        unavailableError = reason;
       },
     );
-    unsubscribe();
-
-    assert.equal(resultPlaceholderReward, true);
-    assert.equal(placeholderCalled, true);
-    assert.equal(pausedForPlaceholder, true);
-    assert.equal(resumedAfterPlaceholder, true);
-    assert.ok(observedActiveStates.includes(true), 'Placeholder modal state must activate during break');
-    assert.equal(getPlaceholderAdState().active, false, 'Placeholder modal must close after countdown');
+    assert.equal(absentResult, false);
+    assert.equal(fakeRewardGranted, false);
+    assert.equal(unavailableError, 'sdk-unavailable');
 
     let midgameCompleted = false;
     const midgameResult = await cgRequestMidgameAd(() => {
       midgameCompleted = true;
     });
-    assert.equal(midgameResult, true);
+    assert.equal(midgameResult, false);
     assert.equal(midgameCompleted, true);
 
-    // When window.CrazyGames.SDK is present, lifecycle & rewarded ad hooks dispatch straight to SDK
+    // When window.CrazyGames.SDK v3 is present, init, muteAudio, lifecycle & ad callbacks work strictly.
     resetCrazyGamesBridgeStateForTests();
     let called = false;
     const events: string[] = [];
-    let adStarted = false;
-    let completed = false;
+    const callOrder: string[] = [];
+    const listenerHolder: { fn: ((settings: { muteAudio?: boolean }) => void) | null } = {
+      fn: null,
+    };
     (globalThis as { window?: unknown }).window = {
       CrazyGames: {
         SDK: {
+          environment: 'crazygames',
+          init: async () => {
+            events.push('init');
+          },
           game: {
+            settings: { muteAudio: true },
+            addSettingsChangeListener: (fn: (settings: { muteAudio?: boolean }) => void) => {
+              listenerHolder.fn = fn;
+            },
+            removeSettingsChangeListener: () => {
+              listenerHolder.fn = null;
+            },
             loadingStart: () => events.push('loadingStart'),
             loadingStop: () => events.push('loadingStop'),
             gameplayStart: () => events.push('gameplayStart'),
@@ -146,6 +140,7 @@ test('CrazyGames bridge runs 5s Ad Placeholder with pause/resume when SDK is abs
               },
             ) => {
               events.push(`ad:${type}`);
+              callOrder.push('requestAd');
               callbacks?.adStarted?.();
               callbacks?.adFinished?.();
             },
@@ -153,7 +148,10 @@ test('CrazyGames bridge runs 5s Ad Placeholder with pause/resume when SDK is abs
         },
       },
     };
+    assert.equal(await cgInit(), 'crazygames');
     assert.equal(isCrazyGamesSdkReady(), true);
+    assert.equal(cgIsPlatformMuted(), true);
+    listenerHolder.fn?.({ muteAudio: false });
     cgGameLoadingStart();
     cgGameLoadingStop();
     cgGameplayStart();
@@ -161,6 +159,7 @@ test('CrazyGames bridge runs 5s Ad Placeholder with pause/resume when SDK is abs
     cgHappyTime();
     cgGameplayStop();
     assert.deepEqual(events, [
+      'init',
       'loadingStart',
       'loadingStop',
       'gameplayStart',
@@ -171,44 +170,52 @@ test('CrazyGames bridge runs 5s Ad Placeholder with pause/resume when SDK is abs
     const resultGranted = await cgRequestRewardedAd(
       () => {
         called = true;
+        callOrder.push('reward');
       },
       undefined,
       {
-        onBeforeStart: () => {
-          adStarted = true;
-        },
-        onComplete: () => {
-          completed = true;
-        },
+        onBeforeStart: () => callOrder.push('pause'),
+        onAdStarted: () => callOrder.push('mute'),
+        onComplete: () => callOrder.push('complete'),
       },
     );
     assert.equal(resultGranted, true);
     assert.equal(called, true);
-    assert.equal(adStarted, true);
-    assert.equal(completed, true);
-    assert.equal(getPlaceholderAdState().active, false, 'Placeholder must never show when real SDK is present');
+    assert.deepEqual(callOrder, ['pause', 'requestAd', 'mute', 'complete', 'reward']);
 
-    // When adError fires, onSuccess does NOT fire
+    // When adError fires, onSuccess does NOT fire and onAdStarted does NOT fire
+    resetCrazyGamesBridgeStateForTests();
     let deniedCalled = false;
+    let errorMuted = false;
     (globalThis as { window?: unknown }).window = {
       CrazyGames: {
         SDK: {
+          environment: 'crazygames',
           ad: {
             requestAd: (
               _type: 'midgame' | 'rewarded',
               callbacks?: { adError?: (err?: unknown) => void },
             ) => {
-              callbacks?.adError?.('adblock');
+              callbacks?.adError?.({ code: 'adblock' });
             },
           },
         },
       },
     };
-    const resultDenied = await cgRequestRewardedAd(() => {
-      deniedCalled = true;
-    });
+    const resultDenied = await cgRequestRewardedAd(
+      () => {
+        deniedCalled = true;
+      },
+      undefined,
+      {
+        onAdStarted: () => {
+          errorMuted = true;
+        },
+      },
+    );
     assert.equal(resultDenied, false);
     assert.equal(deniedCalled, false);
+    assert.equal(errorMuted, false);
   } finally {
     resetCrazyGamesBridgeStateForTests();
     if (originalWindow === undefined) {

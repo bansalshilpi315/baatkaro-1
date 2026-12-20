@@ -48,7 +48,7 @@ test('Samyak is registered in the 10-playable roster (slot #9) with 185 HP, /aud
     getAttackTiming(cmpFather.fighters[0]).damage >= getAttackTiming(cmpFather.fighters[1]).damage,
     'Father Roy Dolphus must remain stronger than Samyak',
   );
-  assert.equal(samyak.special.shortLabel, 'LAXMIKANT SLAM');
+  assert.equal(samyak.special.shortLabel, 'POLITY SLAM');
   assert.equal(samyak.special.id, 'laxmikant_slam');
   assert.equal(samyak.special.cooldown, 3.5);
   assert.equal(samyak.superName, 'MISSION IAS: BEAST MODE');
@@ -59,7 +59,7 @@ test('Samyak is registered in the 10-playable roster (slot #9) with 185 HP, /aud
   assert.equal(SAMYAK_DUMBBELL_COUNT, 6);
 });
 
-test('Samyak LAXMIKANT SLAM hurls a spinning red Polity book projectile for 11%-13% maxHP with 3.5s cooldown', () => {
+test('Samyak POLITY SLAM hurls a spinning red Polity book projectile for 11%-13% maxHP with 3.5s cooldown', () => {
   const state = createMatchState('samyak', 'sheru', true);
   const [samyak, sheru] = state.fighters;
   samyak.x = -2.2;
@@ -75,8 +75,8 @@ test('Samyak LAXMIKANT SLAM hurls a spinning red Polity book projectile for 11%-
   assert.equal(samyak.action, 'special');
   assert.equal(samyak.specialCooldown, 3.5);
   assert.ok(
-    triggerEvents.some((e) => e.type === 'special' && e.word === 'LAXMIKANT SLAM!'),
-    'LAXMIKANT SLAM must emit LAXMIKANT SLAM! callout on activation',
+    triggerEvents.some((e) => e.type === 'special' && e.word === 'POLITY SLAM!'),
+    'POLITY SLAM must emit POLITY SLAM! callout on activation',
   );
 
   let sawPolityProj = false;
@@ -88,7 +88,7 @@ test('Samyak LAXMIKANT SLAM hurls a spinning red Polity book projectile for 11%-
     }
   }
 
-  assert.ok(sawPolityProj, 'LAXMIKANT SLAM must spawn a spinning polity textbook projectile');
+  assert.ok(sawPolityProj, 'POLITY SLAM must spawn a spinning polity textbook projectile');
   const dmg = startHp - sheru.hp;
   const expectedBoostedDmg = computeSignatureDamage(
     oppMaxHp,
@@ -97,9 +97,9 @@ test('Samyak LAXMIKANT SLAM hurls a spinning red Polity book projectile for 11%-
   assert.equal(dmg, expectedBoostedDmg);
   assert.ok(
     dmg > computeSignatureDamage(oppMaxHp, 1),
-    `LAXMIKANT SLAM damage (${dmg}) must be ~10% boosted over baseline`,
+    `POLITY SLAM damage (${dmg}) must be ~10% boosted over baseline`,
   );
-  assert.ok(events.some((e) => e.moveCallout === 'LAXMIKANT SLAM!'));
+  assert.ok(events.some((e) => e.moveCallout === 'POLITY SLAM!'));
 });
 
 test('Samyak MISSION IAS: BEAST MODE! choreography, signature pop-up, strict 33% maxHP cap across all 7 opponents', () => {

@@ -63,9 +63,6 @@ export const FREE_COINS_AD_REWARD = 50;
 
 export const CREATOR_ACCOUNT_ID = '@ansh_games';
 export const CREATOR_COINS = 999999;
-// Precomputed SHA-256 hex digest for reserved creator verification (never store plaintext)
-const CREATOR_PASS_SHA256_DIGEST =
-  '2babfc80344f5e6ae59232d62aa7ddc4271481705f576eb64efe57dd0e9d48b7';
 
 const RESERVED_USERNAMES = new Set<string>([CREATOR_ACCOUNT_ID, 'guest']);
 const USERNAME_PATTERN = /^[a-zA-Z0-9_@-]{3,16}$/;
@@ -541,16 +538,9 @@ export async function loginPlayerAccount(
   const normalized = format.normalized;
   const inputHash = await sha256Hex(password);
 
-  // Hidden pre-unlocked creator verification using precomputed SHA-256 digest only
+  // Reserved username cannot be used to unlock privileged progress in production builds
   if (normalized === CREATOR_ACCOUNT_ID) {
-    if (inputHash !== CREATOR_PASS_SHA256_DIGEST) {
-      return { ok: false, error: 'Invalid username or password.' };
-    }
-    const existing = readCreatorProgress(storage);
-    const profile = createCreatorProfile(existing);
-    writeCreatorProgress(profile, storage);
-    writeSession({ mode: 'account', username: CREATOR_ACCOUNT_ID }, storage);
-    return { ok: true, profile };
+    return { ok: false, error: 'Invalid username or password.' };
   }
 
   const registry = readRegistry(storage);
@@ -584,10 +574,7 @@ export async function loginPlayerAccount(
 
 export function loadActivePlayerProfile(storage?: AccountStorage | null): PlayerProfile {
   const session = readSession(storage);
-  if (session.mode === 'account' && session.username) {
-    if (session.username === CREATOR_ACCOUNT_ID) {
-      return createCreatorProfile(readCreatorProgress(storage));
-    }
+  if (session.mode === 'account' && session.username && session.username !== CREATOR_ACCOUNT_ID) {
     const registry = readRegistry(storage);
     const record = registry[session.username];
     if (record) {
