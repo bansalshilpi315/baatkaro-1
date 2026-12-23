@@ -88,7 +88,7 @@ export function VictoryScreen({
       aria-modal="true"
       aria-labelledby="breaking-bakwas-masthead"
       data-testid="victory-screen"
-      className="safe-pad-modal fixed inset-0 z-30 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-black/62 backdrop-blur-[1.5px] select-none touch-none"
+      className="safe-pad-modal fixed inset-0 z-30 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#0a0400]/74 backdrop-blur-[1.5px] select-none touch-none"
     >
       {/* 2-Column Arcade Victory / Game Over Layout over Darkened 3D Arena */}
       <div className="victory-layout mx-auto flex w-full max-w-5xl items-center justify-center gap-6 px-4 sm:gap-10 sm:px-6">
@@ -178,19 +178,19 @@ export function VictoryScreen({
             RIGHT COLUMN: WINNER ANNOUNCEMENT + ACTION PANEL
             =============================================================== */}
         <aside className="victory-action-col flex w-full max-w-[300px] flex-col items-stretch gap-3.5 text-left">
-          <div className="arcade-glass-accent rounded-2xl p-4">
+          <div className="arcade-glass-accent rounded-2xl border-2 border-[#ffe3a0]/55 p-4">
             <div
               data-testid="victory-ko-banner"
-              className="mb-1.5 inline-block rounded-lg border border-[var(--theme-primary)]/70 bg-[#dc2626] px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[0_4px_14px_rgba(220,38,38,0.45)] sm:text-sm"
+              className="mb-1.5 inline-block rounded-md border border-[#ffd000]/80 bg-gradient-to-b from-[#dc2626] to-[#991b1b] px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-[0.14em] text-[#fff2c0] shadow-[0_4px_14px_rgba(220,38,38,0.45)] sm:text-sm"
             >
               {result.finishReason === 'ko'
                 ? 'K.O.! — DAHI KHATAM!'
                 : 'TIME UP! — TIME KHATAM!'}
             </div>
-            <div className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[var(--theme-primary)] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-sm">
+            <div className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#ff9933] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] sm:text-sm">
               {announcementEyebrow}
             </div>
-            <h2 className="victory-winner-title news-stroke mt-0.5 py-0.5 font-display text-4xl font-bold uppercase leading-[1.12] tracking-wide text-white sm:text-5xl">
+            <h2 className="victory-winner-title news-stroke mt-0.5 py-0.5 font-display text-4xl font-bold uppercase italic leading-[1.12] tracking-wide text-[#ffe3a0] [text-shadow:3px_3px_0_#4a1400] sm:text-5xl">
               {announcementTitle}
             </h2>
             <div className="mt-1.5 flex items-center gap-2 font-mono-num text-xs font-bold uppercase tracking-wider text-white/80">

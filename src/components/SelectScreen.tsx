@@ -351,18 +351,18 @@ export function SelectScreen({
           data-testid="p1-roster-panel"
           className="select-strip arcade-glass-accent pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col rounded-2xl p-2 sm:w-[228px]"
         >
-          <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
+          <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-[#ff9933]/35 pb-1">
             <span
               className="flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider"
               style={{
-                backgroundColor: 'var(--theme-primary)',
-                color: 'var(--theme-text-on-primary)',
+                backgroundColor: '#ff9933',
+                color: '#1a0802',
               }}
             >
               {!canPickP1 && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
               <span className="truncate">{leftTag}</span>
             </span>
-            <span className="shrink-0 font-mono-num text-[11px] font-bold text-[var(--theme-primary)]">
+            <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#ffe3a0]">
               HP {p1Cfg.maxHp}
             </span>
           </div>
@@ -403,19 +403,19 @@ export function SelectScreen({
                     locked ? ` (Locked, ${unlockCost} coins or ${adProg.watched}/${requiredAds} ads)` : ''
                   }`}
                   aria-pressed={selected}
-                  className={`select-fighter-btn flex min-h-[54px] shrink-0 items-center gap-2 rounded-xl border px-2 py-1 text-left transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-white ${
+                  className={`select-fighter-btn flex min-h-[54px] shrink-0 items-center gap-2 rounded-lg border-2 px-2 py-1 text-left transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-white ${
                     selected
-                      ? 'border-[var(--theme-primary)] bg-gradient-to-r from-[#dc2626]/90 to-[#991b1b]/85 shadow-[0_0_16px_var(--theme-glow)]'
+                      ? 'border-[#ff9933] bg-gradient-to-r from-[#ea580c]/92 to-[#7c2d12]/88 shadow-[0_0_16px_rgba(255,153,51,0.55)]'
                       : canPickP1
-                        ? 'cursor-pointer border-white/12 bg-white/5 hover:border-[var(--theme-primary)] hover:bg-white/10'
-                        : 'cursor-not-allowed border-white/10 bg-black/30 opacity-65'
+                        ? 'cursor-pointer border-[#ffe3a0]/22 bg-[#180c06]/68 hover:border-[#ff9933]/85 hover:bg-[#2b150a]/80'
+                        : 'cursor-not-allowed border-white/10 bg-black/35 opacity-65'
                   }`}
                 >
                   <div className="relative shrink-0">
                     <FighterPortrait
                       id={f.id}
                       alt={f.name}
-                      className={`select-fighter-avatar h-10 w-10 shrink-0 rounded-lg border border-black/60 object-cover sm:h-11 sm:w-11 ${
+                      className={`select-fighter-avatar h-10 w-10 shrink-0 rounded-md border border-[#ffe3a0]/45 object-cover sm:h-11 sm:w-11 ${
                         locked ? 'grayscale opacity-70' : ''
                       }`}
                     />
@@ -427,10 +427,10 @@ export function SelectScreen({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="select-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase leading-[1.2] text-white sm:text-base">
+                      <span className="select-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase italic leading-[1.2] text-[#fff2c0] sm:text-base">
                         {SHORT_NAMES[f.id]}
                       </span>
-                      <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#fde047]/90">
+                      <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#ffe3a0]/90">
                         {f.maxHp}
                       </span>
                     </div>
@@ -447,7 +447,7 @@ export function SelectScreen({
                         </span>
                       </div>
                     ) : (
-                      <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#fef08a] sm:text-[11px]">
+                      <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#fed7aa] sm:text-[11px]">
                         {f.special.shortLabel}
                       </div>
                     )}
@@ -457,17 +457,17 @@ export function SelectScreen({
             })}
           </div>
 
-          <div className="select-strip-footer mt-1.5 shrink-0 border-t border-white/15 pt-1.5 text-[10px] leading-tight text-[#e7e5e4]">
+          <div className="select-strip-footer mt-1.5 shrink-0 border-t border-[#ffe3a0]/20 pt-1.5 text-[10px] leading-tight text-[#f2e2b8]">
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate font-bold uppercase text-[#facc15]">{p1Cfg.name}</span>
+              <span className="truncate font-bold uppercase text-[#ff9933]">{p1Cfg.name}</span>
               {!canPickP1 && (
                 <span className="shrink-0 text-[9px] font-bold uppercase text-[#a8a29e]">
                   HOST PICKS
                 </span>
               )}
             </div>
-            <div className="mt-0.5 truncate text-[#d6d3d1]">
-              <strong className="text-white">[E]</strong> {p1Cfg.special.name}
+            <div className="mt-0.5 truncate text-[#f2e2b8]/80">
+              <strong className="text-[#ffe3a0]">[E]</strong> {p1Cfg.special.name}
             </div>
           </div>
         </aside>
@@ -476,10 +476,9 @@ export function SelectScreen({
         <div className="select-center-col flex min-w-0 flex-1 flex-col items-center justify-between self-stretch py-2">
           <div className="flex flex-col items-center gap-1">
             <div
-              className="select-vs-badge inline-block -skew-x-12 rounded-lg border border-white/30 bg-gradient-to-br from-[#dc2626] to-[#991b1b] px-4 py-0.5 font-display text-2xl font-extrabold italic tracking-widest text-white sm:text-3xl"
-              style={{ boxShadow: '0 8px 22px rgba(0,0,0,0.55), 0 0 18px var(--theme-glow)' }}
+              className="select-vs-badge inline-block px-3 py-0.5 font-display text-4xl font-black italic tracking-widest text-[#ff5a1a] [text-shadow:4px_4px_0_#0a0400,0_0_22px_rgba(255,90,26,0.55)] sm:text-5xl"
             >
-              <span className="inline-block skew-x-12">VS</span>
+              VS
             </div>
             {isOnline && (
               <div className="arcade-glass rounded-full border border-[#4ade80]/60 px-3 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#86efac] sm:text-xs">
@@ -583,22 +582,19 @@ export function SelectScreen({
             )}
 
             <div className="flex w-full items-center justify-between gap-2">
-              <div
-                className="select-nameplate arcade-glass min-w-0 rounded-xl border-l-4 px-2.5 py-1"
-                style={{ borderLeftColor: 'var(--theme-primary)' }}
-              >
-                <div className="select-nameplate-title truncate py-0.5 pr-2 font-display text-base font-bold uppercase leading-[1.18] text-white sm:text-lg">
+              <div className="select-nameplate fk-plate-p1 min-w-0 px-3 py-1.5 pr-5">
+                <div className="select-nameplate-title truncate py-0.5 pr-1 font-display text-base font-bold uppercase italic leading-[1.12] text-[#fff2c0] sm:text-xl">
                   {p1Cfg.name}
                 </div>
-                <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[var(--theme-primary)]">
+                <div className="select-nameplate-sub truncate text-[10px] font-bold uppercase tracking-wider text-[#ff9933]">
                   {p1Cfg.titleBadge}
                 </div>
               </div>
-              <div className="select-nameplate arcade-glass min-w-0 rounded-xl border-r-4 border-r-[#ef4444] px-2.5 py-1 text-right">
-                <div className="select-nameplate-title truncate py-0.5 pr-2 font-display text-base font-bold uppercase leading-[1.18] text-white sm:text-lg">
+              <div className="select-nameplate fk-plate-p2 min-w-0 px-3 py-1.5 pl-5 text-right">
+                <div className="select-nameplate-title truncate py-0.5 pl-1 font-display text-base font-bold uppercase italic leading-[1.12] text-[#fff2c0] sm:text-xl">
                   {isEndless ? 'RANDOM CHALLENGERS' : p2Cfg.name}
                 </div>
-                <div className="select-nameplate-sub truncate text-[10px] font-semibold text-[#fda4af]">
+                <div className="select-nameplate-sub truncate text-[10px] font-bold uppercase tracking-wider text-[#60b4ff]">
                   {isEndless ? `BEST STREAK: ${endgameState.endlessBestStreak}` : p2Cfg.titleBadge}
                 </div>
               </div>
@@ -656,13 +652,13 @@ export function SelectScreen({
         ) : (
           <aside
             data-testid="p2-roster-panel"
-            className="select-strip arcade-glass pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col rounded-2xl border border-[#ef4444]/60 p-2 shadow-[0_14px_34px_rgba(0,0,0,0.6),0_0_20px_rgba(239,68,68,0.2)] sm:w-[228px]"
+            className="select-strip arcade-glass pointer-events-auto flex h-full max-h-full min-h-0 w-[172px] shrink-0 flex-col rounded-2xl border-2 border-[#2e9bff]/65 p-2 shadow-[0_14px_34px_rgba(0,0,0,0.65),0_0_20px_rgba(46,155,255,0.22)] sm:w-[228px]"
           >
-            <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-white/15 pb-1">
-              <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#fda4af]">
+            <div className="select-strip-header mb-1.5 flex shrink-0 items-center justify-between gap-1 border-b border-[#2e9bff]/35 pb-1">
+              <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#93d0ff]">
                 HP {p2Cfg.maxHp}
               </span>
-              <span className="flex items-center gap-1 truncate rounded-md bg-[#dc2626] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-white">
+              <span className="flex items-center gap-1 truncate rounded-md bg-[#2e9bff] px-1.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#041326]">
                 {!canPickP2 && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
                 <span className="truncate">{rightTag}</span>
               </span>
@@ -689,29 +685,29 @@ export function SelectScreen({
                     }}
                     aria-label={`Select ${isOnline ? 'Player 2' : 'CPU Opponent'} ${f.name} (${f.maxHp} HP)`}
                     aria-pressed={selected}
-                    className={`select-fighter-btn flex min-h-[54px] shrink-0 flex-row-reverse items-center gap-2 rounded-xl border px-2 py-1 text-right transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-white ${
+                    className={`select-fighter-btn flex min-h-[54px] shrink-0 flex-row-reverse items-center gap-2 rounded-lg border-2 px-2 py-1 text-right transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-white ${
                       selected
-                        ? 'border-[#ef4444] bg-gradient-to-l from-[#dc2626]/90 to-[#7f1d1d]/85 shadow-[0_0_16px_rgba(239,68,68,0.4)]'
+                        ? 'border-[#2e9bff] bg-gradient-to-l from-[#1d4ed8]/92 to-[#0f2b66]/88 shadow-[0_0_16px_rgba(46,155,255,0.52)]'
                         : canPickP2
-                          ? 'cursor-pointer border-white/12 bg-white/5 hover:border-[#ef4444]/75 hover:bg-white/10'
-                          : 'cursor-not-allowed border-white/10 bg-black/30 opacity-65'
+                          ? 'cursor-pointer border-[#ffe3a0]/22 bg-[#180c06]/68 hover:border-[#2e9bff]/85 hover:bg-[#101c30]/80'
+                          : 'cursor-not-allowed border-white/10 bg-black/35 opacity-65'
                     }`}
                   >
                     <FighterPortrait
                       id={f.id}
                       alt={f.name}
-                      className="select-fighter-avatar h-10 w-10 shrink-0 rounded-lg border border-black/60 object-cover sm:h-11 sm:w-11"
+                      className="select-fighter-avatar h-10 w-10 shrink-0 rounded-md border border-[#93d0ff]/45 object-cover sm:h-11 sm:w-11"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#fda4af]/90">
+                        <span className="shrink-0 font-mono-num text-[9px] font-bold text-[#93d0ff]/90">
                           {f.maxHp}
                         </span>
-                        <span className="select-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase leading-[1.2] text-white sm:text-base">
+                        <span className="select-fighter-name truncate py-0.5 pr-1.5 font-display text-sm font-bold uppercase italic leading-[1.2] text-[#fff2c0] sm:text-base">
                           {SHORT_NAMES[f.id]}
                         </span>
                       </div>
-                      <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#fecdd3] sm:text-[11px]">
+                      <div className="select-fighter-special mt-0.5 truncate text-[10px] font-semibold text-[#bfdbfe] sm:text-[11px]">
                         {f.special.shortLabel}
                       </div>
                     </div>
@@ -720,7 +716,7 @@ export function SelectScreen({
               })}
             </div>
 
-            <div className="select-strip-footer mt-1.5 shrink-0 border-t border-white/15 pt-1.5 text-right text-[10px] leading-tight text-[#e7e5e4]">
+            <div className="select-strip-footer mt-1.5 shrink-0 border-t border-[#ffe3a0]/20 pt-1.5 text-right text-[10px] leading-tight text-[#f2e2b8]">
               <div className="flex items-center justify-between gap-1">
                 {!canPickP2 ? (
                   <span className="shrink-0 text-[9px] font-bold uppercase text-[#a8a29e]">
@@ -729,9 +725,9 @@ export function SelectScreen({
                 ) : (
                   <span />
                 )}
-                <span className="truncate font-bold uppercase text-[#fb7185]">{p2Cfg.name}</span>
+                <span className="truncate font-bold uppercase text-[#60b4ff]">{p2Cfg.name}</span>
               </div>
-              <div className="mt-0.5 truncate text-[#d6d3d1]">{p2Cfg.special.name}</div>
+              <div className="mt-0.5 truncate text-[#f2e2b8]/80">{p2Cfg.special.name}</div>
             </div>
           </aside>
         )}
@@ -860,9 +856,9 @@ export function SelectScreen({
               data-start="true"
               data-testid={isEndless ? 'start-endless-btn' : 'start-normal-btn'}
               onClick={onStartFight}
-              className="select-fight-btn flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-white/35 bg-gradient-to-r from-[#dc2626] via-[#ef4444] to-[#dc2626] px-5 py-1.5 font-display text-xl font-extrabold uppercase italic tracking-wider text-white shadow-[0_8px_24px_rgba(220,38,38,0.5),0_0_16px_var(--theme-glow)] transition-transform hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-white sm:px-7 sm:text-2xl"
+              className="select-fight-btn cta-pulse flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border-2 border-[#fff2c0] bg-gradient-to-b from-[#ffb84a] via-[#f97316] to-[#e05a00] px-5 py-1.5 font-display text-xl font-black uppercase italic tracking-[0.08em] text-[#2a0900] shadow-[0_8px_24px_rgba(224,90,0,0.55)] transition-transform hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-white sm:px-8 sm:text-2xl"
             >
-              <Swords className="h-4 w-4 text-[var(--theme-primary)] sm:h-5 sm:w-5" aria-hidden="true" />
+              <Swords className="h-4 w-4 text-[#2a0900] sm:h-5 sm:w-5" aria-hidden="true" />
               <span>{isEndless ? 'START ENDLESS!' : 'FIGHT!'}</span>
               {isEndless && (
                 <span

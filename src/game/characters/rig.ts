@@ -288,7 +288,8 @@ export function animateFighterRig(
   hideHandProp = false,
   superOverride?: SuperRigOverride,
 ): void {
-  const alpha = 1 - Math.exp(-18 * Math.max(dt, 0.008));
+  const safeDt = Math.min(Math.max(dt, 0), 0.05);
+  const alpha = 1 - Math.exp(-20 * safeDt);
 
   // Position fighter on 2.5D plane (or 3D XZ orbit during Utkarsh's Lightning Orbit Blitz)
   const orbitZ = superOverride?.orbitZ ?? 0;
@@ -304,7 +305,7 @@ export function animateFighterRig(
       ? Math.PI * 0.42
       : -Math.PI * 0.42;
   rig.bodyGroup.rotation.y = isOrbiting
-    ? lerpAngleShortest(rig.bodyGroup.rotation.y, targetYaw, 1 - Math.exp(-26 * Math.max(dt, 0.008)))
+    ? lerpAngleShortest(rig.bodyGroup.rotation.y, targetYaw, 1 - Math.exp(-26 * safeDt))
     : lerpAngle(rig.bodyGroup.rotation.y, targetYaw, alpha);
 
   // Squash & stretch
@@ -458,7 +459,7 @@ export function animateFighterRig(
     pelvisRotX -= 0.08 * recoil;
   }
 
-  let jointAlpha = 1 - Math.exp(-pose.snapRate * Math.max(dt, 0.008));
+  let jointAlpha = 1 - Math.exp(-pose.snapRate * safeDt);
   const atkProgress =
     state.actionDuration > 0 ? Math.min(1, state.actionTimer / state.actionDuration) : 0;
 
@@ -518,7 +519,7 @@ export function animateFighterRig(
         lShZ = -0.52;
         lElbX = -1.35;
       } else if (t < 3.0) {
-        jointAlpha = 1 - Math.exp(-32 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-32 * safeDt);
         const flurryOsc = Math.sin((t - 1.0) * 38);
         pelvisY = basePelvisY - 0.07;
         torsoRotX = 0.24;
@@ -537,7 +538,7 @@ export function animateFighterRig(
         lKneeX = 0.34;
         rKneeX = 0.26;
       } else if (t < 4.05) {
-        jointAlpha = 1 - Math.exp(-24 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-24 * safeDt);
         const isWindup = t < 3.42;
         const wind = isWindup ? (t - 3.0) / 0.42 : 1;
         const swing = isWindup ? 0 : Math.min(1, (t - 3.42) / 0.26);
@@ -552,7 +553,7 @@ export function animateFighterRig(
         lShZ = -0.48;
         lElbX = -1.15;
       } else if (t < 5.5) {
-        jointAlpha = 1 - Math.exp(-18 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-18 * safeDt);
         pelvisY = 0.38;
         pelvisRotX = -Math.PI * 0.43;
         pelvisRotZ = 0.22;
@@ -586,7 +587,7 @@ export function animateFighterRig(
           lElbX = -1.25;
         }
       } else {
-        jointAlpha = 1 - Math.exp(-20 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-20 * safeDt);
         const snapped = t >= 6.15;
         const snapBounce = snapped ? Math.exp(-(t - 6.15) * 6.5) : 0;
         pelvisY = basePelvisY + 0.04 + snapBounce * 0.08;
@@ -1264,7 +1265,7 @@ export function animateFighterRig(
         rKneeX = 0.42;
       } else if (t < 4.35) {
         // Rapid alternating two-hand forward thrusts firing 14 golden laddoos -> double-palm Mega Laddoo launch!
-        jointAlpha = 1 - Math.exp(-30 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-30 * safeDt);
         const isMegaPush = t >= 3.98;
         const volleyOsc = Math.sin((t - 2.5) * 28);
         const rightThrust = isMegaPush ? 1 : Math.max(0, volleyOsc);
@@ -1407,7 +1408,7 @@ export function animateFighterRig(
         rKneeX = 0.16;
       } else if (t < 4.65) {
         // Dual-palm forward/downward thrust launching barrage -> authoritative downward Master Stamp slam at 4.35s!
-        jointAlpha = 1 - Math.exp(-24 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-24 * safeDt);
         const isMasterSlam = t >= 4.25;
         const volley = Math.sin((t - 2.8) * 16) * 0.12;
         pelvisY = basePelvisY + 0.02;
@@ -1540,7 +1541,7 @@ export function animateFighterRig(
         rKneeX = 0.18 * flexIn;
       } else if (t < 3.5) {
         // Phase 2: Summon orbital UPSC books & dumbbells (1.8-2.22s) -> explosive homing volley (2.22-3.5s)
-        jointAlpha = 1 - Math.exp(-24 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-24 * safeDt);
         const isVolley = t >= 2.22;
         const volleyWave = Math.sin((t - 2.22) * 18) * 0.16;
         pelvisY = basePelvisY - 0.04;
@@ -1570,7 +1571,7 @@ export function animateFighterRig(
         rKneeX = 0.22;
       } else if (t < 4.1) {
         // Phase 3a: Explosive superhero leap -> meteoric right-fist ground-slam dive!
-        jointAlpha = 1 - Math.exp(-28 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-28 * safeDt);
         const isDive = t >= 3.86;
         pelvisY = basePelvisY - 0.02;
         pelvisRotX = isDive ? 0.32 : -0.14;
@@ -1589,7 +1590,7 @@ export function animateFighterRig(
         rKneeX = isDive ? 0.35 : 0.62;
       } else if (t < 4.35) {
         // Phase 3b: Iconic 3-point superhero ground-slam landing crouch!
-        jointAlpha = 1 - Math.exp(-26 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-26 * safeDt);
         const riseT = Math.min(1, (t - 4.1) / 0.25);
         pelvisY = basePelvisY - 0.34 * (1 - riseT * 0.65);
         pelvisRotX = 0.28 * (1 - riseT * 0.6);
@@ -1708,7 +1709,7 @@ export function animateFighterRig(
         rHipX = 0.1 * p;
         rKneeX = 0.16 * p;
       } else if (t < 3.0) {
-        jointAlpha = 1 - Math.exp(-26 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-26 * safeDt);
         const wave = Math.sin((t - 1.1) * 19);
         pelvisY = basePelvisY - 0.05;
         pelvisRotX = 0.06;
@@ -1727,7 +1728,7 @@ export function animateFighterRig(
         rKneeX = 0.24;
       } else if (t < 3.62) {
         // Acrobatic airborne Last-Bench flying strike!
-        jointAlpha = 1 - Math.exp(-28 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-28 * safeDt);
         const leapP = (t - 3.0) / 0.62;
         pelvisY = basePelvisY;
         pelvisRotX = -0.16 + leapP * 0.36;
@@ -1811,7 +1812,7 @@ export function animateFighterRig(
         rShZ = 0.45;
         rElbX = -1.2;
       } else if (atkProgress < 0.74) {
-        jointAlpha = 1 - Math.exp(-30 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-30 * safeDt);
         const barrageT = (atkProgress - 0.16) / 0.58;
         const piston = Math.sin(barrageT * Math.PI * 6);
         // Body rotated completely horizontal in mid-air parallel to ground!
@@ -1887,7 +1888,7 @@ export function animateFighterRig(
         rKneeX = 0.36;
       } else if (t < 2.1) {
         // Phase 2: Mid-air leap raising the 10KG backpack high overhead with BOTH hands!
-        jointAlpha = 1 - Math.exp(-26 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-26 * safeDt);
         const leapT = Math.min(1, (t - 1.4) / 0.38);
         pelvisY = basePelvisY + 0.04;
         pelvisRotX = -0.12 * leapT;
@@ -1908,7 +1909,7 @@ export function animateFighterRig(
         rKneeX = 0.72;
       } else if (t < 2.56) {
         // Phase 3a: Explosive downward overhead bag slam!
-        jointAlpha = 1 - Math.exp(-32 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-32 * safeDt);
         const slamT = Math.min(1, (t - 2.1) / 0.24);
         pelvisX = 0.22 * slamT;
         pelvisY = basePelvisY - 0.16 * slamT;
@@ -1964,7 +1965,7 @@ export function animateFighterRig(
       torsoRotY = 0;
       headRotY = 0;
       if (atkProgress < 0.28) {
-        jointAlpha = 1 - Math.exp(-26 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-26 * safeDt);
         const upT = atkProgress / 0.28;
         pelvisY = basePelvisY + 0.08 * upT;
         pelvisRotX = -0.18 * upT;
@@ -1980,7 +1981,7 @@ export function animateFighterRig(
         rShZ = 0.35;
         rElbX = -1.25;
       } else if (atkProgress < 0.74) {
-        jointAlpha = 1 - Math.exp(-30 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-30 * safeDt);
         const diveT = Math.min(1, (atkProgress - 0.28) / 0.24);
         // Diagonal lightning bolt dive straight toward opponent!
         pelvisX = 0.18 * diveT;
@@ -2057,7 +2058,7 @@ export function animateFighterRig(
         rKneeX = 0.24;
       } else if (t < 3.06) {
         // Phase 2: Low aerodynamic anime lightning hyper-sprint around opponent!
-        jointAlpha = 1 - Math.exp(-32 * Math.max(dt, 0.008));
+        jointAlpha = 1 - Math.exp(-32 * safeDt);
         const stride = Math.sin((t - 1.7) * 48);
         pelvisY = basePelvisY - 0.1;
         pelvisRotX = 0.18;
@@ -2133,7 +2134,7 @@ export function animateFighterRig(
     rHipY = 0;
     lKneeX = 0.12;
     rKneeX = 0.12;
-    jointAlpha = 1 - Math.exp(-32 * Math.max(dt, 0.008));
+    jointAlpha = 1 - Math.exp(-32 * safeDt);
   }
 
   rig.pelvis.position.z = lerpAngle(rig.pelvis.position.z, pelvisX, jointAlpha);

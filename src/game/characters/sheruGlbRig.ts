@@ -730,232 +730,233 @@ export function computeSheruFallbackMotion(
   const dropR = tPoseArmDropRad;
 
   // Base Boxer's Fighting Guard pose (used for idle and as smooth return base for attacks)
-  const breathe = Math.sin(elapsed * 3.8 + state.slot * 1.4);
-  const guardBounce = Math.sin(elapsed * 7.6 + state.slot * 1.4);
+  const rawPhase = ((elapsed * 1.65 + state.slot * 0.37) % 1 + 1) % 1;
+  const bouncePulse = rawPhase < 0.5 ? rawPhase * 2 : 2 - rawPhase * 2;
+  const bounceSmooth = bouncePulse * bouncePulse * (3 - 2 * bouncePulse);
+  const bounce = bounceSmooth * 2 - 1;
+  const breathe = Math.sin(elapsed * 3.6 + state.slot * 1.4);
 
   const applyBoxerGuard = () => {
-    pose.posY = -0.04 + guardBounce * 0.014;
-    setBoneTarget(bones, 'hips', 0.04, -0.16, 0);
-    setBoneTarget(bones, 'spine', 0.12 + breathe * 0.035, -0.14, 0);
-    setBoneTarget(bones, 'chest', 0.05 + breathe * 0.025, -0.08, 0);
-    setBoneTarget(bones, 'head', -0.06 - breathe * 0.02, 0.34, 0);
+    pose.posY = -0.055 + bounce * 0.018;
+    setBoneTarget(bones, 'hips', 0.05, -0.2, 0.015 * bounce);
+    setBoneTarget(bones, 'spine', 0.14 + breathe * 0.025, -0.18 + bounce * 0.025, 0);
+    setBoneTarget(bones, 'chest', 0.06 + breathe * 0.02, -0.1, 0);
+    setBoneTarget(bones, 'head', -0.08 - breathe * 0.015, 0.42, 0);
 
-    // Lead (left) & rear (right) upper arms angled forward/down, forearms bent up to chin/chest guard!
-    setBoneTarget(bones, 'leftUpperArm', -0.78 + breathe * 0.05, 0.12, 0.28 + dropL);
-    setBoneTarget(bones, 'leftForeArm', -1.42 + breathe * 0.06, 0, -0.34);
-    setBoneTarget(bones, 'rightUpperArm', -0.62 - breathe * 0.04, -0.12, -0.26 + dropR);
-    setBoneTarget(bones, 'rightForeArm', -1.56 - breathe * 0.05, 0, 0.36);
+    // Lead (left) & rear (right) upper arms angled forward/down, forearms tucked high guarding chin/cheek
+    setBoneTarget(bones, 'leftUpperArm', -0.84 + bounce * 0.04, 0.14, 0.24 + dropL);
+    setBoneTarget(bones, 'leftForeArm', -1.52 - bounce * 0.03, 0, -0.36);
+    setBoneTarget(bones, 'rightUpperArm', -0.68 - bounce * 0.04, -0.14, -0.22 + dropR);
+    setBoneTarget(bones, 'rightForeArm', -1.62 + bounce * 0.03, 0, 0.38);
 
-    // Athletic slight knee bend fighting stance
-    setBoneTarget(bones, 'leftThigh', -0.32, 0.06, 0.06);
-    setBoneTarget(bones, 'leftShin', 0.44, 0, 0);
-    setBoneTarget(bones, 'rightThigh', 0.22, -0.08, -0.06);
-    setBoneTarget(bones, 'rightShin', 0.36, 0, 0);
+    // Wide grounded athletic fighting stance
+    setBoneTarget(bones, 'leftThigh', -0.38, 0.08, 0.08);
+    setBoneTarget(bones, 'leftShin', 0.52 - bounce * 0.04, 0, 0);
+    setBoneTarget(bones, 'rightThigh', 0.28, -0.1, -0.08);
+    setBoneTarget(bones, 'rightShin', 0.44 + bounce * 0.04, 0, 0);
   };
 
   applyBoxerGuard();
 
   switch (state.action) {
     case 'idle': {
-      pose.blendRate = 12;
+      pose.blendRate = 18;
       break;
     }
 
     case 'crouch': {
-      pose.blendRate = 18;
-      pose.posY = -0.22;
-      setBoneTarget(bones, 'hips', 0.14, -0.18, 0);
-      setBoneTarget(bones, 'spine', 0.28, -0.12, 0);
-      setBoneTarget(bones, 'head', -0.18, 0.26, 0);
-      setBoneTarget(bones, 'leftUpperArm', -0.88, 0.15, 0.22 + dropL);
-      setBoneTarget(bones, 'leftForeArm', -1.55, 0, -0.38);
-      setBoneTarget(bones, 'rightUpperArm', -0.76, -0.15, -0.22 + dropR);
-      setBoneTarget(bones, 'rightForeArm', -1.62, 0, 0.38);
-      setBoneTarget(bones, 'leftThigh', -0.82, 0.08, 0.1);
-      setBoneTarget(bones, 'leftShin', 1.24, 0, 0);
-      setBoneTarget(bones, 'rightThigh', -0.58, -0.08, -0.1);
-      setBoneTarget(bones, 'rightShin', 1.18, 0, 0);
+      pose.blendRate = 26;
+      pose.posY = -0.25;
+      setBoneTarget(bones, 'hips', 0.16, -0.2, 0);
+      setBoneTarget(bones, 'spine', 0.3, -0.14, 0);
+      setBoneTarget(bones, 'head', -0.2, 0.28, 0);
+      setBoneTarget(bones, 'leftUpperArm', -0.92, 0.16, 0.2 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.6, 0, -0.38);
+      setBoneTarget(bones, 'rightUpperArm', -0.8, -0.16, -0.2 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.68, 0, 0.38);
+      setBoneTarget(bones, 'leftThigh', -0.88, 0.09, 0.11);
+      setBoneTarget(bones, 'leftShin', 1.32, 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.64, -0.09, -0.11);
+      setBoneTarget(bones, 'rightShin', 1.24, 0, 0);
       break;
     }
 
     case 'block': {
-      pose.blendRate = 22;
-      pose.posY = -0.09;
-      pose.posZ = -0.08;
-      setBoneTarget(bones, 'spine', 0.16, -0.08, 0);
+      pose.blendRate = 32;
+      pose.posY = -0.11;
+      pose.posZ = -0.09;
+      setBoneTarget(bones, 'spine', 0.18, -0.1, 0);
       setBoneTarget(bones, 'chest', 0.08, 0, 0);
-      setBoneTarget(bones, 'head', 0.08, 0.12, 0);
-      // Tight high boxing shell guarding face
-      setBoneTarget(bones, 'leftUpperArm', -1.18, 0.24, 0.14 + dropL);
-      setBoneTarget(bones, 'leftForeArm', -1.68, 0, -0.46);
-      setBoneTarget(bones, 'rightUpperArm', -1.18, -0.24, -0.14 + dropR);
-      setBoneTarget(bones, 'rightForeArm', -1.68, 0, 0.46);
-      setBoneTarget(bones, 'leftThigh', -0.42, 0.05, 0.08);
-      setBoneTarget(bones, 'leftShin', 0.58, 0, 0);
-      setBoneTarget(bones, 'rightThigh', 0.28, -0.05, -0.08);
-      setBoneTarget(bones, 'rightShin', 0.46, 0, 0);
+      setBoneTarget(bones, 'head', 0.1, 0.12, 0);
+      // Tight high boxing shell guarding face & chin
+      setBoneTarget(bones, 'leftUpperArm', -1.24, 0.28, 0.12 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.72, 0, -0.48);
+      setBoneTarget(bones, 'rightUpperArm', -1.24, -0.28, -0.12 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.72, 0, 0.48);
+      setBoneTarget(bones, 'leftThigh', -0.48, 0.06, 0.09);
+      setBoneTarget(bones, 'leftShin', 0.64, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.34, -0.06, -0.09);
+      setBoneTarget(bones, 'rightShin', 0.52, 0, 0);
       break;
     }
 
     case 'walk': {
-      // Smooth alternating leg stride (thighs & bent knees) + opposite arm swing + forward lean
-      pose.blendRate = 16;
-      const phase = elapsed * 9.8 + state.slot * 1.1;
+      // Grounded athletic lunge stride with smooth hip-torso counter-twist & active guard sway (no skating)
+      pose.blendRate = 24;
+      const phase = elapsed * 10.6 + state.slot * 1.1;
       const stride = Math.sin(phase);
+      const pass = Math.abs(Math.cos(phase));
       const liftL = Math.max(0, -stride);
       const liftR = Math.max(0, stride);
 
-      pose.posY = -0.03 + Math.abs(Math.cos(phase)) * 0.085;
-      pose.rotX = 0.06;
+      pose.posY = -0.065 + pass * 0.055;
+      pose.rotX = 0.05;
 
-      setBoneTarget(bones, 'hips', 0.06, -stride * 0.16, Math.cos(phase) * 0.04);
-      setBoneTarget(bones, 'spine', 0.18, stride * 0.14, -Math.cos(phase) * 0.03);
+      setBoneTarget(bones, 'hips', 0.07, -stride * 0.18, Math.cos(phase) * 0.032);
+      setBoneTarget(bones, 'spine', 0.17, stride * 0.16, -Math.cos(phase) * 0.025);
       setBoneTarget(bones, 'chest', 0.06, stride * 0.12, 0);
-      setBoneTarget(bones, 'head', -0.1, -stride * 0.08, 0);
+      setBoneTarget(bones, 'head', -0.1, -stride * 0.1, 0);
 
-      // Alternating thigh swing + anatomical backward knee flexion on swing phase
-      setBoneTarget(bones, 'leftThigh', -0.12 + stride * 0.68, 0, 0.05);
-      setBoneTarget(bones, 'leftShin', 0.18 + liftL * 0.78, 0, 0);
-      setBoneTarget(bones, 'rightThigh', -0.12 - stride * 0.68, 0, -0.05);
-      setBoneTarget(bones, 'rightShin', 0.18 + liftR * 0.78, 0, 0);
+      // Wide grounded stride + bent knees + clear rear heel-lift feel
+      setBoneTarget(bones, 'leftThigh', -0.16 + stride * 0.72, 0.03, 0.07);
+      setBoneTarget(bones, 'leftShin', 0.24 + liftL * 0.78 + (1 - pass) * 0.08, 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.16 - stride * 0.72, -0.03, -0.07);
+      setBoneTarget(bones, 'rightShin', 0.24 + liftR * 0.78 + (1 - pass) * 0.08, 0, 0);
 
-      // Opposite fighter arm swing (arms stay bent & active, never hanging stiffly)
-      setBoneTarget(bones, 'leftUpperArm', -0.68 - stride * 0.52, 0.06, 0.24 + dropL);
-      setBoneTarget(bones, 'leftForeArm', -1.24 - Math.max(0, stride) * 0.25, 0, -0.22);
-      setBoneTarget(bones, 'rightUpperArm', -0.68 + stride * 0.52, -0.06, -0.24 + dropR);
-      setBoneTarget(bones, 'rightForeArm', -1.24 - Math.max(0, -stride) * 0.25, 0, 0.22);
+      // Active counter-pumping guard arms stay tucked high around chin
+      setBoneTarget(bones, 'leftUpperArm', -0.78 - stride * 0.34, 0.1, 0.22 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.42 - Math.max(0, stride) * 0.18, 0, -0.3);
+      setBoneTarget(bones, 'rightUpperArm', -0.74 + stride * 0.34, -0.1, -0.22 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.48 - Math.max(0, -stride) * 0.18, 0, 0.3);
       break;
     }
 
     case 'punch':
     case 'grab':
     case 'grab_hold': {
-      // Alternate snappy jab / cross: extend punching upperArm + foreArm straight forward,
-      // twist spine into the punch, pull opposite hand tight to guard, then smoothly return!
-      pose.blendRate = 28;
+      // Snappy coil -> explosive ease-out extension -> crisp impact hold -> smooth recovery
+      pose.blendRate = 40;
       let thrust = 0;
       if (state.action === 'grab_hold') {
-        thrust = 0.85;
-      } else if (progress < 0.28) {
-        const u = progress / 0.28;
-        thrust = u * u * (3 - 2 * u);
-      } else if (progress < 0.56) {
+        thrust = 0.88;
+      } else if (progress < 0.2) {
+        const u = progress / 0.2;
+        thrust = u >= 1 ? 1 : 1 - Math.pow(2, -9 * u);
+      } else if (progress < 0.5) {
         thrust = 1;
       } else {
-        const u = (progress - 0.56) / 0.44;
-        thrust = 1 - u * u;
+        const u = (progress - 0.5) / 0.5;
+        thrust = 1 - u * u * (3 - 2 * u);
       }
 
       const isLeftJab = state.comboStep % 2 === 1;
       const isDoubleGrab = state.action === 'grab' || state.action === 'grab_hold';
 
-      pose.posZ = 0.34 * thrust;
-      pose.posY = -0.05;
+      pose.posZ = 0.38 * thrust;
+      pose.posY = -0.065;
 
       if (isDoubleGrab) {
-        setBoneTarget(bones, 'spine', 0.22 * thrust + 0.08, 0, 0);
+        setBoneTarget(bones, 'spine', 0.24 * thrust + 0.08, 0, 0);
         setBoneTarget(bones, 'chest', 0.1 * thrust, 0, 0);
         setBoneTarget(bones, 'head', -0.1 * thrust, 0, 0);
-        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -1.52, thrust), 0.16, THREE.MathUtils.lerp(0.28, 0.12, thrust) + dropL);
-        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -0.35, thrust), 0, -0.18);
-        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -1.52, thrust), -0.16, THREE.MathUtils.lerp(-0.26, -0.12, thrust) + dropR);
-        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -0.35, thrust), 0, 0.18);
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.84, -1.56, thrust), 0.18, THREE.MathUtils.lerp(0.24, 0.1, thrust) + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.52, -0.32, thrust), 0, -0.18);
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.68, -1.56, thrust), -0.18, THREE.MathUtils.lerp(-0.22, -0.1, thrust) + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.62, -0.32, thrust), 0, 0.18);
       } else if (isLeftJab) {
         // Left Jab: twist spine right (-Y) to thrust left shoulder forward, extend left arm fully
-        setBoneTarget(bones, 'hips', 0.06, THREE.MathUtils.lerp(-0.16, -0.34, thrust), 0);
-        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.12, 0.22, thrust), THREE.MathUtils.lerp(-0.14, -0.52, thrust), 0);
-        setBoneTarget(bones, 'chest', 0.06, THREE.MathUtils.lerp(-0.08, -0.34, thrust), 0);
-        setBoneTarget(bones, 'head', -0.06, THREE.MathUtils.lerp(0.34, 0.72, thrust), 0);
+        setBoneTarget(bones, 'hips', 0.07, THREE.MathUtils.lerp(-0.2, -0.38, thrust), 0);
+        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.14, 0.26, thrust), THREE.MathUtils.lerp(-0.18, -0.58, thrust), 0);
+        setBoneTarget(bones, 'chest', 0.06, THREE.MathUtils.lerp(-0.1, -0.36, thrust), 0);
+        setBoneTarget(bones, 'head', -0.08, THREE.MathUtils.lerp(0.42, 0.78, thrust), 0);
 
-        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -1.62, thrust), 0.08, THREE.MathUtils.lerp(0.28, 0.06, thrust) + dropL);
-        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -0.05, thrust), 0, THREE.MathUtils.lerp(-0.34, -0.04, thrust));
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.84, -1.66, thrust), 0.08, THREE.MathUtils.lerp(0.24, 0.05, thrust) + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.52, -0.04, thrust), 0, THREE.MathUtils.lerp(-0.36, -0.03, thrust));
         // Opposite hand pulled tight to jaw guard
-        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -0.42, thrust), -0.15, -0.24 + dropR);
-        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -1.82, thrust), 0, 0.42);
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.68, -0.44, thrust), -0.16, -0.22 + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.62, -1.86, thrust), 0, 0.44);
       } else {
         // Right Cross: twist spine left (+Y) to drive right shoulder forward, extend right arm fully
-        setBoneTarget(bones, 'hips', 0.06, THREE.MathUtils.lerp(-0.16, 0.34, thrust), 0);
-        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.12, 0.24, thrust), THREE.MathUtils.lerp(-0.14, 0.56, thrust), 0);
-        setBoneTarget(bones, 'chest', 0.06, THREE.MathUtils.lerp(-0.08, 0.36, thrust), 0);
-        setBoneTarget(bones, 'head', -0.06, THREE.MathUtils.lerp(0.34, -0.64, thrust), 0);
+        setBoneTarget(bones, 'hips', 0.07, THREE.MathUtils.lerp(-0.2, 0.38, thrust), 0);
+        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.14, 0.28, thrust), THREE.MathUtils.lerp(-0.18, 0.62, thrust), 0);
+        setBoneTarget(bones, 'chest', 0.06, THREE.MathUtils.lerp(-0.1, 0.38, thrust), 0);
+        setBoneTarget(bones, 'head', -0.08, THREE.MathUtils.lerp(0.42, -0.68, thrust), 0);
 
-        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -1.64, thrust), -0.08, THREE.MathUtils.lerp(-0.26, -0.06, thrust) + dropR);
-        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -0.05, thrust), 0, THREE.MathUtils.lerp(0.36, 0.04, thrust));
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.68, -1.68, thrust), -0.08, THREE.MathUtils.lerp(-0.22, -0.05, thrust) + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.62, -0.04, thrust), 0, THREE.MathUtils.lerp(0.38, 0.03, thrust));
         // Opposite hand pulled tight to guard
-        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -0.45, thrust), 0.15, 0.24 + dropL);
-        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -1.82, thrust), 0, -0.42);
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.84, -0.46, thrust), 0.16, 0.22 + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.52, -1.86, thrust), 0, -0.44);
       }
 
-      // Planted wide punching stance legs
-      setBoneTarget(bones, 'leftThigh', -0.46 * thrust - 0.28 * (1 - thrust), 0.06, 0.08);
-      setBoneTarget(bones, 'leftShin', 0.56, 0, 0);
-      setBoneTarget(bones, 'rightThigh', 0.36 * thrust + 0.2 * (1 - thrust), -0.08, -0.08);
-      setBoneTarget(bones, 'rightShin', 0.42, 0, 0);
+      // Planted wide punching lunge stance legs
+      setBoneTarget(bones, 'leftThigh', -0.52 * thrust - 0.32 * (1 - thrust), 0.07, 0.09);
+      setBoneTarget(bones, 'leftShin', 0.62, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.42 * thrust + 0.24 * (1 - thrust), -0.09, -0.09);
+      setBoneTarget(bones, 'rightShin', 0.44, 0, 0);
       break;
     }
 
     case 'kick':
     case 'sweep': {
-      // Heavy Kick: lean spine back for balance, chamber knee -> snap rightThigh high forward &
-      // rightShin straight out into a powerful front/roundhouse kick, raise arms for balance!
-      pose.blendRate = 26;
+      // Heavy Kick: crisp knee chamber -> explosive whip extension -> brief hold -> smooth rechamber
+      pose.blendRate = 38;
       const isSweep = state.action === 'sweep';
 
-      // Chamber (0..0.24), Full Snap Extension (0.24..0.58), Smooth Retract (0.58..1.0)
       let lift = 0;
       let snap = 0;
-      if (progress < 0.24) {
-        const u = progress / 0.24;
+      if (progress < 0.18) {
+        const u = progress / 0.18;
         lift = u * u * (3 - 2 * u);
         snap = 0;
-      } else if (progress < 0.58) {
-        const u = Math.min(1, (progress - 0.24) / 0.16);
+      } else if (progress < 0.52) {
+        const u = Math.min(1, (progress - 0.18) / 0.12);
         lift = 1;
-        snap = u * u * (3 - 2 * u);
+        snap = u >= 1 ? 1 : 1 - Math.pow(2, -9 * u);
       } else {
-        const u = (progress - 0.58) / 0.42;
-        lift = 1 - u * u;
-        snap = Math.max(0, 1 - u * 1.6);
+        const u = (progress - 0.52) / 0.48;
+        lift = 1 - u * u * (3 - 2 * u);
+        snap = Math.max(0, 1 - u * 1.9);
       }
 
-      pose.posZ = (isSweep ? 0.28 : 0.22) * lift;
-      pose.posY = isSweep ? -0.26 * lift : -0.02 * lift;
+      pose.posZ = (isSweep ? 0.3 : 0.24) * lift;
+      pose.posY = isSweep ? -0.28 * lift : -0.02 * lift;
 
       if (isSweep) {
         // Low spinning leg sweep
-        setBoneTarget(bones, 'hips', 0.16 * lift, 0.36 * lift, 0);
-        setBoneTarget(bones, 'spine', 0.34 * lift, 0.42 * lift, -0.14 * lift);
+        setBoneTarget(bones, 'hips', 0.16 * lift, 0.38 * lift, 0);
+        setBoneTarget(bones, 'spine', 0.34 * lift, 0.44 * lift, -0.14 * lift);
         setBoneTarget(bones, 'head', -0.22 * lift, -0.52 * lift, 0);
-        setBoneTarget(bones, 'leftThigh', -0.88 * lift - 0.24 * (1 - lift), 0, 0.12);
-        setBoneTarget(bones, 'leftShin', 1.32 * lift + 0.36 * (1 - lift), 0, 0);
-        setBoneTarget(bones, 'rightThigh', THREE.MathUtils.lerp(0.22, -1.02, lift), -0.32 * snap, -0.26 * lift);
-        setBoneTarget(bones, 'rightShin', THREE.MathUtils.lerp(0.36, 0.06, snap), 0, 0);
-        setBoneTarget(bones, 'leftUpperArm', -0.45, 0, 0.82 * lift + 0.28 * (1 - lift) + dropL);
+        setBoneTarget(bones, 'leftThigh', -0.92 * lift - 0.28 * (1 - lift), 0, 0.12);
+        setBoneTarget(bones, 'leftShin', 1.38 * lift + 0.4 * (1 - lift), 0, 0);
+        setBoneTarget(bones, 'rightThigh', THREE.MathUtils.lerp(0.24, -1.04, lift), -0.34 * snap, -0.28 * lift);
+        setBoneTarget(bones, 'rightShin', THREE.MathUtils.lerp(0.38, 0.05, snap), 0, 0);
+        setBoneTarget(bones, 'leftUpperArm', -0.45, 0, 0.85 * lift + 0.26 * (1 - lift) + dropL);
         setBoneTarget(bones, 'leftForeArm', -0.85, 0, -0.2);
-        setBoneTarget(bones, 'rightUpperArm', -0.35, 0, -0.82 * lift - 0.26 * (1 - lift) + dropR);
+        setBoneTarget(bones, 'rightUpperArm', -0.35, 0, -0.85 * lift - 0.24 * (1 - lift) + dropR);
         setBoneTarget(bones, 'rightForeArm', -0.85, 0, 0.2);
       } else {
         // High martial-arts front / roundhouse kick
-        setBoneTarget(bones, 'hips', -0.14 * lift, 0.26 * lift, 0.12 * lift);
-        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.12, -0.32, lift), 0.28 * lift, -0.14 * lift);
-        setBoneTarget(bones, 'chest', -0.12 * lift, 0.18 * lift, 0);
-        setBoneTarget(bones, 'head', 0.18 * lift, -0.38 * lift, 0);
+        setBoneTarget(bones, 'hips', -0.16 * lift, 0.28 * lift, 0.14 * lift);
+        setBoneTarget(bones, 'spine', THREE.MathUtils.lerp(0.14, -0.34, lift), 0.3 * lift, -0.16 * lift);
+        setBoneTarget(bones, 'chest', -0.14 * lift, 0.2 * lift, 0);
+        setBoneTarget(bones, 'head', 0.2 * lift, -0.42 * lift, 0);
 
         // Standing left leg braced solidly
-        setBoneTarget(bones, 'leftThigh', THREE.MathUtils.lerp(-0.32, 0.1, lift), 0.12 * lift, 0.06);
-        setBoneTarget(bones, 'leftShin', THREE.MathUtils.lerp(0.44, 0.14, lift), 0, 0);
+        setBoneTarget(bones, 'leftThigh', THREE.MathUtils.lerp(-0.38, 0.12, lift), 0.14 * lift, 0.07);
+        setBoneTarget(bones, 'leftShin', THREE.MathUtils.lerp(0.52, 0.16, lift), 0, 0);
 
-        // Kicking right leg: thigh swings HIGH forward (-1.62 rad), shin chambers (+1.35) then SNAPS straight (+0.04)!
-        const chamberShin = THREE.MathUtils.lerp(0.36, 1.38, lift);
+        // Kicking right leg: thigh swings HIGH forward (-1.68 rad), shin chambers (+1.48) then SNAPS straight (+0.04)!
+        const chamberShin = THREE.MathUtils.lerp(0.4, 1.48, lift);
         const kickedShin = THREE.MathUtils.lerp(chamberShin, 0.04, snap);
-        setBoneTarget(bones, 'rightThigh', THREE.MathUtils.lerp(0.22, -1.62, lift), -0.14 * snap, -0.16 * lift);
+        setBoneTarget(bones, 'rightThigh', THREE.MathUtils.lerp(0.26, -1.68, lift), -0.14 * snap, -0.18 * lift);
         setBoneTarget(bones, 'rightShin', kickedShin, 0, 0);
 
-        // Arms flared out & raised for crisp martial-arts balance
-        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.78, -0.92, lift), 0, THREE.MathUtils.lerp(0.28, 0.78, lift) + dropL);
-        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.42, -1.05, lift), 0, -0.2);
-        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.62, -0.28, lift), 0, THREE.MathUtils.lerp(-0.26, -0.84, lift) + dropR);
-        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.56, -0.92, lift), 0, 0.2);
+        // Arms flared out as dynamic counterweight
+        setBoneTarget(bones, 'leftUpperArm', THREE.MathUtils.lerp(-0.84, -0.98, lift), 0, THREE.MathUtils.lerp(0.24, 0.82, lift) + dropL);
+        setBoneTarget(bones, 'leftForeArm', THREE.MathUtils.lerp(-1.52, -1.02, lift), 0, -0.2);
+        setBoneTarget(bones, 'rightUpperArm', THREE.MathUtils.lerp(-0.68, -0.26, lift), 0, THREE.MathUtils.lerp(-0.22, -0.88, lift) + dropR);
+        setBoneTarget(bones, 'rightForeArm', THREE.MathUtils.lerp(-1.62, -0.9, lift), 0, 0.2);
       }
       break;
     }
@@ -964,7 +965,7 @@ export function computeSheruFallbackMotion(
     case 'super': {
       // Dramatic wind-up (crouched thighs/knees, arms pulled back & wide, chest tilted back + golden aura)
       // followed by explosive double-arm forward slam/roar thrust & combo flurry!
-      pose.blendRate = 26;
+      pose.blendRate = 30;
       pose.emissiveMode = 'super_gold';
 
       const applyPowerWindup = (c: number) => {
@@ -1027,7 +1028,7 @@ export function computeSheruFallbackMotion(
           applyPowerWindup(Math.min(1, t / 0.55));
         } else if (t < 3.0) {
           // Phase 2: Rapid full-arm alternating boxing flurry!
-          pose.blendRate = 36;
+          pose.blendRate = 40;
           const osc = Math.sin((t - 1.0) * 32);
           const rPunch = Math.max(0, osc);
           const lPunch = Math.max(0, -osc);
@@ -1097,62 +1098,62 @@ export function computeSheruFallbackMotion(
 
     case 'hit':
     case 'grabbed': {
-      // Snap spine & head backward, fling both arms slightly outward, vivid red emissive flash!
-      pose.blendRate = 30;
+      // Crisp stagger snap-back + wide arms + vivid red emissive flash
+      pose.blendRate = 42;
       const recoil = Math.sin(Math.min(1, progress) * Math.PI);
-      const amt = state.action === 'grabbed' ? 0.85 : Math.max(0.42, recoil);
+      const amt = state.action === 'grabbed' ? 0.88 : Math.max(0.46, recoil);
 
-      pose.posZ = -0.2 * amt;
-      pose.rotZ = Math.sin(elapsed * 32) * 0.05 * amt;
+      pose.posZ = -0.24 * amt;
+      pose.rotZ = Math.sin(elapsed * 34) * 0.055 * amt;
       pose.emissiveMode = 'hit_red';
-      pose.emissiveIntensity = Math.max(pose.emissiveIntensity, 0.82 * amt);
+      pose.emissiveIntensity = Math.max(pose.emissiveIntensity, 0.84 * amt);
 
-      setBoneTarget(bones, 'hips', -0.1 * amt, 0, 0);
-      setBoneTarget(bones, 'spine', -0.38 * amt, 0.14 * amt, 0);
-      setBoneTarget(bones, 'chest', -0.24 * amt, 0, 0);
-      setBoneTarget(bones, 'head', -0.42 * amt, 0, Math.sin(elapsed * 28) * 0.12 * amt);
+      setBoneTarget(bones, 'hips', -0.12 * amt, 0, 0);
+      setBoneTarget(bones, 'spine', -0.42 * amt, 0.16 * amt, 0);
+      setBoneTarget(bones, 'chest', -0.26 * amt, 0, 0);
+      setBoneTarget(bones, 'head', -0.46 * amt, 0, Math.sin(elapsed * 28) * 0.12 * amt);
 
-      // Fling both arms outward & slightly back/up in recoil
-      setBoneTarget(bones, 'leftUpperArm', -0.48 * amt, -0.25 * amt, 0.92 * amt + dropL);
-      setBoneTarget(bones, 'leftForeArm', -0.55 * amt, 0, -0.15);
-      setBoneTarget(bones, 'rightUpperArm', -0.48 * amt, 0.25 * amt, -0.92 * amt + dropR);
-      setBoneTarget(bones, 'rightForeArm', -0.55 * amt, 0, 0.15);
+      // Fling both arms outward & back in recoil
+      setBoneTarget(bones, 'leftUpperArm', -0.52 * amt, -0.26 * amt, 0.96 * amt + dropL);
+      setBoneTarget(bones, 'leftForeArm', -0.52 * amt, 0, -0.15);
+      setBoneTarget(bones, 'rightUpperArm', -0.52 * amt, 0.26 * amt, -0.96 * amt + dropR);
+      setBoneTarget(bones, 'rightForeArm', -0.52 * amt, 0, 0.15);
 
-      // Staggered knees
-      setBoneTarget(bones, 'leftThigh', -0.22 * amt, 0, 0.1);
-      setBoneTarget(bones, 'leftShin', 0.42 * amt, 0, 0);
-      setBoneTarget(bones, 'rightThigh', 0.18 * amt, 0, -0.1);
-      setBoneTarget(bones, 'rightShin', 0.34 * amt, 0, 0);
+      // Staggered knees lifting slightly on heavy impact
+      setBoneTarget(bones, 'leftThigh', -0.28 * amt, 0, 0.1);
+      setBoneTarget(bones, 'leftShin', 0.46 * amt, 0, 0);
+      setBoneTarget(bones, 'rightThigh', 0.22 * amt, 0, -0.1);
+      setBoneTarget(bones, 'rightShin', 0.36 * amt, 0, 0);
       break;
     }
 
     case 'jump': {
-      // Athletic airborne tuck: knees tucked cleanly, guard arms lifted, slight upward stretch
-      pose.blendRate = 18;
+      // Athletic tight airborne tuck: knees pulled high to chest, arms balanced out
+      pose.blendRate = 26;
       const rising = state.vy > 0;
-      const stretch = rising ? 0.07 * Math.min(1, state.vy / 9) : -0.03;
+      const stretch = rising ? 0.075 * Math.min(1, state.vy / 9) : -0.035;
       pose.scaleY = 1 + stretch;
       pose.scaleX = 1 - stretch * 0.4;
       pose.scaleZ = 1 - stretch * 0.4;
 
-      setBoneTarget(bones, 'spine', rising ? 0.18 : 0.08, -0.1, 0);
-      setBoneTarget(bones, 'head', rising ? -0.12 : 0.12, 0.18, 0);
-      setBoneTarget(bones, 'leftUpperArm', rising ? -1.18 : -0.82, 0.1, 0.48 + dropL);
-      setBoneTarget(bones, 'leftForeArm', -1.48, 0, -0.28);
-      setBoneTarget(bones, 'rightUpperArm', rising ? -1.05 : -0.72, -0.1, -0.48 + dropR);
-      setBoneTarget(bones, 'rightForeArm', -1.52, 0, 0.28);
-      // Tucked airborne martial-arts legs
-      setBoneTarget(bones, 'leftThigh', rising ? -1.05 : -0.52, 0, 0.08);
-      setBoneTarget(bones, 'leftShin', rising ? 1.52 : 0.85, 0, 0);
-      setBoneTarget(bones, 'rightThigh', rising ? -0.68 : -0.28, 0, -0.08);
-      setBoneTarget(bones, 'rightShin', rising ? 1.25 : 0.56, 0, 0);
+      setBoneTarget(bones, 'spine', rising ? 0.24 : 0.1, -0.12, 0);
+      setBoneTarget(bones, 'head', rising ? -0.16 : 0.12, 0.2, 0);
+      setBoneTarget(bones, 'leftUpperArm', rising ? -1.12 : -0.76, 0.1, 0.62 + dropL);
+      setBoneTarget(bones, 'leftForeArm', -1.36, 0, -0.28);
+      setBoneTarget(bones, 'rightUpperArm', rising ? -0.98 : -0.68, -0.1, -0.62 + dropR);
+      setBoneTarget(bones, 'rightForeArm', -1.42, 0, 0.28);
+      // Tight tucked airborne legs
+      setBoneTarget(bones, 'leftThigh', rising ? -1.24 : -0.64, 0, 0.08);
+      setBoneTarget(bones, 'leftShin', rising ? 1.72 : 1.02, 0, 0);
+      setBoneTarget(bones, 'rightThigh', rising ? -0.86 : -0.38, 0, -0.08);
+      setBoneTarget(bones, 'rightShin', rising ? 1.48 : 0.72, 0, 0);
       break;
     }
 
     case 'ko':
     case 'knockdown': {
-      // Smoothly fall 90° backward onto floor (y = 0) with relaxed splayed limbs and stay flat!
-      pose.blendRate = 14;
+      // Smoothly fall 90° backward onto floor (y = 0) with relaxed splayed limbs and one knee slightly bent
+      pose.blendRate = 18;
       const eased = 1 - Math.pow(1 - Math.min(1, Math.max(0, koProgress)), 3);
       pose.rotX = -(Math.PI / 2) * eased;
       pose.posY = 0.24 * eased;
@@ -1165,36 +1166,37 @@ export function computeSheruFallbackMotion(
       setBoneTarget(bones, 'head', -0.14 * eased, 0.22 * eased, 0.18 * eased);
 
       // Relaxed limbs splayed outward on the floor
-      setBoneTarget(bones, 'leftUpperArm', -0.12 * eased, 0, 0.62 * eased + dropL);
+      setBoneTarget(bones, 'leftUpperArm', -0.12 * eased, 0, 0.64 * eased + dropL);
       setBoneTarget(bones, 'leftForeArm', -0.26 * eased, 0, 0.1 * eased);
-      setBoneTarget(bones, 'rightUpperArm', -0.18 * eased, 0, -0.58 * eased + dropR);
+      setBoneTarget(bones, 'rightUpperArm', -0.18 * eased, 0, -0.6 * eased + dropR);
       setBoneTarget(bones, 'rightForeArm', -0.22 * eased, 0, -0.1 * eased);
-      setBoneTarget(bones, 'leftThigh', -0.08 * eased, 0.12 * eased, 0.16 * eased);
-      setBoneTarget(bones, 'leftShin', 0.22 * eased, 0, 0);
+      setBoneTarget(bones, 'leftThigh', -0.16 * eased, 0.12 * eased, 0.16 * eased);
+      setBoneTarget(bones, 'leftShin', 0.34 * eased, 0, 0);
       setBoneTarget(bones, 'rightThigh', -0.05 * eased, -0.1 * eased, -0.14 * eased);
-      setBoneTarget(bones, 'rightShin', 0.16 * eased, 0, 0);
+      setBoneTarget(bones, 'rightShin', 0.18 * eased, 0, 0);
       break;
     }
 
     case 'getup': {
-      pose.blendRate = 14;
-      const rise = 1 - Math.min(1, progress);
+      pose.blendRate = 20;
+      const u = Math.min(1, progress);
+      const rise = 1 - u * u * (3 - 2 * u);
       pose.rotX = -(Math.PI * 0.45) * rise;
       pose.posY = 0.16 * rise;
-      setBoneTarget(bones, 'spine', 0.28 * rise + 0.12 * (1 - rise), 0, 0);
-      setBoneTarget(bones, 'leftThigh', -0.55 * rise - 0.32 * (1 - rise), 0, 0.08);
-      setBoneTarget(bones, 'leftShin', 0.85 * rise + 0.44 * (1 - rise), 0, 0);
-      setBoneTarget(bones, 'rightThigh', -0.35 * rise + 0.22 * (1 - rise), 0, -0.08);
-      setBoneTarget(bones, 'rightShin', 0.72 * rise + 0.36 * (1 - rise), 0, 0);
+      setBoneTarget(bones, 'spine', 0.28 * rise + 0.14 * (1 - rise), 0, 0);
+      setBoneTarget(bones, 'leftThigh', -0.58 * rise - 0.38 * (1 - rise), 0, 0.08);
+      setBoneTarget(bones, 'leftShin', 0.92 * rise + 0.52 * (1 - rise), 0, 0);
+      setBoneTarget(bones, 'rightThigh', -0.38 * rise + 0.28 * (1 - rise), 0, -0.08);
+      setBoneTarget(bones, 'rightShin', 0.78 * rise + 0.44 * (1 - rise), 0, 0);
       break;
     }
 
     case 'victory': {
-      pose.blendRate = 12;
-      const pump = Math.sin(elapsed * 5.6);
+      pose.blendRate = 16;
+      const pump = Math.sin(elapsed * 5.8);
       pose.posY = Math.abs(pump) * 0.1;
       setBoneTarget(bones, 'spine', -0.1, Math.sin(elapsed * 2.8) * 0.14, 0);
-      setBoneTarget(bones, 'head', -0.06, 0, Math.sin(elapsed * 5.6) * 0.08);
+      setBoneTarget(bones, 'head', -0.06, 0, Math.sin(elapsed * 5.8) * 0.08);
       setBoneTarget(bones, 'rightUpperArm', -2.45 + pump * 0.25, 0, -0.32 + dropR);
       setBoneTarget(bones, 'rightForeArm', -0.38 + pump * 0.12, 0, 0.16);
       setBoneTarget(bones, 'leftUpperArm', -0.45, 0, 0.42 + dropL);
@@ -1643,7 +1645,7 @@ export function createSheruGlbControllerFromTemplate(
   const update = (state: FighterState, elapsed: number, dt: number) => {
     if (disposed) return;
 
-    const safeDt = Math.min(Math.max(dt, 0), 0.1);
+    const safeDt = Math.min(Math.max(dt, 0), 0.05);
     const desiredState = mapFighterActionToSheruState(state.action);
     const hasDedicatedClip = Boolean(dedicatedActions[desiredState]);
 
@@ -1680,8 +1682,8 @@ export function createSheruGlbControllerFromTemplate(
       tPoseArmDropRad,
     );
 
-    // Smoothly blend root motionGroup & all 12 skeleton bones via THREE.MathUtils.lerp
-    const blendAlpha = 1 - Math.exp(-pose.blendRate * Math.max(safeDt, 0.008));
+    // Smoothly blend root motionGroup & all 12 skeleton bones via frame-rate-independent damping
+    const blendAlpha = 1 - Math.exp(-pose.blendRate * safeDt);
 
     smoothPosX = THREE.MathUtils.lerp(smoothPosX, pose.posX, blendAlpha);
     smoothPosY = THREE.MathUtils.lerp(smoothPosY, pose.posY, blendAlpha);

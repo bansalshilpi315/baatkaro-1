@@ -307,6 +307,7 @@ export default function App() {
 
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [callouts, setCallouts] = useState<FloatingCallout[]>([]);
+  const [latestHeadline, setLatestHeadline] = useState<string | null>(null);
   const [matchResult, setMatchResult] = useState<MatchResultSnapshot | null>(null);
   const [careerStats, setCareerStats] = useState<CareerStats>(() => loadCareerStats());
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile>(
@@ -688,7 +689,7 @@ export default function App() {
         }, callout.isSignature ? 1250 : 720);
       },
       onClearCallouts: () => setCallouts([]),
-      onHeadline: () => {},
+      onHeadline: (headline) => setLatestHeadline(headline),
       onMatchFinish: (result) => {
         if (endlessTransitionTimerRef.current !== null) {
           window.clearTimeout(endlessTransitionTimerRef.current);
@@ -2563,6 +2564,7 @@ export default function App() {
           stageId={stageId}
           hud={hud}
           callouts={callouts}
+          latestHeadline={latestHeadline}
           themeId={themeId}
           globalMuted={globalMuted}
           onlineRole={activeOnlineRole}

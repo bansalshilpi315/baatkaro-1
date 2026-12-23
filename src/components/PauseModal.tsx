@@ -37,18 +37,18 @@ export function PauseModal({
       aria-modal="true"
       aria-labelledby="pause-title"
       data-testid="pause-overlay"
-      className="safe-pad-modal fixed inset-0 z-40 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#050811]/72 backdrop-blur-xs"
+      className="safe-pad-modal fixed inset-0 z-40 flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#0a0400]/78 backdrop-blur-xs"
     >
-      <div className="arcade-glass-accent max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl touch-pan-y">
-        {/* Clean Glassmorphic PAUSED Header */}
-        <div className="border-b border-white/10 bg-gradient-to-r from-[#dc2626]/90 to-[#b91c1c]/85 px-5 py-3 text-center">
+      <div className="arcade-glass-accent max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl border-2 border-[#ffe3a0]/55 touch-pan-y">
+        {/* Bold Broadcast Showdown PAUSED Header */}
+        <div className="border-b-2 border-[#ffd000]/70 bg-gradient-to-b from-[#b91c1c] to-[#7c1500] px-5 py-3 text-center">
           <h2
             id="pause-title"
-            className="font-display text-2xl font-extrabold uppercase italic tracking-wider text-white sm:text-3xl"
+            className="font-display text-3xl font-extrabold uppercase italic tracking-[0.08em] text-[#ffe3a0] [text-shadow:3px_3px_0_#3a0e00] sm:text-4xl"
           >
             PAUSED
           </h2>
-          <p className="mt-0.5 text-xs font-semibold text-white/85">
+          <p className="mt-0.5 text-xs font-semibold text-[#fff2c0]/90">
             {autoPaused
               ? 'Match paused while window was inactive.'
               : 'Match paused — press Resume to continue.'}
