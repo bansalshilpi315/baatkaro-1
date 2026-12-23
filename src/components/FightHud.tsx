@@ -405,19 +405,15 @@ export function FightHud({
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[34%] bg-white/22" />
               </div>
 
-              {/* 2 Round-Win Glowing Rings (Strictly hidden in Endless Mode) */}
-              {(!hud.isEndlessMode || (showTouchControls && p1SuperReady)) && (
-                <div
-                  data-testid="p1-rounds"
-                  className="mt-1 flex items-center gap-1.5 px-0.5"
-                  aria-label={
-                    hud.isEndlessMode
-                      ? 'Endless Survival Shakti Status'
-                      : `P1 rounds won: ${hud.p1RoundsWon} of 2`
-                  }
-                >
-                  {!hud.isEndlessMode &&
-                    [0, 1].map((idx) => {
+              {/* Round-Win Dots (Hidden in Endless Mode) + Always-Visible Shakti Label & Meter */}
+              <div className="mt-1 flex items-center gap-2 px-0.5">
+                {!hud.isEndlessMode && (
+                  <div
+                    data-testid="p1-rounds"
+                    className="flex shrink-0 items-center gap-1.5"
+                    aria-label={`P1 rounds won: ${hud.p1RoundsWon} of 2`}
+                  >
+                    {[0, 1].map((idx) => {
                       const won = hud.p1RoundsWon > idx;
                       return (
                         <span
@@ -431,31 +427,46 @@ export function FightHud({
                         />
                       );
                     })}
-                  {showTouchControls && p1SuperReady && (
-                    <span
-                      data-testid="p1-shakti-ready"
-                      className="hud-shakti-ready-text ml-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#ffe3a0] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs"
-                    >
-                      SHAKTI READY!
-                    </span>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+                <span className="hud-shakti-label rounded bg-black/75 px-1.5 py-[1px] font-display text-[11px] font-black uppercase italic leading-none tracking-[0.12em] text-[#ffe3a0] [text-shadow:1px_1px_0_#000] sm:text-xs">
+                  SHAKTI
+                </span>
+                {p1SuperReady ? (
+                  <span
+                    data-testid="p1-shakti-ready"
+                    className="hud-shakti-ready-text ml-auto rounded bg-black/80 px-1.5 py-[1px] font-display text-[11px] font-extrabold uppercase leading-none tracking-wider text-[#fde047] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] [text-shadow:1px_1px_0_#000] sm:text-xs"
+                  >
+                    {showTouchControls ? 'READY!' : 'READY · [L]'}
+                  </span>
+                ) : (
+                  <span className="hud-shakti-label ml-auto rounded bg-black/75 px-1.5 py-[1px] font-mono-num text-[10px] font-extrabold leading-none text-[#ffe3a0] [text-shadow:1px_1px_0_#000] sm:text-[11px]">
+                    {Math.round(Math.min(100, hud.p1Shakti))}%
+                  </span>
+                )}
+              </div>
 
-              {/* Compact Top Shakti Bar on Mobile Touch ONLY (Desktop uses bottom-corner broadcast meters) */}
-              {showTouchControls && (
+              <div
+                data-testid="p1-shakti-bar"
+                className={`hud-shakti-bar fk-shakti-track relative mt-0.5 h-3.5 w-full overflow-hidden rounded-[3px] transition-all sm:h-4 ${
+                  p1SuperReady ? 'shakti-ready-pulse !border-[#fde047]' : ''
+                }`}
+              >
                 <div
-                  data-testid="p1-shakti-bar"
-                  className={`hud-shakti-bar fk-shakti-track mt-1 h-2 w-full overflow-hidden rounded-[2px] transition-all ${
-                    p1SuperReady ? 'shakti-ready-pulse !border-[#fde047]' : ''
-                  }`}
-                >
-                  <div
-                    className="fk-shakti-fill-p1 h-full transition-[width] duration-150"
-                    style={{ width: `${Math.min(100, hud.p1Shakti)}%` }}
-                  />
-                </div>
-              )}
+                  className="fk-shakti-fill-p1 h-full transition-[width] duration-150"
+                  style={{ width: `${Math.min(100, Math.max(0, hud.p1Shakti))}%` }}
+                />
+                {/* Glossy highlight + 50% / 100% gauge tick marks */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[36%] bg-white/25" />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-[#fff2c0]/55"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-[#fde047]/65"
+                />
+              </div>
 
               {(powerFistsActive || activeAuras?.goldenLightning || activeAuras?.firePunch) && (
                 <div
@@ -563,24 +574,27 @@ export function FightHud({
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[34%] bg-white/22" />
               </div>
 
-              {/* 2 Round-Win Glowing Rings (Right-aligned — strictly hidden in Endless Mode) */}
-              {(!hud.isEndlessMode || (showTouchControls && p2SuperReady)) && (
-                <div
-                  data-testid="p2-rounds"
-                  className="mt-1 flex items-center justify-end gap-1.5 px-0.5"
-                  aria-label={
-                    hud.isEndlessMode
-                      ? 'Endless Opponent Shakti Status'
-                      : `CPU rounds won: ${hud.p2RoundsWon} of 2`
-                  }
-                >
-                  {showTouchControls && p2SuperReady && (
-                    <span className="hud-shakti-ready-text mr-auto font-display text-[11px] font-extrabold uppercase tracking-wider text-[#ffe3a0] [-webkit-text-stroke:0.6px_#140d04] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] sm:text-xs">
-                      SHAKTI READY!
-                    </span>
-                  )}
-                  {!hud.isEndlessMode &&
-                    [1, 0].map((idx) => {
+              {/* Always-Visible Shakti Label & Meter + Round-Win Dots (Right-aligned, hidden in Endless Mode) */}
+              <div className="mt-1 flex items-center justify-end gap-2 px-0.5">
+                {p2SuperReady ? (
+                  <span className="hud-shakti-ready-text mr-auto rounded bg-black/80 px-1.5 py-[1px] font-display text-[11px] font-extrabold uppercase leading-none tracking-wider text-[#fde047] drop-shadow-[0_1px_3px_rgba(0,0,0,0.98)] [text-shadow:1px_1px_0_#000] sm:text-xs">
+                    {showTouchControls ? 'READY!' : 'FULL!'}
+                  </span>
+                ) : (
+                  <span className="hud-shakti-label mr-auto rounded bg-black/75 px-1.5 py-[1px] font-mono-num text-[10px] font-extrabold leading-none text-[#ffe3a0] [text-shadow:1px_1px_0_#000] sm:text-[11px]">
+                    {Math.round(Math.min(100, hud.p2Shakti))}%
+                  </span>
+                )}
+                <span className="hud-shakti-label rounded bg-black/75 px-1.5 py-[1px] font-display text-[11px] font-black uppercase italic leading-none tracking-[0.12em] text-[#ffe3a0] [text-shadow:1px_1px_0_#000] sm:text-xs">
+                  SHAKTI
+                </span>
+                {!hud.isEndlessMode && (
+                  <div
+                    data-testid="p2-rounds"
+                    className="flex shrink-0 items-center justify-end gap-1.5"
+                    aria-label={`CPU rounds won: ${hud.p2RoundsWon} of 2`}
+                  >
+                    {[1, 0].map((idx) => {
                       const won = hud.p2RoundsWon > idx;
                       return (
                         <span
@@ -594,23 +608,31 @@ export function FightHud({
                         />
                       );
                     })}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
 
-              {/* Compact Top Shakti Bar on Mobile Touch ONLY */}
-              {showTouchControls && (
+              <div
+                data-testid="p2-shakti-bar"
+                className={`hud-shakti-bar fk-shakti-track relative mt-0.5 flex h-3.5 w-full justify-end overflow-hidden rounded-[3px] transition-all sm:h-4 ${
+                  p2SuperReady ? 'shakti-ready-pulse !border-[#fde047]' : ''
+                }`}
+              >
                 <div
-                  data-testid="p2-shakti-bar"
-                  className={`hud-shakti-bar fk-shakti-track mt-1 flex h-2 w-full justify-end overflow-hidden rounded-[2px] transition-all ${
-                    p2SuperReady ? 'shakti-ready-pulse !border-[#fde047]' : ''
-                  }`}
-                >
-                  <div
-                    className="fk-shakti-fill-p2 h-full transition-[width] duration-150"
-                    style={{ width: `${Math.min(100, hud.p2Shakti)}%` }}
-                  />
-                </div>
-              )}
+                  className="fk-shakti-fill-p2 h-full transition-[width] duration-150"
+                  style={{ width: `${Math.min(100, Math.max(0, hud.p2Shakti))}%` }}
+                />
+                {/* Glossy highlight + 50% / 100% gauge tick marks */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[36%] bg-white/25" />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-[#fff2c0]/55"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-[#fde047]/65"
+                />
+              </div>
             </div>
 
             <div className="hud-portrait relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border-[3px] border-[#2e9bff] bg-[radial-gradient(circle_at_center,#0b2a4a_0%,#060d18_100%)] shadow-[0_6px_18px_rgba(0,0,0,0.72),0_0_12px_rgba(46,155,255,0.35)] sm:h-[70px] sm:w-[70px]">
@@ -687,22 +709,23 @@ export function FightHud({
           ================================================================= */}
       <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
         {callouts.map((c) => {
-          const isLongSignature = Boolean(c.isSignature && c.text.length > 26);
+          const isSignature = Boolean(c.isSignature);
+          const isLongSignature = isSignature && c.text.length > 26;
           return (
             <div
               key={c.id}
-              data-testid={c.isSignature ? 'super-signature-callout' : 'floating-comic-callout'}
-              data-signature={c.isSignature ? 'true' : 'false'}
+              data-testid={isSignature ? 'super-signature-callout' : 'floating-comic-callout'}
+              data-signature={isSignature ? 'true' : 'false'}
               className={`comic-pop-text absolute ${
                 isLongSignature
                   ? 'comic-pop-signature max-w-[86vw] whitespace-normal text-center text-xl leading-tight sm:text-3xl'
-                  : c.isSignature
-                    ? 'comic-pop-signature whitespace-nowrap text-3xl sm:text-5xl'
+                  : isSignature
+                    ? 'comic-pop-signature max-w-[90vw] whitespace-nowrap text-center text-3xl sm:text-5xl'
                     : 'whitespace-nowrap text-2xl sm:text-4xl'
               }`}
               style={{
-                left: isLongSignature ? '50%' : `${c.screenX}px`,
-                top: isLongSignature ? '28%' : `${c.screenY}px`,
+                left: isSignature ? '50%' : `${c.screenX}px`,
+                top: isSignature ? '28%' : `${c.screenY}px`,
                 color: c.color,
               }}
             >
@@ -908,8 +931,8 @@ export function FightHud({
           !showTouchControls
             ? 'pb-[4.65rem]'
             : actionHints
-              ? 'pb-4 sm:pb-5'
-              : 'pb-3 sm:pb-4'
+              ? 'pb-10 sm:pb-11'
+              : 'pb-9 sm:pb-10'
         } ${
           controlsHidden
             ? 'pointer-events-none translate-y-4 opacity-0'
@@ -1113,45 +1136,17 @@ export function FightHud({
       </div>
 
       {/* =================================================================
-          DESKTOP/TV BROADCAST LOWER THIRD: SHAKTI METERS + LIVE DESK + TICKER
-          (Hidden on mobile touch so floating joystick & thumb arc stay clear)
+          DESKTOP/TV BROADCAST LOWER THIRD: LIVE DESK + TICKER
+          (Shakti meters now render directly under P1/P2 HP bars on all devices)
           ================================================================= */}
       {!showTouchControls && (
         <>
-          <div className="pointer-events-none fixed inset-x-0 bottom-[34px] z-25 mx-auto flex w-full max-w-[96rem] items-end justify-between gap-3 px-4">
-            {/* P1 Bottom-Left SHAKTI Bar */}
-            <div className="w-[30vw] max-w-[380px]">
-              <div className="mb-0.5 flex items-baseline justify-between px-0.5">
-                <span className="font-display text-sm font-black uppercase italic tracking-[0.12em] text-[#ffe3a0] [text-shadow:1px_2px_0_#000]">
-                  SHAKTI
-                </span>
-                {p1SuperReady && (
-                  <span
-                    data-testid="p1-shakti-ready"
-                    className="font-display text-xs font-extrabold uppercase tracking-wider text-[#fde047] [text-shadow:1px_1px_0_#000]"
-                  >
-                    READY · [L]
-                  </span>
-                )}
-              </div>
-              <div
-                data-testid="p1-shakti-bar"
-                className={`fk-shakti-track h-3.5 w-full overflow-hidden rounded-[2px] ${
-                  p1SuperReady ? 'shakti-ready-pulse !border-[#fde047]' : ''
-                }`}
-              >
-                <div
-                  className="fk-shakti-fill-p1 h-full transition-[width] duration-150"
-                  style={{ width: `${Math.min(100, hud.p1Shakti)}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Compact Center LIVE Broadcast Commentary Card */}
-            {!hud.isSuperCinematic && deviceMode !== 'tv' && (
+          {!hud.isSuperCinematic && deviceMode !== 'tv' && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-[34px] z-25 mx-auto hidden w-full max-w-[96rem] justify-center px-4 md:flex">
+              {/* Compact Center LIVE Broadcast Commentary Card */}
               <div
                 data-testid="live-broadcast-desk"
-                className="fk-live-desk relative hidden min-w-0 max-w-[360px] flex-1 items-center gap-2 rounded-md px-2.5 py-1.5 md:flex"
+                className="fk-live-desk relative flex min-w-0 max-w-[420px] flex-1 items-center gap-2 rounded-md px-2.5 py-1.5"
               >
                 <span className="absolute -top-2.5 left-2 inline-flex items-center gap-1 rounded bg-[#e01b1b] px-1.5 py-0.5 font-display text-[9px] font-black uppercase leading-none tracking-widest text-white shadow">
                   <span className="fk-live-dot inline-block h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />
@@ -1162,35 +1157,8 @@ export function FightHud({
                   <span className="text-white/95">{liveFeedText}</span>
                 </div>
               </div>
-            )}
-
-            {/* P2 Bottom-Right SHAKTI Bar */}
-            <div className="w-[30vw] max-w-[380px]">
-              <div className="mb-0.5 flex items-baseline justify-between px-0.5">
-                {p2SuperReady ? (
-                  <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#fde047] [text-shadow:1px_1px_0_#000]">
-                    FULL!
-                  </span>
-                ) : (
-                  <span />
-                )}
-                <span className="font-display text-sm font-black uppercase italic tracking-[0.12em] text-[#ffe3a0] [text-shadow:1px_2px_0_#000]">
-                  SHAKTI
-                </span>
-              </div>
-              <div
-                data-testid="p2-shakti-bar"
-                className={`fk-shakti-track flex h-3.5 w-full justify-end overflow-hidden rounded-[2px] ${
-                  p2SuperReady ? 'shakti-ready-pulse !border-[#fde047]' : ''
-                }`}
-              >
-                <div
-                  className="fk-shakti-fill-p2 h-full transition-[width] duration-150"
-                  style={{ width: `${Math.min(100, hud.p2Shakti)}%` }}
-                />
-              </div>
             </div>
-          </div>
+          )}
 
           {/* Full-Width Crimson-Gold BREAKING BAKWAS Ticker Strip */}
           <div

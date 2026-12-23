@@ -123,8 +123,8 @@ test('Anda Bhai Super deals exact 33% maxHp (~25% lightning + ~75% red-brick wal
       assert.equal(sawWallShatter, true, 'Wall shatter beat must emit after flattened beat');
       assert.deepEqual(
         andaComicWords,
-        ['THE GREAT WALL DROP!'],
-        'Anda Bhai Super must emit ONLY his signature THE GREAT WALL DROP! pop-up with zero hit-spam',
+        ['WALL DROP!'],
+        'Anda Bhai Super must emit ONLY his signature WALL DROP! pop-up with zero hit-spam',
       );
       assert.equal(
         preWallDamage,

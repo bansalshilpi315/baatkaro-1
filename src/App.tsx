@@ -116,6 +116,12 @@ import type {
 } from './game/types';
 import { isFormFieldTarget } from './utils/formTarget';
 import {
+  createFullscreenHistoryGuard,
+  enterFullscreen,
+  isEnterKeyEvent,
+  shouldAutoFullscreenOnEnter,
+} from './utils/fullscreen';
+import {
   loadAudioPrefs,
   loadSelectionPrefs,
   saveAudioPrefs,
@@ -342,6 +348,7 @@ export default function App() {
   const boostersRef = useRef<MatchBoosters>(boosters);
   const revivePromptOpenRef = useRef<boolean>(revivePromptOpen);
   const adActiveRef = useRef<boolean>(adActive);
+  const anyModalOpenRef = useRef<boolean>(false);
   const endlessRunRef = useRef({
     streak: 0,
     coinsEarned: 0,
@@ -1244,6 +1251,32 @@ export default function App() {
       window.removeEventListener('touchend', handleFirstGesture);
       window.removeEventListener('click', handleFirstGesture);
       window.removeEventListener('touchend', handleIosAudioResume);
+    };
+  }, []);
+
+  // Standalone web (non-iOS, non-iframe, non-CrazyGames):
+  // - Enter/NumpadEnter on menus/entry overlays triggers best-effort fullscreen without blocking navigation.
+  // - Android back gesture / nav bar back arrow exits fullscreen cleanly via history guard.
+  useEffect(() => {
+    const guard = createFullscreenHistoryGuard();
+    const detachGuard = guard.attach();
+
+    const onEnterFullscreen = (e: KeyboardEvent) => {
+      if (!isEnterKeyEvent(e) || e.repeat) return;
+      if (isFormFieldTarget(e.target)) return;
+      if (adActiveRef.current || portraitBlockedRef.current) return;
+      if (screenRef.current === 'loading') return;
+      const inMenuOrOverlay = screenRef.current !== 'playing' || anyModalOpenRef.current;
+      if (!inMenuOrOverlay) return;
+      if (shouldAutoFullscreenOnEnter()) {
+        void enterFullscreen();
+      }
+    };
+
+    window.addEventListener('keydown', onEnterFullscreen, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', onEnterFullscreen, { capture: true });
+      detachGuard();
     };
   }, []);
 
@@ -2335,6 +2368,7 @@ export default function App() {
     revivePromptOpen ||
     adActive ||
     Boolean(disconnectNotice);
+  anyModalOpenRef.current = anyModalOpen;
 
   const handleMenuBack = useCallback(() => {
     if (adActive) {

@@ -237,19 +237,23 @@
 }
 
 .fk-shakti-track {
-  background: rgba(10, 4, 0, 0.76);
-  border: 2px solid #ffe3a0;
+  position: relative;
+  background: rgba(18, 9, 4, 0.86);
+  border: 1.5px solid #ffe3a0;
   box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.68),
-    inset 0 1px 4px rgba(0, 0, 0, 0.65);
+    0 3px 10px rgba(0, 0, 0, 0.72),
+    inset 0 1px 4px rgba(0, 0, 0, 0.82),
+    inset 0 0 0 1px rgba(255, 227, 160, 0.16);
 }
 
 .fk-shakti-fill-p1 {
-  background: linear-gradient(90deg, #ff9933 0%, #fff7d6 50%, #16a34a 100%);
+  background: linear-gradient(90deg, #ff7a00 0%, #ffd000 50%, #22c55e 100%);
+  box-shadow: 0 0 10px rgba(255, 208, 0, 0.55);
 }
 
 .fk-shakti-fill-p2 {
-  background: linear-gradient(270deg, #ff9933 0%, #fff7d6 50%, #16a34a 100%);
+  background: linear-gradient(270deg, #ff7a00 0%, #ffd000 50%, #22c55e 100%);
+  box-shadow: 0 0 10px rgba(255, 208, 0, 0.55);
 }
 
 .fk-live-desk {
@@ -1062,11 +1066,19 @@
   }
 
   .hud-shakti-bar {
-    height: clamp(0.3rem, 1.3vmin, 0.38rem);
+    height: clamp(0.6875rem, 3.1vmin, 0.8125rem);
+    min-height: 11px;
+    border-width: 1.5px;
+  }
+
+  .hud-shakti-label {
+    font-size: clamp(0.5rem, 2vmin, 0.6rem);
+    line-height: 1;
   }
 
   .hud-shakti-ready-text {
-    font-size: clamp(0.52rem, 2.1vmin, 0.6rem);
+    font-size: clamp(0.5rem, 2vmin, 0.6rem);
+    line-height: 1;
   }
 
   .hud-timer-num {
@@ -1508,7 +1520,7 @@ button:focus-visible {
   }
 
   .tutorial-overlay-wrap {
-    top: 3.1rem;
+    top: 5.75rem;
   }
 
   .tutorial-overlay-card {

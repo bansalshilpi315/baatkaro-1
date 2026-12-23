@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getCrazyGamesEnvironment } from './crazyGamesBridge';
 
 export interface VendorFullscreenDocument {
   fullscreenEnabled?: boolean;
@@ -229,6 +230,316 @@ export async function tryAutoMobileFullscreen(
   } catch {
     return false;
   }
+}
+
+export interface FullscreenHistoryLike {
+  state?: unknown;
+  pushState?: (data: unknown, unused: string, url?: string | null) => void;
+  back?: () => void;
+}
+
+export interface FullscreenWindowLike {
+  self?: unknown;
+  top?: unknown;
+  innerWidth?: number;
+  innerHeight?: number;
+  matchMedia?: (query: string) => { matches: boolean };
+  location?: { hostname?: string; href?: string };
+  CrazyGames?: { SDK?: { environment?: string } };
+  history?: FullscreenHistoryLike;
+  addEventListener?: (type: string, listener: EventListener) => void;
+  removeEventListener?: (type: string, listener: EventListener) => void;
+}
+
+export interface FullscreenNavigatorLike {
+  maxTouchPoints?: number;
+  userAgent?: string;
+}
+
+export const FULLSCREEN_HISTORY_GUARD_STATE_KEY = 'fkFullscreenGuard';
+
+const CRAZYGAMES_HOST_REGEX = /(^|\.)crazygames\./i;
+
+function hasFullscreenGuardState(state: unknown): boolean {
+  return Boolean(
+    state &&
+      typeof state === 'object' &&
+      (state as Record<string, unknown>)[FULLSCREEN_HISTORY_GUARD_STATE_KEY] === true,
+  );
+}
+
+/**
+ * Pure helper: detects iPhone, iPad, iPod, and iPadOS desktop-mode UAs
+ * (`Macintosh` with `maxTouchPoints > 1`) so iOS opts out of auto-fullscreen.
+ */
+export function isIosDevice(
+  win: FullscreenWindowLike | undefined = typeof window !== 'undefined'
+    ? (window as unknown as FullscreenWindowLike)
+    : undefined,
+  nav: FullscreenNavigatorLike | undefined = typeof navigator !== 'undefined'
+    ? navigator
+    : undefined,
+): boolean {
+  void win;
+  const ua = nav?.userAgent ?? '';
+  const maxTouchPoints = typeof nav?.maxTouchPoints === 'number' ? nav.maxTouchPoints : 0;
+  if (/iPad|iPhone|iPod/i.test(ua)) return true;
+  if (/macintosh/i.test(ua) && maxTouchPoints > 1) return true;
+  return false;
+}
+
+/**
+ * Pure helper: safely checks whether the page is embedded inside an iframe.
+ * Treats cross-origin SecurityError when reading `win.top` as embedded (`true`).
+ */
+export function isEmbeddedInIframe(
+  win: Pick<FullscreenWindowLike, 'self' | 'top'> | undefined = typeof window !== 'undefined'
+    ? (window as unknown as Pick<FullscreenWindowLike, 'self' | 'top'>)
+    : undefined,
+): boolean {
+  if (!win) return false;
+  try {
+    const selfRef = win.self;
+    const topRef = win.top;
+    if (selfRef === undefined && topRef === undefined) return false;
+    return selfRef !== topRef;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Pure helper: returns `true` only on standalone web deployments (e.g. Vercel,
+ * custom domains, localhost) — NOT inside an iframe and NOT on CrazyGames.
+ */
+export function isStandaloneWebEnvironment(
+  doc: VendorFullscreenDocument | undefined = typeof document !== 'undefined'
+    ? (document as unknown as VendorFullscreenDocument)
+    : undefined,
+  win: FullscreenWindowLike | undefined = typeof window !== 'undefined'
+    ? (window as unknown as FullscreenWindowLike)
+    : undefined,
+  nav: FullscreenNavigatorLike | undefined = typeof navigator !== 'undefined'
+    ? navigator
+    : undefined,
+): boolean {
+  void doc;
+  void nav;
+  if (isEmbeddedInIframe(win)) return false;
+  if (getCrazyGamesEnvironment() === 'crazygames') return false;
+  if (win?.CrazyGames?.SDK?.environment === 'crazygames') return false;
+  const hostname = win?.location?.hostname ?? '';
+  if (hostname && CRAZYGAMES_HOST_REGEX.test(hostname)) return false;
+  return true;
+}
+
+/**
+ * Pure helper: returns `true` only when pressing `Enter` should request
+ * fullscreen automatically (standalone web, non-iOS, not manually exited,
+ * Fullscreen API supported, and not already fullscreen).
+ */
+export function shouldAutoFullscreenOnEnter(
+  doc: VendorFullscreenDocument | undefined = typeof document !== 'undefined'
+    ? (document as unknown as VendorFullscreenDocument)
+    : undefined,
+  win: FullscreenWindowLike | undefined = typeof window !== 'undefined'
+    ? (window as unknown as FullscreenWindowLike)
+    : undefined,
+  nav: FullscreenNavigatorLike | undefined = typeof navigator !== 'undefined'
+    ? navigator
+    : undefined,
+): boolean {
+  if (userManuallyExitedFullscreen) return false;
+  if (!isStandaloneWebEnvironment(doc, win, nav)) return false;
+  if (isIosDevice(win, nav)) return false;
+  if (!checkFullscreenSupport(doc)) return false;
+  if (readIsFullscreen(doc)) return false;
+  return true;
+}
+
+export function isEnterKeyEvent(e: { code?: string; key?: string }): boolean {
+  return e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter';
+}
+
+export interface FullscreenHistoryGuardController {
+  /** Handles `fullscreenchange` (and vendor equivalents). Pushes guard on enter, unwinds on exit. */
+  handleFullscreenChange: () => void;
+  /**
+   * Handles `popstate`. Returns `true` when the event was consumed (either to
+   * exit fullscreen or to swallow our own unwinding `history.back()`), so callers
+   * do not navigate away or trigger menu-back actions.
+   */
+  handlePopState: () => boolean;
+  /** Attaches document fullscreenchange + window popstate listeners and returns a detach callback. */
+  attach: () => () => void;
+  /** Diagnostic snapshot for unit tests. */
+  getState: () => {
+    guardPushed: boolean;
+    ignoringNextPopState: boolean;
+    wasFullscreen: boolean;
+  };
+}
+
+/**
+ * Pure, unit-testable controller so Android back gestures / nav bar back arrows
+ * exit fullscreen cleanly on standalone non-iOS web without navigating away.
+ * - Pushes a single `{ fkFullscreenGuard: true }` history entry on fullscreen enter.
+ * - On `popstate` while fullscreen/guarded: exits fullscreen, marks manual exit,
+ *   clears guard state, and consumes the event.
+ * - On non-popstate exit (e.g. `Escape` / browser UI): unwinds the guard entry
+ *   with `history.back()` while ignoring the synthetic `popstate` it emits.
+ */
+export function createFullscreenHistoryGuard(options?: {
+  doc?: VendorFullscreenDocument;
+  win?: FullscreenWindowLike;
+  nav?: FullscreenNavigatorLike;
+  onExitByBack?: () => void;
+}): FullscreenHistoryGuardController {
+  const doc =
+    options && 'doc' in options
+      ? options.doc
+      : typeof document !== 'undefined'
+        ? (document as unknown as VendorFullscreenDocument)
+        : undefined;
+  const win =
+    options && 'win' in options
+      ? options.win
+      : typeof window !== 'undefined'
+        ? (window as unknown as FullscreenWindowLike)
+        : undefined;
+  const nav =
+    options && 'nav' in options
+      ? options.nav
+      : typeof navigator !== 'undefined'
+        ? navigator
+        : undefined;
+
+  let wasFullscreen = readIsFullscreen(doc);
+  let guardPushed = false;
+  let ignoringNextPopState = false;
+
+  const isGuardEnabled = () =>
+    isStandaloneWebEnvironment(doc, win, nav) && !isIosDevice(win, nav);
+
+  const safelyReadHistoryState = (): unknown => {
+    try {
+      return win?.history?.state;
+    } catch {
+      return undefined;
+    }
+  };
+
+  if (wasFullscreen && isGuardEnabled() && hasFullscreenGuardState(safelyReadHistoryState())) {
+    guardPushed = true;
+  }
+
+  const pushGuard = () => {
+    if (!isGuardEnabled() || guardPushed) return;
+    const prevState = safelyReadHistoryState();
+    if (hasFullscreenGuardState(prevState)) {
+      guardPushed = true;
+      return;
+    }
+    try {
+      if (typeof win?.history?.pushState === 'function') {
+        const nextState =
+          prevState && typeof prevState === 'object'
+            ? {
+                ...(prevState as Record<string, unknown>),
+                [FULLSCREEN_HISTORY_GUARD_STATE_KEY]: true,
+              }
+            : { [FULLSCREEN_HISTORY_GUARD_STATE_KEY]: true };
+        win.history.pushState(nextState, '');
+        guardPushed = true;
+      }
+    } catch {
+      guardPushed = false;
+    }
+  };
+
+  const unwindGuard = () => {
+    if (!guardPushed) return;
+    guardPushed = false;
+    if (!hasFullscreenGuardState(safelyReadHistoryState())) return;
+    if (typeof win?.history?.back !== 'function') return;
+    ignoringNextPopState = true;
+    try {
+      win.history.back();
+    } catch {
+      ignoringNextPopState = false;
+    }
+  };
+
+  const handleFullscreenChange = () => {
+    const nextFullscreen = readIsFullscreen(doc);
+    if (!wasFullscreen && nextFullscreen) {
+      wasFullscreen = true;
+      ignoringNextPopState = false;
+      pushGuard();
+      return;
+    }
+    if (wasFullscreen && !nextFullscreen) {
+      wasFullscreen = false;
+      userManuallyExitedFullscreen = true;
+      unwindGuard();
+      return;
+    }
+    wasFullscreen = nextFullscreen;
+  };
+
+  const handlePopState = (): boolean => {
+    if (ignoringNextPopState) {
+      ignoringNextPopState = false;
+      return true;
+    }
+    if (!isGuardEnabled()) {
+      return false;
+    }
+    const currentlyFullscreen = readIsFullscreen(doc);
+    if (currentlyFullscreen || guardPushed) {
+      guardPushed = false;
+      wasFullscreen = false;
+      userManuallyExitedFullscreen = true;
+      if (currentlyFullscreen) {
+        void exitFullscreen(doc);
+      }
+      options?.onExitByBack?.();
+      return true;
+    }
+    return false;
+  };
+
+  const attach = () => {
+    const fsListener: EventListener = () => {
+      handleFullscreenChange();
+    };
+    const popListener: EventListener = () => {
+      handlePopState();
+    };
+
+    for (const eventName of FULLSCREEN_CHANGE_EVENTS) {
+      doc?.addEventListener?.(eventName, fsListener);
+    }
+    win?.addEventListener?.('popstate', popListener);
+
+    return () => {
+      for (const eventName of FULLSCREEN_CHANGE_EVENTS) {
+        doc?.removeEventListener?.(eventName, fsListener);
+      }
+      win?.removeEventListener?.('popstate', popListener);
+    };
+  };
+
+  return {
+    handleFullscreenChange,
+    handlePopState,
+    attach,
+    getState: () => ({
+      guardPushed,
+      ignoringNextPopState,
+      wasFullscreen,
+    }),
+  };
 }
 
 /**

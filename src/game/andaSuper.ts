@@ -305,7 +305,7 @@ export function stepAndaSuper(
         x: superState.targetX,
         y: 1.45,
         damage: dealt,
-        word: 'THE GREAT WALL DROP!',
+        word: 'WALL DROP!',
         isSuperSignature: true,
         color: '#FDE047',
         headline:

@@ -3,7 +3,7 @@ import type { CombatEvent, FighterState } from './types';
 
 export const UTKARSH_SUPER_DURATION = 3.4;
 export const UTKARSH_SUPER_BANNER = 'LIGHTNING ORBIT BLITZ!';
-export const UTKARSH_SUPER_SIGNATURE_TEXT = 'PAKAD KE DIKHA — LIGHTNING SPEED!';
+export const UTKARSH_SUPER_SIGNATURE_TEXT = 'LIGHTNING BLITZ!';
 
 export const UTKARSH_ORBIT_START_TIME = 1.7;
 export const UTKARSH_FINISHER_IMPACT_TIME = 3.06;
@@ -236,7 +236,6 @@ export function stepUtkarshSuper(
         x: defender.x,
         y: 1.25,
         damage: dmg,
-        word: sup.strikesLanded % 2 === 0 ? 'ZAP!' : 'BLITZ!',
         color: '#38BDF8',
       });
     }
@@ -303,7 +302,6 @@ export function stepUtkarshSuper(
         damage: actualDamage,
         word: UTKARSH_SUPER_SIGNATURE_TEXT,
         isSuperSignature: true,
-        moveCallout: UTKARSH_SUPER_BANNER,
         color: '#38BDF8',
         headline:
           defender.hp <= 0

@@ -115,8 +115,8 @@ test('Blue Billa "CHIRKUT CHAOS" deals exact 33% opponent maxHp (~45% smoke tick
       );
       assert.deepEqual(
         smokeComicWords,
-        ['POW!', 'WHAM!', 'CHIRKUT!'],
-        'Blue Billa Phase 3 smoke cloud must emit only sparse POW!, WHAM!, CHIRKUT! pops',
+        ['CHIRKUT!'],
+        'Blue Billa Phase 3 smoke cloud must emit only his signature CHIRKUT! pop',
       );
       assert.equal(
         preFinisherDamage,

@@ -3,7 +3,7 @@ import type { CombatEvent, FighterState } from './types';
 
 export const KRISH_SUPER_DURATION = 3.0;
 export const KRISH_SUPER_BANNER = '10KG HEAVY BAG SMASH!';
-export const KRISH_SUPER_SIGNATURE_TEXT = '10 KILO KITABEIN — SEEDHA FLAT!';
+export const KRISH_SUPER_SIGNATURE_TEXT = '10KG SMASH!';
 
 export const KRISH_LEAP_START_TIME = 1.4;
 export const KRISH_SMASH_START_TIME = 2.1;
@@ -237,7 +237,6 @@ export function stepKrishSuper(
       damage: actualDamage,
       word: KRISH_SUPER_SIGNATURE_TEXT,
       isSuperSignature: true,
-      moveCallout: KRISH_SUPER_BANNER,
       color: '#A3E635',
       headline:
         defender.hp <= 0

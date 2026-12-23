@@ -9,18 +9,23 @@ import {
   type AmbientNpc,
 } from './npcs';
 import {
+  createAssemblyCompassTexture,
   createBlackboardTexture,
   createBuffetBannerTexture,
   createChaiSignTexture,
+  createClassroomCenterEmblemTexture,
   createClassroomFloorTexture,
   createCrowdSignTexture,
   createDjBannerTexture,
   createDynamicNewsScreen,
   createExamPosterTexture,
+  createMohallaRangoliTexture,
   createMohallaRoadTexture,
   createPlasterWallTexture,
   createRailwayPlatformTexture,
   createShaadiCarpetTexture,
+  createShaadiMandalaTexture,
+  createSkyBackdropTexture,
   createStationBoardTexture,
   createStudioFloorTexture,
 } from './textures';
@@ -148,6 +153,43 @@ function buildDesiMohalla(anisotropy: number): StageInstance {
   ground.receiveShadow = true;
   group.add(ground);
 
+  // Vibrant circular festive rangoli / chowk medallion centered at (0, 0) for crisp fighter-vs-floor pop
+  const rangoliTex = createMohallaRangoliTexture(anisotropy);
+  const rangoli = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.2, 8.2),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: rangoliTex,
+      transparent: true,
+      roughness: 0.88,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  rangoli.rotation.x = -Math.PI / 2;
+  rangoli.position.set(0, 0.018, 0);
+  rangoli.receiveShadow = true;
+  group.add(rangoli);
+
+  // Warm sunset sky glow backdrop behind the street silhouette (uses MeshStandardMaterial so it dims cleanly during supers)
+  const sunsetSkyTex = createSkyBackdropTexture('#c2410c', '#fb923c', '#fde68a', '#fef08a', anisotropy);
+  const sunsetSky = new THREE.Mesh(
+    new THREE.PlaneGeometry(118, 22),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: sunsetSkyTex,
+      emissive: 0xfdba74,
+      emissiveMap: sunsetSkyTex,
+      emissiveIntensity: 0.35,
+      roughness: 1,
+      metalness: 0,
+    }),
+  );
+  sunsetSky.position.set(0, 9.2, -20.5);
+  group.add(sunsetSky);
+
   const houseHexes = ['#f59e0b', '#0d9488', '#e11d48', '#f97316', '#0284c7', '#d97706', '#16a34a', '#be185d', '#ca8a04'];
   const windowMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.5 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 });
@@ -189,9 +231,136 @@ function buildDesiMohalla(anisotropy: number): StageInstance {
       house.add(shutter);
     });
 
+    // Iconic rooftop water tank silhouettes on alternate houses
+    if (i % 2 === 1) {
+      const tankMat = new THREE.MeshStandardMaterial({
+        color: i % 4 === 1 ? 0x18181b : 0x0f766e,
+        roughness: 0.65,
+        metalness: 0.15,
+      });
+      const tankBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.25, 1.25), trimMat);
+      tankBase.position.set(0.8, hHeight + 0.44, -0.4);
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 1.1, 10), tankMat);
+      tank.position.set(0.8, hHeight + 1.08, -0.4);
+      house.add(tankBase, tank);
+    }
+
     house.position.set(hx, 0, -7.8);
     group.add(house);
   }
+
+  // Twin tall festive flagpole banners flanking center-back gap (saffron/white/green motif)
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.72 });
+  const finialMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28, metalness: 0.75 });
+  const saffronMat = new THREE.MeshStandardMaterial({ color: 0xf97316, side: THREE.DoubleSide, roughness: 0.68 });
+  const whiteBandMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, side: THREE.DoubleSide, roughness: 0.72 });
+  const greenBandMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, side: THREE.DoubleSide, roughness: 0.68 });
+  const bannerPivots: THREE.Group[] = [];
+  [-1.35, 1.35].forEach((bx, idx) => {
+    const fg = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.36, 10), trimMat);
+    base.position.y = 0.18;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 7.6, 8), poleMat);
+    pole.position.y = 3.95;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), finialMat);
+    finial.position.y = 7.82;
+    fg.add(base, pole, finial);
+
+    const pivot = new THREE.Group();
+    pivot.position.set(idx === 0 ? -0.05 : 0.05, 6.75, 0);
+    const dir = idx === 0 ? -1 : 1;
+    const b1 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), saffronMat);
+    b1.position.set(dir * 0.56, 0.42, 0);
+    const b2 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), whiteBandMat);
+    b2.position.set(dir * 0.56, 0, 0);
+    const b3 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), greenBandMat);
+    b3.position.set(dir * 0.56, -0.42, 0);
+    pivot.add(b1, b2, b3);
+    fg.add(pivot);
+    bannerPivots.push(pivot);
+
+    fg.position.set(bx, 0, -6.15);
+    group.add(fg);
+  });
+
+  // Overhead utility wire silhouettes strung gently between house rooftops
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x18181b });
+  const wireGroup = new THREE.Group();
+  [-12, 0, 12].forEach((wx) => {
+    for (let seg = 0; seg < 6; seg++) {
+      const t0 = seg / 6;
+      const t1 = (seg + 1) / 6;
+      const x0 = wx - 6 + t0 * 12;
+      const x1 = wx - 6 + t1 * 12;
+      const y0 = 6.15 - Math.sin(t0 * Math.PI) * 0.65;
+      const y1 = 6.15 - Math.sin(t1 * Math.PI) * 0.65;
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy);
+      const wire = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.03), wireMat);
+      wire.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, -5.85);
+      wire.rotation.z = Math.atan2(dy, dx);
+      wireGroup.add(wire);
+    }
+  });
+  group.add(wireGroup);
+
+  // Colorful umbrella thelas (produce carts) flanking mid-back (strictly clear of lane & NPCs)
+  const buildThela = (tx: number, tz: number, rotY: number, umbrellaColorA: number, umbrellaColorB: number) => {
+    const cart = new THREE.Group();
+    const cartWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.82 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.14, 1.05), cartWoodMat);
+    bed.position.y = 0.92;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.22, 0.98), new THREE.MeshStandardMaterial({ color: umbrellaColorA, roughness: 0.68 }));
+    apron.position.y = 0.78;
+    cart.add(bed, apron);
+
+    const wGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.09, 10);
+    wGeo.rotateX(Math.PI / 2);
+    [
+      [-0.78, 0.28, 0.52],
+      [0.78, 0.28, 0.52],
+      [-0.78, 0.28, -0.52],
+      [0.78, 0.28, -0.52],
+    ].forEach(([wx, wy, wz]) => {
+      const wheel = new THREE.Mesh(wGeo, tireMat);
+      wheel.position.set(wx, wy, wz);
+      cart.add(wheel);
+    });
+
+    // Colorful stacked produce mounds
+    const produceColors = [0xef4444, 0xfacc15, 0x22c55e, 0xf97316, 0x9333ea];
+    produceColors.forEach((pCol, pi) => {
+      const mound = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({ color: pCol, roughness: 0.7 }),
+      );
+      mound.position.set(-0.72 + pi * 0.36, 0.98, pi % 2 === 0 ? 0.16 : -0.14);
+      cart.add(mound);
+    });
+
+    // Tall striped umbrella canopy
+    const uPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), poleMat);
+    uPole.position.y = 2.02;
+    const uCap = new THREE.Mesh(
+      new THREE.ConeGeometry(1.55, 0.62, 8),
+      new THREE.MeshStandardMaterial({ color: umbrellaColorA, roughness: 0.65 }),
+    );
+    uCap.position.y = 3.05;
+    const uRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.58, 1.58, 0.12, 8, 1, true),
+      new THREE.MeshStandardMaterial({ color: umbrellaColorB, side: THREE.DoubleSide, roughness: 0.65 }),
+    );
+    uRim.position.y = 2.72;
+    cart.add(uPole, uCap, uRim);
+
+    cart.position.set(tx, 0, tz);
+    cart.rotation.y = rotY;
+    group.add(cart);
+  };
+  buildThela(-10.8, -4.85, 0.24, 0xe11d48, 0xfef08a);
+  buildThela(10.6, -4.85, -0.24, 0x0284c7, 0xf97316);
 
   // Roadside Chai Tapri Stall (right-back)
   const tapri = new THREE.Group();
@@ -461,17 +630,17 @@ function buildDesiMohalla(anisotropy: number): StageInstance {
   return {
     id: 'mohalla',
     group,
-    backgroundColor: 0xfdba74,
+    backgroundColor: 0xfb923c,
     fogColor: 0xfdba74,
-    fogNear: 24,
-    fogFar: 58,
+    fogNear: 26,
+    fogFar: 64,
     keyLightColor: 0xfff3d1,
-    keyLightIntensity: 2.1,
+    keyLightIntensity: 2.2,
     hemiSkyColor: 0x93c5fd,
-    hemiGroundColor: 0x9a3412,
-    hemiIntensity: 0.85,
-    rimLightColor: 0xf59e0b,
-    rimLightIntensity: 1.0,
+    hemiGroundColor: 0x7c2d12,
+    hemiIntensity: 0.88,
+    rimLightColor: 0xfef08a,
+    rimLightIntensity: 1.12,
     update(elapsed, dt) {
       excitement = Math.max(0, excitement - dt);
       steamPuffs.forEach((p, idx) => {
@@ -484,6 +653,10 @@ function buildDesiMohalla(anisotropy: number): StageInstance {
       flags.forEach((f, idx) => {
         f.rotation.x = Math.sin(elapsed * 3.2 + idx * 0.7) * 0.24;
       });
+      bannerPivots.forEach((bp, idx) => {
+        bp.rotation.y = Math.sin(elapsed * 2.4 + idx * 1.1) * 0.22;
+        bp.rotation.z = Math.cos(elapsed * 3.1 + idx) * 0.04;
+      });
       updateAmbientNpcs(npcs, elapsed, dt, excitement);
       updateStrayCow(strayCow, elapsed, dt);
     },
@@ -495,8 +668,9 @@ function buildDesiMohalla(anisotropy: number): StageInstance {
         if (n.isSecondary) n.group.visible = !low;
       });
       strayCow.group.visible = !low;
+      wireGroup.visible = !low;
     },
-    dispose: () => disposeGroup(group, [signJitegaTex, signPowerTex]),
+    dispose: () => disposeGroup(group, [signJitegaTex, signPowerTex, rangoliTex, sunsetSkyTex]),
   };
 }
 
@@ -509,17 +683,36 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: createClassroomFloorTexture(anisotropy),
-      roughness: 0.72,
-      metalness: 0.05,
+      roughness: 0.74,
+      metalness: 0.04,
     }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);
 
+  // High-contrast classroom center marking at (0, 0)
+  const centerEmblemTex = createClassroomCenterEmblemTexture(anisotropy);
+  const centerEmblem = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 6.8),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: centerEmblemTex,
+      transparent: true,
+      roughness: 0.8,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  centerEmblem.rotation.x = -Math.PI / 2;
+  centerEmblem.position.set(0, 0.018, 0);
+  centerEmblem.receiveShadow = true;
+  group.add(centerEmblem);
+
   const wallMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    map: createPlasterWallTexture('#fef3c7', anisotropy),
+    map: createPlasterWallTexture('#f7ebd2', anisotropy),
     roughness: 0.85,
   });
   const dadoMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.75 });
@@ -532,7 +725,12 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
 
   const dado = new THREE.Mesh(new THREE.BoxGeometry(44, 1.8, 0.56), dadoMat);
   dado.position.set(0, 0.9, -5.78);
-  group.add(dado);
+  const dadoRail = new THREE.Mesh(
+    new THREE.BoxGeometry(44, 0.12, 0.64),
+    new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 }),
+  );
+  dadoRail.position.set(0, 1.82, -5.76);
+  group.add(dado, dadoRail);
 
   // Enclosed left & right classroom side walls with sunny windows at x = ±19.2
   const windowGlassMat = new THREE.MeshStandardMaterial({
@@ -560,12 +758,40 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
     });
   });
 
+  const boardFrameMat = new THREE.MeshStandardMaterial({ color: 0x5c2b0d, roughness: 0.62 });
   const boardFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(8.8, 3.8, 0.2),
-    new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 }),
+    new THREE.BoxGeometry(8.95, 3.95, 0.22),
+    boardFrameMat,
   );
   boardFrame.position.set(0, 3.6, -5.48);
   group.add(boardFrame);
+
+  // Subtle brass geometric corner accents & chalk tray ledge under blackboard
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.68 });
+  [
+    [-4.36, 5.46],
+    [4.36, 5.46],
+    [-4.36, 1.74],
+    [4.36, 1.74],
+  ].forEach(([cx, cy]) => {
+    const corner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.26), brassMat);
+    corner.position.set(cx, cy, -5.45);
+    group.add(corner);
+  });
+  const chalkTray = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.14, 0.44), boardFrameMat);
+  chalkTray.position.set(0, 1.66, -5.24);
+  const duster = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.14, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 }),
+  );
+  duster.position.set(1.8, 1.8, -5.18);
+  const chalkWhite = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.03, 0.26, 6),
+    new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.9 }),
+  );
+  chalkWhite.rotation.z = Math.PI / 2;
+  chalkWhite.position.set(-1.4, 1.76, -5.18);
+  group.add(chalkTray, duster, chalkWhite);
 
   const blackboard = new THREE.Mesh(
     new THREE.PlaneGeometry(8.3, 3.35),
@@ -575,7 +801,7 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
       roughness: 0.78,
     }),
   );
-  blackboard.position.set(0, 3.6, -5.36);
+  blackboard.position.set(0, 3.6, -5.35);
   group.add(blackboard);
 
   const posterSpecs: Array<[number, string, string]> = [
@@ -584,7 +810,10 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
     [6.1, 'TOPPER RULES', '#2563EB'],
     [12.6, 'EXTRA CLASS!', '#D97706'],
   ];
+  const posterFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
   posterSpecs.forEach(([px, title, accent]) => {
+    const pFrame = new THREE.Mesh(new THREE.BoxGeometry(2.02, 2.66, 0.08), posterFrameMat);
+    pFrame.position.set(px, 3.6, -5.53);
     const poster = new THREE.Mesh(
       new THREE.PlaneGeometry(1.85, 2.5),
       new THREE.MeshStandardMaterial({
@@ -593,8 +822,8 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
         roughness: 0.6,
       }),
     );
-    poster.position.set(px, 3.6, -5.5);
-    group.add(poster);
+    poster.position.set(px, 3.6, -5.48);
+    group.add(pFrame, poster);
   });
 
   // Wooden Desks + Seated Students reacting to heavy hits!
@@ -724,17 +953,17 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
   return {
     id: 'school',
     group,
-    backgroundColor: 0xe7e5e4,
-    fogColor: 0xe7e5e4,
+    backgroundColor: 0xe7dfd1,
+    fogColor: 0xe7dfd1,
     fogNear: 24,
-    fogFar: 54,
-    keyLightColor: 0xfffbeb,
-    keyLightIntensity: 1.9,
-    hemiSkyColor: 0xe0f2fe,
-    hemiGroundColor: 0x78716c,
-    hemiIntensity: 0.95,
+    fogFar: 56,
+    keyLightColor: 0xfff8e6,
+    keyLightIntensity: 2.08,
+    hemiSkyColor: 0xdbeafe,
+    hemiGroundColor: 0x78624c,
+    hemiIntensity: 0.92,
     rimLightColor: 0x38bdf8,
-    rimLightIntensity: 0.7,
+    rimLightIntensity: 0.85,
     update(elapsed, dt) {
       excitement = Math.max(0, excitement - dt);
       fanBladeGroups.forEach((blades, idx) => {
@@ -750,7 +979,7 @@ function buildSchoolCoaching(anisotropy: number): StageInstance {
         if (n.isSecondary) n.group.visible = !low;
       });
     },
-    dispose: () => disposeGroup(group),
+    dispose: () => disposeGroup(group, [centerEmblemTex]),
   };
 }
 
@@ -760,14 +989,14 @@ function buildNewsStudio(anisotropy: number): StageInstance {
 
   const baseFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(58, 30),
-    new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.2, metalness: 0.45 }),
+    new THREE.MeshStandardMaterial({ color: 0x060b16, roughness: 0.24, metalness: 0.42 }),
   );
   baseFloor.rotation.x = -Math.PI / 2;
   baseFloor.receiveShadow = true;
   group.add(baseFloor);
 
   // Dark studio architectural backdrop enclosure spanning x = -25 to +25
-  const studioWallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.25 });
+  const studioWallMat = new THREE.MeshStandardMaterial({ color: 0x0b1224, roughness: 0.65, metalness: 0.28 });
   const studioBackWall = new THREE.Mesh(new THREE.BoxGeometry(52, 9.5, 0.4), studioWallMat);
   studioBackWall.position.set(0, 4.75, -7.2);
   group.add(studioBackWall);
@@ -776,12 +1005,12 @@ function buildNewsStudio(anisotropy: number): StageInstance {
   const redNeonMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xef4444,
-    emissiveIntensity: 1.4,
+    emissiveIntensity: 1.55,
   });
   const blueNeonMat = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
     emissive: 0x38bdf8,
-    emissiveIntensity: 1.4,
+    emissiveIntensity: 1.55,
   });
   const floorStripLeft = new THREE.Mesh(new THREE.BoxGeometry(19, 0.04, 0.16), blueNeonMat);
   floorStripLeft.position.set(-9.5, 0.025, -2.15);
@@ -792,17 +1021,42 @@ function buildNewsStudio(anisotropy: number): StageInstance {
   const ringMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: createStudioFloorTexture(anisotropy),
-    emissive: 0x1e3a8a,
-    emissiveIntensity: 0.55,
-    roughness: 0.25,
+    emissive: 0x1d4ed8,
+    emissiveIntensity: 0.68,
+    roughness: 0.22,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const ringDecal = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), ringMat);
+  const ringDecal = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 13.2), ringMat);
   ringDecal.rotation.x = -Math.PI / 2;
-  ringDecal.position.y = 0.025;
+  ringDecal.position.y = 0.022;
   group.add(ringDecal);
+
+  // Sharp concentric glowing arena floor halo ring anchored at (0, 0)
+  const outerArenaRing = new THREE.Mesh(
+    new THREE.RingGeometry(4.05, 4.22, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+    }),
+  );
+  outerArenaRing.rotation.x = -Math.PI / 2;
+  outerArenaRing.position.y = 0.032;
+  const innerArenaRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.65, 2.78, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0xf43f5e,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    }),
+  );
+  innerArenaRing.rotation.x = -Math.PI / 2;
+  innerArenaRing.position.y = 0.033;
+  group.add(outerArenaRing, innerArenaRing);
 
   // Dynamic Animated BREAKING BAKWAS Studio LED Screens spanning x = -18 to +18!
   const dynScreen = createDynamicNewsScreen(anisotropy);
@@ -811,7 +1065,7 @@ function buildNewsStudio(anisotropy: number): StageInstance {
     map: dynScreen.texture,
     emissive: 0xffffff,
     emissiveMap: dynScreen.texture,
-    emissiveIntensity: 0.72,
+    emissiveIntensity: 0.78,
     roughness: 0.2,
   });
   const bezelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.8 });
@@ -832,6 +1086,27 @@ function buildNewsStudio(anisotropy: number): StageInstance {
     pGroup.position.set(px, 3.1, pz);
     pGroup.rotation.y = ry;
     group.add(pGroup);
+  });
+
+  // Clean geometric steel broadcast framing ribs arching behind the debate LED panels
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.78 });
+  const headerTruss = new THREE.Mesh(new THREE.BoxGeometry(36, 0.28, 0.38), ribMat);
+  headerTruss.position.set(0, 5.55, -6.35);
+  const headerGlowLeft = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.1, 0.42), blueNeonMat);
+  headerGlowLeft.position.set(-8.8, 5.36, -6.32);
+  const headerGlowRight = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.1, 0.42), redNeonMat);
+  headerGlowRight.position.set(8.8, 5.36, -6.32);
+  group.add(headerTruss, headerGlowLeft, headerGlowRight);
+
+  [-14.5, -9.8, -5.2, 0, 5.2, 9.8, 14.5].forEach((rx, idx) => {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.32, 7.6, 0.52), ribMat);
+    rib.position.set(rx, 3.8, -6.62);
+    const ribEdge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 7.2, 0.16),
+      idx < 3 ? blueNeonMat : idx > 3 ? redNeonMat : new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 1.2 }),
+    );
+    ribEdge.position.set(rx, 3.7, -6.32);
+    group.add(rib, ribEdge);
   });
 
   [-11.6, -3.9, 3.9, 11.6].forEach((px, idx) => {
@@ -987,17 +1262,17 @@ function buildNewsStudio(anisotropy: number): StageInstance {
   return {
     id: 'studio',
     group,
-    backgroundColor: 0x090d1a,
-    fogColor: 0x090d1a,
+    backgroundColor: 0x050914,
+    fogColor: 0x070d1e,
     fogNear: 24,
-    fogFar: 56,
+    fogFar: 58,
     keyLightColor: 0xf8fafc,
-    keyLightIntensity: 1.75,
+    keyLightIntensity: 1.92,
     hemiSkyColor: 0x38bdf8,
-    hemiGroundColor: 0x7f1d1d,
-    hemiIntensity: 0.78,
+    hemiGroundColor: 0x991b1b,
+    hemiIntensity: 0.82,
     rimLightColor: 0xf43f5e,
-    rimLightIntensity: 1.25,
+    rimLightIntensity: 1.38,
     update(elapsed, dt) {
       excitement = Math.max(0, excitement - dt);
       redSpot.position.x = -6.5 + Math.sin(elapsed * 1.4) * 3.0;
@@ -1049,6 +1324,26 @@ function buildShaadiPandal(anisotropy: number): StageInstance {
   carpet.position.y = 0.025;
   carpet.receiveShadow = true;
   group.add(carpet);
+
+  // Vibrant royal marigold-gold center mandala medallion on the red carpet at (0, 0)
+  const mandalaTex = createShaadiMandalaTexture(anisotropy);
+  const mandala = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 7.2),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: mandalaTex,
+      transparent: true,
+      roughness: 0.78,
+      metalness: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  mandala.rotation.x = -Math.PI / 2;
+  mandala.position.set(0, 0.032, 0);
+  mandala.receiveShadow = true;
+  group.add(mandala);
 
   const redClothMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.78 });
   const goldClothMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55, metalness: 0.25 });
@@ -1161,6 +1456,32 @@ function buildShaadiPandal(anisotropy: number): StageInstance {
     canopy.position.set(x, 6.3, -2.5);
     group.add(canopy);
   }
+
+  // Warm marigold & gold scalloped canopy valance framing the upper stage edge
+  const marigoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.72 });
+  const canopyValance = new THREE.Mesh(new THREE.BoxGeometry(38, 0.34, 0.18), goldClothMat);
+  canopyValance.position.set(0, 6.08, -5.05);
+  group.add(canopyValance);
+
+  const garlandGeo = new THREE.SphereGeometry(0.2, 8, 6);
+  for (let i = 0; i < 19; i++) {
+    const gx = -9.9 + i * 1.1;
+    const sag = Math.abs(Math.sin((i / 18) * Math.PI * 2)) * 0.75;
+    const puff = new THREE.Mesh(garlandGeo, i % 2 === 0 ? marigoldMat : redClothMat);
+    puff.position.set(gx, 5.82 - sag, -4.45);
+    group.add(puff);
+  }
+  [-3.2, 3.2].forEach((px) => {
+    [1.6, 2.5, 3.4].forEach((py, ri) => {
+      const toranRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.36, 0.08, 6, 12),
+        ri % 2 === 0 ? marigoldMat : redClothMat,
+      );
+      toranRing.rotation.x = Math.PI / 2;
+      toranRing.position.set(px, py, -5.5);
+      group.add(toranRing);
+    });
+  });
 
   // Stacked Molded Plastic Chairs
   const chairMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 });
@@ -1367,17 +1688,17 @@ function buildShaadiPandal(anisotropy: number): StageInstance {
   return {
     id: 'shaadi',
     group,
-    backgroundColor: 0x260915,
-    fogColor: 0x260915,
+    backgroundColor: 0x220712,
+    fogColor: 0x2a0916,
     fogNear: 24,
     fogFar: 58,
-    keyLightColor: 0xffe8b6,
-    keyLightIntensity: 2.0,
+    keyLightColor: 0xffebb8,
+    keyLightIntensity: 2.15,
     hemiSkyColor: 0xf472b6,
     hemiGroundColor: 0x7f1d1d,
-    hemiIntensity: 0.85,
+    hemiIntensity: 0.88,
     rimLightColor: 0xfacc15,
-    rimLightIntensity: 1.15,
+    rimLightIntensity: 1.28,
     update(elapsed, dt) {
       excitement = Math.max(0, excitement - dt);
       fairyBulbs.forEach((mat, i) => {
@@ -1396,7 +1717,7 @@ function buildShaadiPandal(anisotropy: number): StageInstance {
         if (n.isSecondary) n.group.visible = !low;
       });
     },
-    dispose: () => disposeGroup(group, [buffetBannerTex, djBannerTex]),
+    dispose: () => disposeGroup(group, [buffetBannerTex, djBannerTex, mandalaTex]),
   };
 }
 
@@ -1420,6 +1741,69 @@ function buildRailwayStation(anisotropy: number): StageInstance {
   platform.position.set(0, -0.325, 0.4);
   platform.receiveShadow = true;
   group.add(platform);
+
+  // Crisp bold yellow tactile safety line flush along the track-side edge of the platform
+  const safetyEdgeStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(48, 0.025, 0.42),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65 }),
+  );
+  safetyEdgeStrip.position.set(0, 0.013, -3.56);
+  const safetyBlackLine = new THREE.Mesh(
+    new THREE.BoxGeometry(48, 0.026, 0.09),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.78 }),
+  );
+  safetyBlackLine.position.set(0, 0.014, -3.32);
+  group.add(safetyEdgeStrip, safetyBlackLine);
+
+  // Bright clear daytime pale-blue sky fading smoothly toward a warm sunlit horizon
+  const railwaySkyTex = createSkyBackdropTexture('#3b82f6', '#93c5fd', '#fef3c7', '#fefce8', anisotropy);
+  const railwaySky = new THREE.Mesh(
+    new THREE.PlaneGeometry(132, 26),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: railwaySkyTex,
+      emissive: 0xbae6fd,
+      emissiveMap: railwaySkyTex,
+      emissiveIntensity: 0.35,
+      roughness: 1,
+      metalness: 0,
+    }),
+  );
+  railwaySky.position.set(0, 10.5, -24);
+  group.add(railwaySky);
+
+  // Distant stylized city skyline silhouettes beyond the tracks
+  const skylineGroup = new THREE.Group();
+  const skylineFarMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, metalness: 0.05 });
+  const skylineMidMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, metalness: 0.08 });
+  const skylineSpecs: Array<[number, number, number, number, boolean]> = [
+    [-26, 7.5, 4.2, -16.5, true],
+    [-21, 10.2, 3.6, -15.5, false],
+    [-16.2, 6.4, 4.4, -17.0, true],
+    [-11.4, 11.4, 3.8, -16.0, false],
+    [-6.2, 8.2, 4.6, -17.2, true],
+    [-1.2, 12.6, 4.0, -16.2, false],
+    [3.8, 7.8, 4.2, -17.4, true],
+    [8.8, 9.8, 3.8, -15.8, false],
+    [13.8, 6.8, 4.6, -16.8, true],
+    [18.8, 11.0, 3.8, -15.6, false],
+    [24.2, 8.0, 4.4, -17.0, true],
+  ];
+  skylineSpecs.forEach(([sx, sh, sw, sz, isFar]) => {
+    const bldg = new THREE.Mesh(
+      new THREE.BoxGeometry(sw, sh, 2.4),
+      isFar ? skylineFarMat : skylineMidMat,
+    );
+    bldg.position.set(sx, sh * 0.5 - 0.65, sz);
+    skylineGroup.add(bldg);
+  });
+  // Distant overhead water tower silhouette
+  const wtLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 3.6, 8), skylineMidMat);
+  wtLegs.position.set(-18.6, 1.15, -14.2);
+  const wtTank = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.05, 1.85, 10), skylineFarMat);
+  wtTank.position.set(-18.6, 3.7, -14.2);
+  skylineGroup.add(wtLegs, wtTank);
+  group.add(skylineGroup);
 
   const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85 });
   [-4.9, -6.2].forEach((rz) => {
@@ -1682,17 +2066,17 @@ function buildRailwayStation(anisotropy: number): StageInstance {
   return {
     id: 'railway',
     group,
-    backgroundColor: 0x93c5fd,
-    fogColor: 0x93c5fd,
-    fogNear: 26,
-    fogFar: 62,
-    keyLightColor: 0xfff7e6,
-    keyLightIntensity: 2.0,
+    backgroundColor: 0x7cc4fa,
+    fogColor: 0xc2e2fd,
+    fogNear: 28,
+    fogFar: 68,
+    keyLightColor: 0xfff8eb,
+    keyLightIntensity: 2.15,
     hemiSkyColor: 0xbae6fd,
     hemiGroundColor: 0x57534e,
-    hemiIntensity: 0.9,
-    rimLightColor: 0xfacc15,
-    rimLightIntensity: 0.85,
+    hemiIntensity: 0.94,
+    rimLightColor: 0xfef08a,
+    rimLightIntensity: 0.95,
     update(elapsed, dt) {
       excitement = Math.max(0, excitement - dt);
       const cycle = (elapsed * 9.5) % 108;
@@ -1707,7 +2091,7 @@ function buildRailwayStation(anisotropy: number): StageInstance {
         if (n.isSecondary) n.group.visible = !low;
       });
     },
-    dispose: () => disposeGroup(group, [stationBoardTex]),
+    dispose: () => disposeGroup(group, [stationBoardTex, railwaySkyTex]),
   };
 }
 
@@ -1805,6 +2189,43 @@ function buildSchoolAssemblyGround(anisotropy: number): StageInstance {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
+
+  // Central assembly courtyard ring / compass paver emblem at (0, 0) for crisp fighter-vs-stone contrast
+  const compassTex = createAssemblyCompassTexture(anisotropy);
+  const compassEmblem = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.6, 7.6),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: compassTex,
+      transparent: true,
+      roughness: 0.86,
+      metalness: 0.03,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  compassEmblem.rotation.x = -Math.PI / 2;
+  compassEmblem.position.set(0, 0.018, 0);
+  compassEmblem.receiveShadow = true;
+  group.add(compassEmblem);
+
+  // Bright crisp morning sky backdrop behind the school building (dims cleanly during supers)
+  const assemblySkyTex = createSkyBackdropTexture('#38bdf8', '#93c5fd', '#e0f2fe', '#fef9c3', anisotropy);
+  const assemblySky = new THREE.Mesh(
+    new THREE.PlaneGeometry(126, 26),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: assemblySkyTex,
+      emissive: 0xbae6fd,
+      emissiveMap: assemblySkyTex,
+      emissiveIntensity: 0.32,
+      roughness: 1,
+      metalness: 0,
+    }),
+  );
+  assemblySky.position.set(0, 11.5, -22);
+  group.add(assemblySky);
 
   // Subtle decorative brick courtyard border behind fighting plane
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.88, envMapIntensity: 0.18 });
@@ -1905,12 +2326,23 @@ function buildSchoolAssemblyGround(anisotropy: number): StageInstance {
   const dais = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.55, 2.2), stageDeckMat);
   dais.position.y = 0.275;
   dais.receiveShadow = true;
+  // Crisp stepped dais framing risers & terracotta/gold plinth edge
+  const daisBaseStep = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.22, 2.85), trimMat);
+  daisBaseStep.position.set(0, 0.11, 0.12);
+  daisBaseStep.receiveShadow = true;
+  const daisTrimFront = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.09, 2.26), terracottaMat);
+  daisTrimFront.position.set(0, 0.52, 0);
   const daisCarpet = new THREE.Mesh(
     new THREE.BoxGeometry(5.2, 0.04, 1.9),
     new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85 }),
   );
-  daisCarpet.position.y = 0.56;
-  podiumGroup.add(dais, daisCarpet);
+  daisCarpet.position.y = 0.58;
+  const daisCarpetGold = new THREE.Mesh(
+    new THREE.BoxGeometry(5.3, 0.025, 1.98),
+    podiumGoldMat,
+  );
+  daisCarpetGold.position.y = 0.568;
+  podiumGroup.add(daisBaseStep, dais, daisTrimFront, daisCarpetGold, daisCarpet);
 
   // Wooden Principal Lectern + Gold Emblem + Mic
   const lectern = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.18, 0.62), podiumWoodMat);
@@ -2036,17 +2468,17 @@ function buildSchoolAssemblyGround(anisotropy: number): StageInstance {
   return {
     id: 'assembly',
     group,
-    backgroundColor: 0x8cc8f2,
-    fogColor: 0x9fd2f5,
-    fogNear: 28,
-    fogFar: 64,
-    keyLightColor: 0xfff3dc,
-    keyLightIntensity: 1.62,
+    backgroundColor: 0x74bdf2,
+    fogColor: 0xb8e0fb,
+    fogNear: 30,
+    fogFar: 70,
+    keyLightColor: 0xfff5e0,
+    keyLightIntensity: 1.78,
     hemiSkyColor: 0xbae6fd,
     hemiGroundColor: 0x6b5a47,
-    hemiIntensity: 0.66,
+    hemiIntensity: 0.72,
     rimLightColor: 0xfef08a,
-    rimLightIntensity: 0.92,
+    rimLightIntensity: 1.0,
     update(elapsed, dt) {
       excitement = Math.max(0, excitement - dt);
       pennantPivot.rotation.y = Math.sin(elapsed * 2.6) * 0.24;
@@ -2061,7 +2493,8 @@ function buildSchoolAssemblyGround(anisotropy: number): StageInstance {
         if (n.isSecondary) n.group.visible = !low;
       });
     },
-    dispose: () => disposeGroup(group, [floorTex, plasterTex, signTex, signDisciplineTex, signSilenceTex]),
+    dispose: () =>
+      disposeGroup(group, [floorTex, plasterTex, signTex, signDisciplineTex, signSilenceTex, compassTex, assemblySkyTex]),
   };
 }
 

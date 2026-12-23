@@ -170,14 +170,14 @@ export function computeSuperCameraTarget(
 
   // BILLA BOSS ("CHIRKUT CHAOS", 4.5s):
   // 0.0-1.2s: Dramatic low-angle close-up on Billa Boss's glowing enlarging eyes
-  // 1.2-2.1s: Smooth tracking pan following the 3 street critters across the arena
-  // 2.1-4.1s: Dynamic 3D orbit framing the churning smoke-cloud beatdown around defender
+  // 1.2-2.1s: Smooth low-mid tracking pan following the 3 street critters across the arena
+  // 2.1-4.1s: Dynamic 3D hero orbit framing the churning smoke-cloud beatdown around defender
   // 4.1-4.5s: Smooth restore to 2.5D fighting camera
   if (kind === 'billa') {
     const eyeCloseUp: FixedZoomCameraTarget = {
-      x: clampCameraPanX(attackerX + attackerFacing * 0.72),
-      y: 1.42,
-      z: 3.4,
+      x: clampCameraPanX(attackerX + attackerFacing * 0.68),
+      y: 1.24,
+      z: 3.3,
       lookX: attackerX + attackerFacing * 0.08,
       lookY: 1.78,
       lookZ: 0.1,
@@ -186,37 +186,42 @@ export function computeSuperCameraTarget(
     if (elapsed < 1.2) {
       const push = smoothstep(elapsed / 1.2);
       return {
-        x: eyeCloseUp.x - attackerFacing * 0.16 * push,
-        y: eyeCloseUp.y + 0.08 * push,
-        z: eyeCloseUp.z - 0.35 * push,
+        x: eyeCloseUp.x - attackerFacing * 0.18 * push,
+        y: eyeCloseUp.y + 0.06 * push,
+        z: eyeCloseUp.z - 0.34 * push,
         lookX: eyeCloseUp.lookX,
         lookY: eyeCloseUp.lookY,
         lookZ: eyeCloseUp.lookZ,
       };
     }
 
+    const cloudCenterX = clampCameraPanX(defenderX);
+
     if (elapsed < 2.1) {
       const trackT = smoothstep((elapsed - 1.2) / 0.9);
       const midX = clampCameraPanX(lerp(attackerX, defenderX, trackT));
       return {
-        x: lerp(eyeCloseUp.x - attackerFacing * 0.16, clampCameraPanX(defenderX - attackerFacing * 1.15), trackT),
-        y: lerp(1.5, 2.95, trackT),
-        z: lerp(3.05, 6.2, trackT),
+        x: lerp(
+          eyeCloseUp.x - attackerFacing * 0.18,
+          clampCameraPanX(cloudCenterX + Math.sin(-0.48 * attackerFacing) * 2.35),
+          trackT,
+        ),
+        y: lerp(1.3, 2.68, trackT),
+        z: lerp(2.96, 5.85, trackT),
         lookX: midX,
-        lookY: lerp(1.78, 1.32, trackT),
+        lookY: lerp(1.78, 1.28, trackT),
         lookZ: 0,
       };
     }
 
-    const cloudCenterX = clampCameraPanX(defenderX);
     const orbitNorm = Math.max(0, Math.min(1, (elapsed - 2.1) / 2.0));
-    const orbitAngle = lerp(-0.5, 0.55, orbitNorm) * attackerFacing;
+    const orbitAngle = lerp(-0.48, 0.54, orbitNorm) * attackerFacing;
     const cloudOrbit: FixedZoomCameraTarget = {
-      x: clampCameraPanX(cloudCenterX + Math.sin(orbitAngle) * 2.55),
-      y: 3.35,
-      z: Math.cos(orbitAngle * 0.6) * 6.05,
+      x: clampCameraPanX(cloudCenterX + Math.sin(orbitAngle) * 2.35),
+      y: 2.68 + Math.sin(orbitNorm * Math.PI) * 0.24,
+      z: Math.cos(orbitAngle * 0.58) * 5.85,
       lookX: cloudCenterX,
-      lookY: 1.22,
+      lookY: 1.28,
       lookZ: 0,
     };
 
@@ -237,13 +242,13 @@ export function computeSuperCameraTarget(
 
   // GARIB SENA NETA ("VANS, ATTACK!", 4.8s):
   // 0.0-1.5s: Dramatic low-angle upward close-up tracking Neta levitating to y=2.2
-  // 1.5-4.15s: Dynamic wide-arena 3D orbit showcasing the full mini-van convoy on the floor
+  // 1.5-4.15s: Dynamic wide-arena 3D orbit showcasing the full mini-van convoy & opponent headroom
   // 4.15-4.8s: Smooth restore to 2.5D fighting camera as Neta touches down
   if (kind === 'neta') {
     const levCloseUp: FixedZoomCameraTarget = {
-      x: clampCameraPanX(attackerX + attackerFacing * 1.1),
-      y: 1.18 + attackerY * 0.25,
-      z: 4.35,
+      x: clampCameraPanX(attackerX + attackerFacing * 1.05),
+      y: 1.02 + attackerY * 0.22,
+      z: 4.15,
       lookX: attackerX,
       lookY: 1.48 + attackerY * 0.88,
       lookZ: 0,
@@ -252,7 +257,7 @@ export function computeSuperCameraTarget(
     if (elapsed < 1.5) {
       const push = smoothstep(elapsed / 1.5);
       return {
-        x: levCloseUp.x - attackerFacing * 0.22 * push,
+        x: levCloseUp.x - attackerFacing * 0.24 * push,
         y: levCloseUp.y + 0.14 * push,
         z: levCloseUp.z + 0.35 * push,
         lookX: levCloseUp.lookX,
@@ -265,20 +270,20 @@ export function computeSuperCameraTarget(
     const orbitNorm = Math.max(0, Math.min(1, (elapsed - 1.5) / 2.65));
     const orbitAngle = lerp(-0.38, 0.44, orbitNorm) * attackerFacing;
     const wideConvoy: FixedZoomCameraTarget = {
-      x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.4),
-      y: 3.65,
-      z: 8.65,
-      lookX: clampCameraPanX(lerp(midX, defenderX, 0.28)),
-      lookY: 1.42,
+      x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.35 - attackerFacing * 0.25),
+      y: 3.38,
+      z: 8.48,
+      lookX: clampCameraPanX(lerp(midX, defenderX, 0.26)),
+      lookY: 1.48,
       lookZ: 0,
     };
 
     if (elapsed < 4.15) {
       const blendFromLev = smoothstep((elapsed - 1.5) / 0.45);
       return {
-        x: lerp(levCloseUp.x, wideConvoy.x, blendFromLev),
-        y: lerp(levCloseUp.y, wideConvoy.y, blendFromLev),
-        z: lerp(levCloseUp.z, wideConvoy.z, blendFromLev),
+        x: lerp(levCloseUp.x - attackerFacing * 0.24, wideConvoy.x, blendFromLev),
+        y: lerp(levCloseUp.y + 0.14, wideConvoy.y, blendFromLev),
+        z: lerp(levCloseUp.z + 0.35, wideConvoy.z, blendFromLev),
         lookX: lerp(levCloseUp.lookX, wideConvoy.lookX, blendFromLev),
         lookY: lerp(levCloseUp.lookY, wideConvoy.lookY, blendFromLev),
         lookZ: 0,
@@ -297,27 +302,27 @@ export function computeSuperCameraTarget(
   }
 
   // ANDA BHAI ("THE GREAT WALL DROP!", 4.5s):
-  // 0.0-1.4s: Low-angle close-up on Anda Bhai taking off his blue top hat & bowing politely
+  // 0.0-1.4s: Heroic low-angle close-up on Anda Bhai taking off his blue top hat & bowing politely
   // 1.4-3.9s: Wide dramatic 3D orbit framing both fighters, sky lightning bolts, and giant red-brick wall crash
   // 3.9-4.5s: Smooth restore to 2.5D fighting camera as Anda puts his hat back on
   if (kind === 'anda') {
     const bowCloseUp: FixedZoomCameraTarget = {
-      x: clampCameraPanX(attackerX + attackerFacing * 0.96),
-      y: 1.48,
-      z: 4.35,
+      x: clampCameraPanX(attackerX + attackerFacing * 0.92),
+      y: 1.26,
+      z: 4.18,
       lookX: attackerX + attackerFacing * 0.12,
-      lookY: 1.24,
+      lookY: 1.32,
       lookZ: 0.05,
     };
 
     if (elapsed < 1.4) {
       const push = smoothstep(elapsed / 1.4);
       return {
-        x: bowCloseUp.x - attackerFacing * 0.18 * push,
-        y: bowCloseUp.y + 0.04 * push,
-        z: bowCloseUp.z - 0.25 * push,
+        x: bowCloseUp.x - attackerFacing * 0.2 * push,
+        y: bowCloseUp.y + 0.06 * push,
+        z: bowCloseUp.z - 0.28 * push,
         lookX: bowCloseUp.lookX,
-        lookY: bowCloseUp.lookY - 0.05 * push,
+        lookY: bowCloseUp.lookY - 0.04 * push,
         lookZ: bowCloseUp.lookZ,
       };
     }
@@ -327,22 +332,22 @@ export function computeSuperCameraTarget(
     const orbitAngle = lerp(-0.36, 0.44, orbitNorm) * attackerFacing;
     const isWallDrop = elapsed >= 2.45;
     const wideWallTarget: FixedZoomCameraTarget = {
-      x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.5),
-      y: isWallDrop ? 3.55 : 3.25,
-      z: isWallDrop ? 9.1 : 8.4,
+      x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.45),
+      y: isWallDrop ? 2.95 : 2.72,
+      z: isWallDrop ? 8.75 : 8.15,
       lookX: clampCameraPanX(lerp(midX, defenderX, 0.34)),
-      lookY: isWallDrop ? 1.85 : 1.7,
+      lookY: isWallDrop ? 1.92 : 1.74,
       lookZ: 0,
     };
 
     if (elapsed < 3.9) {
       const blendFromBow = smoothstep((elapsed - 1.4) / 0.45);
       return {
-        x: lerp(bowCloseUp.x - attackerFacing * 0.18, wideWallTarget.x, blendFromBow),
-        y: lerp(bowCloseUp.y + 0.04, wideWallTarget.y, blendFromBow),
-        z: lerp(bowCloseUp.z - 0.25, wideWallTarget.z, blendFromBow),
+        x: lerp(bowCloseUp.x - attackerFacing * 0.2, wideWallTarget.x, blendFromBow),
+        y: lerp(bowCloseUp.y + 0.06, wideWallTarget.y, blendFromBow),
+        z: lerp(bowCloseUp.z - 0.28, wideWallTarget.z, blendFromBow),
         lookX: lerp(bowCloseUp.lookX, wideWallTarget.lookX, blendFromBow),
-        lookY: lerp(bowCloseUp.lookY - 0.05, wideWallTarget.lookY, blendFromBow),
+        lookY: lerp(bowCloseUp.lookY - 0.04, wideWallTarget.lookY, blendFromBow),
         lookZ: 0,
       };
     }
@@ -359,66 +364,66 @@ export function computeSuperCameraTarget(
   }
 
   // LADDOO MAUSI ("GOL-GOL LADDOO BARRAGE!", 5.0s):
-  // 0.0-1.6s: Low-angle festive close-up on Mausi holding up & gulping her glowing golden Power Laddoo
+  // 0.0-1.6s: Heroic low-angle festive close-up on Mausi holding up & gulping her glowing golden Power Laddoo
   // 1.6-2.45s: Dramatic upward tracking sweep as Mausi levitates to y=2.0 with golden aura rings
   // 2.45-4.45s: Wide dynamic 3D orbit framing levitating Mausi + 14-laddoo storm + Mega Laddoo finisher
   // 4.45-5.0s: Smooth restore to 2.5D fighting camera as Mausi touches down
   if (kind === 'mausi') {
     const gulpCloseUp: FixedZoomCameraTarget = {
-      x: clampCameraPanX(attackerX + attackerFacing * 0.96),
-      y: 1.46,
-      z: 3.95,
+      x: clampCameraPanX(attackerX + attackerFacing * 0.92),
+      y: 1.24,
+      z: 3.82,
       lookX: attackerX + attackerFacing * 0.08,
-      lookY: 1.68,
+      lookY: 1.72,
       lookZ: 0.05,
     };
 
     if (elapsed < 1.6) {
       const push = smoothstep(elapsed / 1.6);
       return {
-        x: gulpCloseUp.x - attackerFacing * 0.16 * push,
+        x: gulpCloseUp.x - attackerFacing * 0.18 * push,
         y: gulpCloseUp.y + 0.08 * push,
-        z: gulpCloseUp.z - 0.22 * push,
+        z: gulpCloseUp.z - 0.24 * push,
         lookX: gulpCloseUp.lookX,
-        lookY: gulpCloseUp.lookY + 0.04 * push,
+        lookY: gulpCloseUp.lookY + 0.06 * push,
         lookZ: gulpCloseUp.lookZ,
       };
     }
 
     const midX = clampCameraPanX((attackerX + defenderX) * 0.5);
     const orbitNorm = Math.max(0, Math.min(1, (elapsed - 2.45) / 2.0));
-    const orbitAngle = lerp(-0.32, 0.4, orbitNorm) * attackerFacing;
+    const orbitAngle = lerp(-0.34, 0.4, orbitNorm) * attackerFacing;
     const wideBarrageTarget: FixedZoomCameraTarget = {
-      x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.3),
-      y: 3.75,
-      z: 9.5,
-      lookX: clampCameraPanX(lerp(midX, defenderX, 0.2)),
-      lookY: 2.05,
+      x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.25 - attackerFacing * 0.2),
+      y: 3.22,
+      z: 8.85,
+      lookX: clampCameraPanX(lerp(midX, defenderX, 0.22)),
+      lookY: 2.02,
       lookZ: 0,
     };
 
     if (elapsed < 2.45) {
       const liftT = smoothstep((elapsed - 1.6) / 0.85);
-      const liftCamX = clampCameraPanX(lerp(attackerX + attackerFacing * 1.1, wideBarrageTarget.x, 0.65));
+      const liftCamX = clampCameraPanX(lerp(attackerX + attackerFacing * 1.05, wideBarrageTarget.x, 0.65));
       return {
-        x: lerp(gulpCloseUp.x - attackerFacing * 0.16, liftCamX, liftT),
-        y: lerp(gulpCloseUp.y + 0.08, 2.55 + attackerY * 0.45, liftT),
-        z: lerp(gulpCloseUp.z - 0.22, 8.6, liftT),
+        x: lerp(gulpCloseUp.x - attackerFacing * 0.18, liftCamX, liftT),
+        y: lerp(gulpCloseUp.y + 0.08, 2.38 + attackerY * 0.42, liftT),
+        z: lerp(gulpCloseUp.z - 0.24, 8.15, liftT),
         lookX: lerp(gulpCloseUp.lookX, lerp(attackerX, wideBarrageTarget.lookX, 0.55), liftT),
-        lookY: lerp(gulpCloseUp.lookY + 0.04, 1.55 + attackerY * 0.45, liftT),
+        lookY: lerp(gulpCloseUp.lookY + 0.06, 1.62 + attackerY * 0.45, liftT),
         lookZ: 0,
       };
     }
 
     if (elapsed < 4.45) {
       const blendT = smoothstep((elapsed - 2.45) / 0.35);
-      const prevX = clampCameraPanX(lerp(attackerX + attackerFacing * 1.1, wideBarrageTarget.x, 0.65));
+      const prevX = clampCameraPanX(lerp(attackerX + attackerFacing * 1.05, wideBarrageTarget.x, 0.65));
       return {
         x: lerp(prevX, wideBarrageTarget.x, blendT),
-        y: lerp(2.55 + attackerY * 0.45, wideBarrageTarget.y, blendT),
-        z: lerp(8.6, wideBarrageTarget.z, blendT),
+        y: lerp(2.38 + attackerY * 0.42, wideBarrageTarget.y, blendT),
+        z: lerp(8.15, wideBarrageTarget.z, blendT),
         lookX: lerp(lerp(attackerX, wideBarrageTarget.lookX, 0.55), wideBarrageTarget.lookX, blendT),
-        lookY: lerp(1.55 + attackerY * 0.45, wideBarrageTarget.lookY, blendT),
+        lookY: lerp(1.62 + attackerY * 0.45, wideBarrageTarget.lookY, blendT),
         lookZ: 0,
       };
     }
@@ -446,26 +451,26 @@ export function computeSuperCameraTarget(
       const liftT = smoothstep(elapsed / 1.5);
       const sweepAngle = lerp(-0.42, 0.36, liftT) * attackerFacing;
       return {
-        x: clampCameraPanX(attackerX + Math.sin(sweepAngle) * 2.45 + attackerFacing * 0.65),
-        y: lerp(1.15, 2.35, liftT),
-        z: lerp(4.15, 5.2, liftT),
+        x: clampCameraPanX(attackerX + Math.sin(sweepAngle) * 2.35 + attackerFacing * 0.62),
+        y: lerp(1.02, 2.08, liftT),
+        z: lerp(3.95, 4.98, liftT),
         lookX: attackerX,
-        lookY: 1.38 + attackerY * 0.78,
+        lookY: 1.4 + attackerY * 0.8,
         lookZ: 0,
       };
     }
 
-    const orbitStartX = clampCameraPanX(attackerX + Math.sin(0.36 * attackerFacing) * 2.45 + attackerFacing * 0.65);
+    const orbitStartX = clampCameraPanX(attackerX + Math.sin(0.36 * attackerFacing) * 2.35 + attackerFacing * 0.62);
 
     if (elapsed < 2.8) {
       const vortexT = smoothstep((elapsed - 1.5) / 1.3);
       const orbitAngle = lerp(0.36, -0.28, vortexT) * attackerFacing;
       return {
-        x: clampCameraPanX(lerp(orbitStartX, attackerX + Math.sin(orbitAngle) * 2.8, vortexT)),
-        y: lerp(2.35, 3.25, vortexT),
-        z: lerp(5.2, 6.75, vortexT),
+        x: clampCameraPanX(lerp(orbitStartX, attackerX + Math.sin(orbitAngle) * 2.65, vortexT)),
+        y: lerp(2.08, 2.88, vortexT),
+        z: lerp(4.98, 6.52, vortexT),
         lookX: lerp(attackerX, clampCameraPanX(lerp(attackerX, midX, 0.25)), vortexT),
-        lookY: lerp(1.38 + attackerY * 0.78, 3.15, vortexT),
+        lookY: lerp(1.4 + attackerY * 0.8, 3.15, vortexT),
         lookZ: 0,
       };
     }
@@ -474,21 +479,21 @@ export function computeSuperCameraTarget(
     const barrageAngle = lerp(-0.28, 0.34, barrageNorm) * attackerFacing;
     const isSlamBeat = elapsed >= 4.28;
     const wideBarrageTarget: FixedZoomCameraTarget = {
-      x: clampCameraPanX(midX + Math.sin(barrageAngle) * 2.35),
-      y: isSlamBeat ? 3.55 : 3.9,
-      z: isSlamBeat ? 8.85 : 9.65,
+      x: clampCameraPanX(midX + Math.sin(barrageAngle) * 2.25 - attackerFacing * 0.18),
+      y: isSlamBeat ? 2.95 : 3.35,
+      z: isSlamBeat ? 8.35 : 8.85,
       lookX: clampCameraPanX(lerp(midX, defenderX, isSlamBeat ? 0.38 : 0.22)),
-      lookY: isSlamBeat ? 1.65 : 2.15,
+      lookY: isSlamBeat ? 1.72 : 2.18,
       lookZ: 0,
     };
 
     if (elapsed < 4.65) {
       const blendT = smoothstep((elapsed - 2.8) / 0.42);
-      const prevX = clampCameraPanX(attackerX + Math.sin(-0.28 * attackerFacing) * 2.8);
+      const prevX = clampCameraPanX(attackerX + Math.sin(-0.28 * attackerFacing) * 2.65);
       return {
         x: lerp(prevX, wideBarrageTarget.x, blendT),
-        y: lerp(3.25, wideBarrageTarget.y, blendT),
-        z: lerp(6.75, wideBarrageTarget.z, blendT),
+        y: lerp(2.88, wideBarrageTarget.y, blendT),
+        z: lerp(6.52, wideBarrageTarget.z, blendT),
         lookX: lerp(clampCameraPanX(lerp(attackerX, midX, 0.25)), wideBarrageTarget.lookX, blendT),
         lookY: lerp(3.15, wideBarrageTarget.lookY, blendT),
         lookZ: 0,
@@ -518,30 +523,30 @@ export function computeSuperCameraTarget(
       const flexT = smoothstep(elapsed / 1.8);
       const sweepAngle = lerp(-0.38, 0.32, flexT) * attackerFacing;
       return {
-        x: clampCameraPanX(attackerX + Math.sin(sweepAngle) * 2.15 + attackerFacing * 0.55),
-        y: lerp(1.08, 1.62, flexT),
-        z: lerp(3.65, 4.35, flexT),
+        x: clampCameraPanX(attackerX + Math.sin(sweepAngle) * 2.05 + attackerFacing * 0.52),
+        y: lerp(0.98, 1.38, flexT),
+        z: lerp(3.45, 4.05, flexT),
         lookX: attackerX,
-        lookY: lerp(1.48, 1.72, flexT),
+        lookY: lerp(1.52, 1.76, flexT),
         lookZ: 0,
       };
     }
 
     const phase1EndX = clampCameraPanX(
-      attackerX + Math.sin(0.32 * attackerFacing) * 2.15 + attackerFacing * 0.55,
+      attackerX + Math.sin(0.32 * attackerFacing) * 2.05 + attackerFacing * 0.52,
     );
 
     if (elapsed < 3.5) {
       const barrageT = smoothstep((elapsed - 1.8) / 0.42);
       const orbitNorm = (elapsed - 1.8) / 1.7;
       const orbitAngle = lerp(0.3, -0.26, orbitNorm) * attackerFacing;
-      const targetX = clampCameraPanX(midX + Math.sin(orbitAngle) * 2.1);
+      const targetX = clampCameraPanX(midX + Math.sin(orbitAngle) * 2.05);
       return {
         x: lerp(phase1EndX, targetX, barrageT),
-        y: lerp(1.62, 3.25 + orbitNorm * 0.2, barrageT),
-        z: lerp(4.35, 8.95 + orbitNorm * 0.35, barrageT),
+        y: lerp(1.38, 2.88 + orbitNorm * 0.22, barrageT),
+        z: lerp(4.05, 8.35 + orbitNorm * 0.35, barrageT),
         lookX: lerp(attackerX, clampCameraPanX(lerp(midX, defenderX, 0.2)), barrageT),
-        lookY: lerp(1.72, 1.75, barrageT),
+        lookY: lerp(1.76, 1.76, barrageT),
         lookZ: 0,
       };
     }
@@ -549,22 +554,22 @@ export function computeSuperCameraTarget(
     const isPostSlam = elapsed >= 4.1;
     const slamTarget: FixedZoomCameraTarget = {
       x: clampCameraPanX(lerp(midX, defenderX, isPostSlam ? 0.35 : 0.22)),
-      y: isPostSlam ? 2.85 : 3.45 + attackerY * 0.24,
-      z: isPostSlam ? 7.8 : 9.15,
+      y: isPostSlam ? 2.45 : 3.05 + attackerY * 0.24,
+      z: isPostSlam ? 7.35 : 8.65,
       lookX: clampCameraPanX(lerp(midX, defenderX, isPostSlam ? 0.4 : 0.28)),
-      lookY: isPostSlam ? 1.25 : 1.75 + attackerY * 0.32,
+      lookY: isPostSlam ? 1.3 : 1.8 + attackerY * 0.34,
       lookZ: 0,
     };
 
     if (elapsed < 4.45) {
       const blendT = smoothstep((elapsed - 3.5) / 0.3);
-      const prevX = clampCameraPanX(midX + Math.sin(-0.26 * attackerFacing) * 2.1);
+      const prevX = clampCameraPanX(midX + Math.sin(-0.26 * attackerFacing) * 2.05);
       return {
         x: lerp(prevX, slamTarget.x, blendT),
-        y: lerp(3.45, slamTarget.y, blendT),
-        z: lerp(9.3, slamTarget.z, blendT),
+        y: lerp(3.1, slamTarget.y, blendT),
+        z: lerp(8.7, slamTarget.z, blendT),
         lookX: lerp(clampCameraPanX(lerp(midX, defenderX, 0.2)), slamTarget.lookX, blendT),
-        lookY: lerp(1.75, slamTarget.lookY, blendT),
+        lookY: lerp(1.76, slamTarget.lookY, blendT),
         lookZ: 0,
       };
     }
@@ -592,30 +597,30 @@ export function computeSuperCameraTarget(
       const flexT = smoothstep(elapsed / 1.1);
       const sweepAngle = lerp(-0.34, 0.28, flexT) * attackerFacing;
       return {
-        x: clampCameraPanX(attackerX + Math.sin(sweepAngle) * 2.0 + attackerFacing * 0.5),
-        y: lerp(1.12, 1.58, flexT),
-        z: lerp(3.6, 4.25, flexT),
+        x: clampCameraPanX(attackerX + Math.sin(sweepAngle) * 1.92 + attackerFacing * 0.48),
+        y: lerp(1.02, 1.38, flexT),
+        z: lerp(3.45, 4.02, flexT),
         lookX: attackerX,
-        lookY: lerp(1.48, 1.72, flexT),
+        lookY: lerp(1.52, 1.74, flexT),
         lookZ: 0,
       };
     }
 
     const phase1EndX = clampCameraPanX(
-      attackerX + Math.sin(0.28 * attackerFacing) * 2.0 + attackerFacing * 0.5,
+      attackerX + Math.sin(0.28 * attackerFacing) * 1.92 + attackerFacing * 0.48,
     );
 
     if (elapsed < 3.0) {
       const barrageT = smoothstep((elapsed - 1.1) / 0.38);
       const orbitNorm = (elapsed - 1.1) / 1.9;
       const orbitAngle = lerp(0.28, -0.24, orbitNorm) * attackerFacing;
-      const targetX = clampCameraPanX(midX + Math.sin(orbitAngle) * 2.15);
+      const targetX = clampCameraPanX(midX + Math.sin(orbitAngle) * 2.1);
       return {
         x: lerp(phase1EndX, targetX, barrageT),
-        y: lerp(1.58, 3.15 + orbitNorm * 0.2, barrageT),
-        z: lerp(4.25, 8.75 + orbitNorm * 0.3, barrageT),
+        y: lerp(1.38, 2.82 + orbitNorm * 0.22, barrageT),
+        z: lerp(4.02, 8.15 + orbitNorm * 0.32, barrageT),
         lookX: lerp(attackerX, clampCameraPanX(lerp(midX, defenderX, 0.22)), barrageT),
-        lookY: lerp(1.72, 1.65, barrageT),
+        lookY: lerp(1.74, 1.66, barrageT),
         lookZ: 0,
       };
     }
@@ -623,22 +628,22 @@ export function computeSuperCameraTarget(
     const isPostImpact = elapsed >= 3.62;
     const slamTarget: FixedZoomCameraTarget = {
       x: clampCameraPanX(lerp(midX, defenderX, isPostImpact ? 0.32 : 0.18)),
-      y: isPostImpact ? 2.8 : 3.3 + attackerY * 0.24,
-      z: isPostImpact ? 7.9 : 8.95,
+      y: isPostImpact ? 2.42 : 2.92 + attackerY * 0.24,
+      z: isPostImpact ? 7.35 : 8.45,
       lookX: clampCameraPanX(lerp(midX, defenderX, isPostImpact ? 0.38 : 0.24)),
-      lookY: isPostImpact ? 1.28 : 1.65 + attackerY * 0.3,
+      lookY: isPostImpact ? 1.3 : 1.68 + attackerY * 0.3,
       lookZ: 0,
     };
 
     if (elapsed < 4.22) {
       const blendT = smoothstep((elapsed - 3.0) / 0.28);
-      const prevX = clampCameraPanX(midX + Math.sin(-0.24 * attackerFacing) * 2.15);
+      const prevX = clampCameraPanX(midX + Math.sin(-0.24 * attackerFacing) * 2.1);
       return {
         x: lerp(prevX, slamTarget.x, blendT),
-        y: lerp(3.35, slamTarget.y, blendT),
-        z: lerp(9.05, slamTarget.z, blendT),
+        y: lerp(3.04, slamTarget.y, blendT),
+        z: lerp(8.47, slamTarget.z, blendT),
         lookX: lerp(clampCameraPanX(lerp(midX, defenderX, 0.22)), slamTarget.lookX, blendT),
-        lookY: lerp(1.65, slamTarget.lookY, blendT),
+        lookY: lerp(1.66, slamTarget.lookY, blendT),
         lookZ: 0,
       };
     }
@@ -666,33 +671,34 @@ export function computeSuperCameraTarget(
       const windT = smoothstep(elapsed / 1.4);
       const sweep = lerp(-0.32, 0.25, windT) * attackerFacing;
       return {
-        x: clampCameraPanX(attackerX + Math.sin(sweep) * 1.9 + attackerFacing * 0.65),
-        y: lerp(1.18, 1.56, windT),
-        z: lerp(3.7, 4.15, windT),
+        x: clampCameraPanX(attackerX + Math.sin(sweep) * 1.85 + attackerFacing * 0.62),
+        y: lerp(1.04, 1.38, windT),
+        z: lerp(3.5, 3.95, windT),
         lookX: attackerX,
-        lookY: lerp(1.38, 1.62, windT),
+        lookY: lerp(1.42, 1.66, windT),
         lookZ: 0,
       };
     }
 
     if (elapsed < 2.1) {
       const leapT = smoothstep((elapsed - 1.4) / 0.7);
+      const startX = clampCameraPanX(attackerX + Math.sin(0.25 * attackerFacing) * 1.85 + attackerFacing * 0.62);
       return {
-        x: clampCameraPanX(lerp(attackerX + attackerFacing * 0.85, midX, leapT)),
-        y: lerp(1.56, 2.75 + attackerY * 0.42, leapT),
-        z: lerp(4.15, 6.25, leapT),
+        x: clampCameraPanX(lerp(startX, midX, leapT)),
+        y: lerp(1.38, 2.48 + attackerY * 0.42, leapT),
+        z: lerp(3.95, 5.95, leapT),
         lookX: clampCameraPanX(lerp(attackerX, defenderX, leapT * 0.45)),
-        lookY: lerp(1.62, 1.95 + attackerY * 0.45, leapT),
+        lookY: lerp(1.66, 1.98 + attackerY * 0.45, leapT),
         lookZ: 0,
       };
     }
 
     const smashTarget: FixedZoomCameraTarget = {
       x: clampCameraPanX(lerp(midX, defenderX, 0.25)),
-      y: 2.95,
-      z: 7.75,
+      y: 2.48,
+      z: 7.15,
       lookX: clampCameraPanX(lerp(midX, defenderX, 0.36)),
-      lookY: 1.28,
+      lookY: 1.32,
       lookZ: 0,
     };
 
@@ -700,10 +706,10 @@ export function computeSuperCameraTarget(
       const blendT = smoothstep((elapsed - 2.1) / 0.26);
       return {
         x: lerp(midX, smashTarget.x, blendT),
-        y: lerp(3.45, smashTarget.y, blendT),
-        z: lerp(6.25, smashTarget.z, blendT),
+        y: lerp(2.48 + attackerY * 0.42, smashTarget.y, blendT),
+        z: lerp(5.95, smashTarget.z, blendT),
         lookX: lerp(clampCameraPanX(lerp(attackerX, defenderX, 0.45)), smashTarget.lookX, blendT),
-        lookY: lerp(2.2, smashTarget.lookY, blendT),
+        lookY: lerp(1.98 + attackerY * 0.45, smashTarget.lookY, blendT),
         lookZ: 0,
       };
     }
@@ -720,7 +726,7 @@ export function computeSuperCameraTarget(
   }
 
   // UTKARSH ("LIGHTNING ORBIT BLITZ!", 3.4s):
-  // 0.0-1.7s: Tight expressive close-up on Utkarsh's laughing taunt & crackling cyan sneaker sparks
+  // 0.0-1.7s: Tight expressive low-angle close-up on Utkarsh's laughing taunt & crackling cyan sneaker sparks
   // 1.7-3.08s: Elevated wide 3D perspective framing his full 360° circular orbit & cyan-white lightning trails
   // 3.08-3.4s: Smooth restore to standard 2.5D fighting camera
   if (kind === 'utkarsh') {
@@ -730,11 +736,11 @@ export function computeSuperCameraTarget(
       const tauntT = smoothstep(elapsed / 1.7);
       const sweep = lerp(-0.28, 0.28, tauntT) * attackerFacing;
       return {
-        x: clampCameraPanX(attackerX + Math.sin(sweep) * 1.65 + attackerFacing * 0.58),
-        y: lerp(1.24, 1.48, tauntT),
-        z: lerp(3.55, 3.95, tauntT),
+        x: clampCameraPanX(attackerX + Math.sin(sweep) * 1.6 + attackerFacing * 0.54),
+        y: lerp(1.08, 1.3, tauntT),
+        z: lerp(3.35, 3.75, tauntT),
         lookX: attackerX,
-        lookY: lerp(1.42, 1.56, tauntT),
+        lookY: lerp(1.46, 1.6, tauntT),
         lookZ: 0,
       };
     }
@@ -742,22 +748,23 @@ export function computeSuperCameraTarget(
     const orbitNorm = Math.max(0, Math.min(1, (elapsed - 1.7) / 1.38));
     const camSwing = lerp(-0.34, 0.36, orbitNorm) * attackerFacing;
     const orbitFrame: FixedZoomCameraTarget = {
-      x: clampCameraPanX(centerX + Math.sin(camSwing) * 2.25),
-      y: 3.75,
-      z: 7.45,
+      x: clampCameraPanX(centerX + Math.sin(camSwing) * 2.15),
+      y: 3.15,
+      z: 6.95,
       lookX: centerX,
-      lookY: 1.24,
+      lookY: 1.28,
       lookZ: 0,
     };
 
     if (elapsed < 3.08) {
       const blendT = smoothstep((elapsed - 1.7) / 0.28);
+      const startX = clampCameraPanX(attackerX + Math.sin(0.28 * attackerFacing) * 1.6 + attackerFacing * 0.54);
       return {
-        x: lerp(attackerX + attackerFacing * 0.85, orbitFrame.x, blendT),
-        y: lerp(1.48, orbitFrame.y, blendT),
-        z: lerp(3.95, orbitFrame.z, blendT),
+        x: lerp(startX, orbitFrame.x, blendT),
+        y: lerp(1.3, orbitFrame.y, blendT),
+        z: lerp(3.75, orbitFrame.z, blendT),
         lookX: lerp(attackerX, orbitFrame.lookX, blendT),
-        lookY: lerp(1.56, orbitFrame.lookY, blendT),
+        lookY: lerp(1.6, orbitFrame.lookY, blendT),
         lookZ: 0,
       };
     }
@@ -778,18 +785,18 @@ export function computeSuperCameraTarget(
 
   // Dramatic low-angle close-up on attacker during startup
   const lowAngleTarget: FixedZoomCameraTarget = {
-    x: clampCameraPanX(attackerX + attackerFacing * 0.85),
-    y: 1.24,
-    z: 3.75,
+    x: clampCameraPanX(attackerX + attackerFacing * 0.82),
+    y: 1.12,
+    z: 3.55,
     lookX: attackerX,
-    lookY: 1.62,
+    lookY: 1.66,
     lookZ: 0,
   };
 
   if (elapsed < startupEnd) {
     const push = smoothstep(elapsed / Math.max(0.2, startupEnd));
     return {
-      x: lowAngleTarget.x - attackerFacing * 0.25 * push,
+      x: lowAngleTarget.x - attackerFacing * 0.24 * push,
       y: lowAngleTarget.y - 0.08 * push,
       z: lowAngleTarget.z - 0.35 * push,
       lookX: lowAngleTarget.lookX,
@@ -802,24 +809,24 @@ export function computeSuperCameraTarget(
   const midX = clampCameraPanX((attackerX + defenderX) * 0.5);
   const orbitSpan = Math.max(0.2, returnStart - startupEnd);
   const orbitNorm = Math.max(0, Math.min(1, (elapsed - startupEnd) / orbitSpan));
-  const orbitAngle = lerp(-0.55, 0.62, orbitNorm) * attackerFacing;
-  const orbitRadius = isSheruSuper && elapsed >= 5.45 ? 6.15 : 6.75;
+  const orbitAngle = lerp(-0.52, 0.58, orbitNorm) * attackerFacing;
+  const orbitRadius = isSheruSuper && elapsed >= 5.45 ? 5.9 : 6.45;
 
   const highOrbitTarget: FixedZoomCameraTarget = {
-    x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.85),
-    y: isSheruSuper && elapsed >= 5.45 ? 3.85 : 4.25,
-    z: Math.cos(orbitAngle * 0.65) * orbitRadius,
+    x: clampCameraPanX(midX + Math.sin(orbitAngle) * 2.65 - attackerFacing * 0.18),
+    y: isSheruSuper && elapsed >= 5.45 ? 3.25 : 3.65,
+    z: Math.cos(orbitAngle * 0.62) * orbitRadius,
     lookX: midX,
-    lookY: 1.22,
+    lookY: 1.28,
     lookZ: 0,
   };
 
   if (elapsed < returnStart) {
     const blendFromLow = smoothstep((elapsed - startupEnd) / 0.42);
     return {
-      x: lerp(lowAngleTarget.x, highOrbitTarget.x, blendFromLow),
-      y: lerp(lowAngleTarget.y, highOrbitTarget.y, blendFromLow),
-      z: lerp(lowAngleTarget.z, highOrbitTarget.z, blendFromLow),
+      x: lerp(lowAngleTarget.x - attackerFacing * 0.24, highOrbitTarget.x, blendFromLow),
+      y: lerp(lowAngleTarget.y - 0.08, highOrbitTarget.y, blendFromLow),
+      z: lerp(lowAngleTarget.z - 0.35, highOrbitTarget.z, blendFromLow),
       lookX: lerp(lowAngleTarget.lookX, highOrbitTarget.lookX, blendFromLow),
       lookY: lerp(lowAngleTarget.lookY, highOrbitTarget.lookY, blendFromLow),
       lookZ: 0,

@@ -3,8 +3,7 @@ import type { CombatEvent, FighterState, MatchState } from './types';
 
 export const SAMYAK_SUPER_DURATION = 4.8;
 export const SAMYAK_SUPER_BANNER = 'MISSION IAS: BEAST MODE!';
-export const SAMYAK_SUPER_SIGNATURE_TEXT =
-  'BODY BHI HAI AUR DIMAAG BHI... AB DEKH IAS KI POWER!';
+export const SAMYAK_SUPER_SIGNATURE_TEXT = 'IAS POWER!';
 export const SAMYAK_BOOK_COUNT = 8;
 export const SAMYAK_DUMBBELL_COUNT = 6;
 export const SAMYAK_SLAM_IMPACT_TIME = 4.1;

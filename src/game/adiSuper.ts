@@ -8,7 +8,7 @@ import type { CombatEvent, FighterState, MatchState } from './types';
 
 export const ADI_SUPER_DURATION = 4.6;
 export const ADI_SUPER_BANNER = 'ADI LAST-BENCH STRIKE!';
-export const ADI_SUPER_SIGNATURE_TEXT = 'LAST BENCH SE SEEDHA TOP SCORE!';
+export const ADI_SUPER_SIGNATURE_TEXT = 'TOP SCORE!';
 
 export const ADI_BARRAGE_HIT_TIMES: readonly number[] = [
   1.22, 1.50, 1.78, 2.06, 2.34, 2.66,

@@ -3,8 +3,7 @@ import type { CombatEvent, FighterState, MatchState } from './types';
 
 export const FATHER_SUPER_DURATION = 5.2;
 export const FATHER_SUPER_BANNER = 'RUSTICATION ORDER!';
-export const FATHER_SUPER_SIGNATURE_TEXT =
-  'AISA RUSTICATE KARUNGA... WAAPIS LAUT KE NHI AA PAYEGA!';
+export const FATHER_SUPER_SIGNATURE_TEXT = 'RUSTICATED!';
 export const FATHER_LEVITATE_Y = 2.4;
 export const FATHER_PAPER_COUNT = 14;
 

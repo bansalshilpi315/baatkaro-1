@@ -131,11 +131,9 @@ function applyBillaSuperDamage(
 const SMOKE_HIT_COUNT = 6;
 const SMOKE_HIT_START_T = 2.28;
 const SMOKE_HIT_STEP_T = 0.3; // 6 timed hits at 2.28, 2.58, 2.88, 3.18, 3.48, 3.78s
-// Sparse, tasteful comic pops exclusively during Phase 3 swirling smoke-cloud beatdown
+// Signature-only comic pop during Phase 3 swirling smoke-cloud beatdown (matches Sheru minimalism)
 const SMOKE_SPARSE_POPS: Record<number, { word: string; color: string; dx: number; dy: number }> = {
-  0: { word: 'POW!', color: '#FDE047', dx: -0.68, dy: 1.48 },
-  2: { word: 'WHAM!', color: '#FB923C', dx: 0.68, dy: 1.62 },
-  4: { word: 'CHIRKUT!', color: '#4ADE80', dx: -0.22, dy: 1.82 },
+  4: { word: 'CHIRKUT!', color: '#4ADE80', dx: 0, dy: 1.82 },
 };
 
 /**
@@ -258,6 +256,7 @@ export function stepBillaSuper(
         y: sparsePop ? sparsePop.dy : offsetY + 0.25,
         damage: dealt,
         word: sparsePop?.word,
+        isSuperSignature: sparsePop ? true : undefined,
         color: sparsePop?.color ?? '#FDE047',
       });
     }

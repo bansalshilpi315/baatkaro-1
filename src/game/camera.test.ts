@@ -94,3 +94,71 @@ test('KO winner celebration camera zooms in gently on the victorious fighter', (
   assert.ok(Math.abs(pose.lookX - -1.2) < 0.01, 'Winner celebration should focus on winner X');
 });
 
+test('all superpower cameras use low-angle hero startup tilt, headroom zoom bounds, and exact neutral settle-back', () => {
+  const specs: Array<{
+    kind: Parameters<typeof computeSuperCameraTarget>[6];
+    duration: number;
+    startupT: number;
+    actionT: number;
+    actionMaxZ: number;
+    attackerY?: number;
+  }> = [
+    { kind: 'billa', duration: 4.5, startupT: 0.4, actionT: 3.0, actionMaxZ: 7.4 },
+    { kind: 'neta', duration: 4.8, startupT: 0.4, actionT: 2.8, actionMaxZ: 8.9, attackerY: 1.2 },
+    { kind: 'anda', duration: 4.5, startupT: 0.4, actionT: 2.8, actionMaxZ: 8.9 },
+    { kind: 'mausi', duration: 5.0, startupT: 0.4, actionT: 3.4, actionMaxZ: 8.95, attackerY: 1.8 },
+    { kind: 'father', duration: 5.2, startupT: 0.4, actionT: 3.6, actionMaxZ: 8.95, attackerY: 2.2 },
+    { kind: 'samyak', duration: 4.8, startupT: 0.4, actionT: 2.8, actionMaxZ: 8.95 },
+    { kind: 'adi', duration: 4.6, startupT: 0.4, actionT: 2.5, actionMaxZ: 8.8 },
+    { kind: 'krish', duration: 3.0, startupT: 0.4, actionT: 2.5, actionMaxZ: 7.5 },
+    { kind: 'utkarsh', duration: 3.4, startupT: 0.4, actionT: 2.4, actionMaxZ: 7.4 },
+    { kind: 'sheru', duration: 6.2, startupT: 0.4, actionT: 3.0, actionMaxZ: 7.4 },
+    { kind: 'generic', duration: 2.4, startupT: 0.2, actionT: 1.2, actionMaxZ: 7.4 },
+  ];
+
+  for (const s of specs) {
+    const start = computeSuperCameraTarget(
+      s.startupT,
+      s.duration,
+      -2.2,
+      1,
+      2.2,
+      s.kind === 'sheru',
+      s.kind,
+      s.kind === 'neta' || s.kind === 'father' ? 0.5 : 0,
+    );
+    assert.ok(start.y < 1.55, `${s.kind} startup must drop to a heroic low angle (got y=${start.y})`);
+    assert.ok(start.lookY > start.y, `${s.kind} startup must tilt upward toward the caster`);
+    assert.ok(start.z < 4.8, `${s.kind} startup must pull in for hero close-up (got z=${start.z})`);
+
+    const action = computeSuperCameraTarget(
+      s.actionT,
+      s.duration,
+      -2.2,
+      1,
+      2.2,
+      s.kind === 'sheru',
+      s.kind,
+      s.attackerY ?? 0,
+    );
+    assert.ok(
+      action.z <= s.actionMaxZ && action.z < FIGHT_CAMERA_Z,
+      `${s.kind} action camera must stay tightened inside headroom bound <= ${s.actionMaxZ} (got z=${action.z})`,
+    );
+
+    const settled = computeSuperCameraTarget(
+      s.duration,
+      s.duration,
+      -2.2,
+      1,
+      2.2,
+      s.kind === 'sheru',
+      s.kind,
+      0,
+    );
+    assert.equal(settled.z, FIGHT_CAMERA_Z, `${s.kind} must settle back to Z=${FIGHT_CAMERA_Z}`);
+    assert.equal(settled.y, FIGHT_CAMERA_Y, `${s.kind} must settle back to Y=${FIGHT_CAMERA_Y}`);
+    assert.equal(settled.lookY, FIGHT_LOOK_Y, `${s.kind} must settle back to lookY=${FIGHT_LOOK_Y}`);
+  }
+});
+

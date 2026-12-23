@@ -43,13 +43,21 @@ export function createClassroomFloorTexture(anisotropy = 4): THREE.CanvasTexture
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#d6cfc2';
+  ctx.fillStyle = '#cfc4b2';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Mosaic classroom terrazzo tiles
-  ctx.strokeStyle = 'rgba(120, 113, 108, 0.35)';
+  // Subtle checkerboard warm terrazzo variation for crisp depth & figure contrast
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      ctx.fillStyle = (row + col) % 2 === 0 ? '#d5cbb9' : '#c6baa6';
+      ctx.fillRect(col * 64, row * 64, 64, 64);
+    }
+  }
+
+  // Mosaic classroom terrazzo seams
+  ctx.strokeStyle = 'rgba(87, 83, 78, 0.36)';
   ctx.lineWidth = 3;
-  for (let i = 0; i < 512; i += 64) {
+  for (let i = 0; i <= 512; i += 64) {
     ctx.beginPath();
     ctx.moveTo(i, 0);
     ctx.lineTo(i, 512);
@@ -59,13 +67,69 @@ export function createClassroomFloorTexture(anisotropy = 4): THREE.CanvasTexture
     ctx.lineTo(512, i);
     ctx.stroke();
   }
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 950; i++) {
     const x = (i * 89) % 512;
     const y = (i * 151) % 512;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(180,83,9,0.14)' : 'rgba(255,255,255,0.2)';
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(180,83,9,0.16)' : 'rgba(255,255,255,0.22)';
     ctx.fillRect(x, y, 3, 3);
   }
   return finalizeCanvasTexture(c, 6, 3, anisotropy);
+}
+
+export function createClassroomCenterEmblemTexture(anisotropy = 4): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  const cx = 256;
+  const cy = 256;
+
+  // Soft dark sage/slate floor pad so bright uniforms & shoes pop cleanly
+  ctx.fillStyle = 'rgba(20, 67, 42, 0.24)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 224, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp double chalk/brass border rings
+  ctx.strokeStyle = 'rgba(15, 118, 110, 0.65)';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 222, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 251, 235, 0.72)';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([18, 12]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 194, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Protractor / compass geometry crosshairs
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.52)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44);
+    ctx.lineTo(cx + Math.cos(a) * 184, cy + Math.sin(a) * 184);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(255, 251, 235, 0.6)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(20, 67, 42, 0.36)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  return finalizeCanvasTexture(c, 1, 1, anisotropy);
 }
 
 export function createMohallaRoadTexture(anisotropy = 4): THREE.CanvasTexture {
@@ -74,34 +138,151 @@ export function createMohallaRoadTexture(anisotropy = 4): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#47433f';
+  // Richer weathered warm-charcoal asphalt for crisp fighter-vs-floor contrast
+  ctx.fillStyle = '#3a3431';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 1600; i++) {
+  // Subtle longitudinal tire-wear tracks
+  ctx.fillStyle = 'rgba(24, 20, 18, 0.22)';
+  ctx.fillRect(0, 148, 512, 48);
+  ctx.fillRect(0, 322, 512, 48);
+
+  for (let i = 0; i < 2000; i++) {
     const x = (i * 73) % 512;
     const y = (i * 139) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.14)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,245,220,0.065)' : 'rgba(12,10,9,0.18)';
     ctx.fillRect(x, y, 3, 3);
   }
 
-  // Painted yellow street lane dashes
-  ctx.fillStyle = '#EAB308';
+  // Subtle asphalt crack accent
+  ctx.strokeStyle = 'rgba(15, 13, 12, 0.32)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(40, 118);
+  ctx.lineTo(132, 134);
+  ctx.lineTo(186, 126);
+  ctx.stroke();
+
+  // Crisp double-edged yellow street lane dashes
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  for (let x = 18; x < 512; x += 96) {
+    ctx.fillRect(x, 246, 60, 18);
+  }
+  ctx.fillStyle = '#FACC15';
   for (let x = 20; x < 512; x += 96) {
     ctx.fillRect(x, 248, 56, 14);
   }
 
-  // Sidewalk terracotta curb strips
-  ctx.fillStyle = '#B45309';
-  ctx.fillRect(0, 0, 512, 46);
-  ctx.fillStyle = '#F5F5F4';
+  // Sidewalk terracotta curb strips with crisp alternating blocks
+  ctx.fillStyle = '#9A3412';
+  ctx.fillRect(0, 0, 512, 44);
+  ctx.fillRect(0, 470, 512, 42);
   for (let x = 0; x < 512; x += 64) {
-    ctx.fillRect(x, 42, 32, 12);
+    ctx.fillStyle = '#FEF3C7';
+    ctx.fillRect(x, 40, 32, 14);
+    ctx.fillRect(x, 458, 32, 14);
     ctx.fillStyle = '#18181B';
-    ctx.fillRect(x + 32, 42, 32, 12);
-    ctx.fillStyle = '#F5F5F4';
+    ctx.fillRect(x + 32, 40, 32, 14);
+    ctx.fillRect(x + 32, 458, 32, 14);
   }
 
   return finalizeCanvasTexture(c, 6, 2, anisotropy);
+}
+
+export function createMohallaRangoliTexture(anisotropy = 4): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  const cx = 256;
+  const cy = 256;
+
+  // Outer warm chalk & saffron ground ring for crisp chowk readability
+  ctx.fillStyle = 'rgba(254, 243, 199, 0.2)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 242, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#FEFCE8';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 232, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Outer ring of marigold & vermilion lotus petals
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI * 2) / 16;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 2 === 0 ? '#F97316' : '#DC2626';
+    ctx.beginPath();
+    ctx.moveTo(0, -142);
+    ctx.quadraticCurveTo(26, -184, 0, -220);
+    ctx.quadraticCurveTo(-26, -184, 0, -142);
+    ctx.fill();
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Deep maroon backing ring so center pops against dark asphalt
+  ctx.fillStyle = '#7F1D1D';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 146, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 142, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner teal/emerald festive petals
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 2) / 12;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 2 === 0 ? '#FACC15' : '#0D9488';
+    ctx.beginPath();
+    ctx.moveTo(0, -56);
+    ctx.quadraticCurveTo(24, -100, 0, -132);
+    ctx.quadraticCurveTo(-24, -100, 0, -56);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // White rangoli dot ring
+  ctx.fillStyle = '#FEFCE8';
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI * 2) / 24;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * 164, cy + Math.sin(a) * 164, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Bright marigold-saffron center medallion
+  ctx.fillStyle = '#EA580C';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#FEF08A';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#FACC15';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+  ctx.fill();
+
+  return finalizeCanvasTexture(c, 1, 1, anisotropy);
 }
 
 export function createChaiSignTexture(anisotropy = 4): THREE.CanvasTexture {
@@ -308,26 +489,69 @@ export function createStudioFloorTexture(anisotropy = 4): THREE.CanvasTexture {
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d')!;
+  const cx = 256;
+  const cy = 256;
 
-  ctx.fillStyle = '#0f172a';
+  // Deep navy broadcast disc with subtle radial glow
+  const grad = ctx.createRadialGradient(cx, cy, 24, cx, cy, 250);
+  grad.addColorStop(0, '#172554');
+  grad.addColorStop(0.58, '#0c162d');
+  grad.addColorStop(1, '#060a14');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#38BDF8';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(256, 256, 210, 0, Math.PI * 2);
-  ctx.stroke();
+  // Subtle concentric broadcast studio grid ticks
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI * 2) / 24;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 196, cy + Math.sin(a) * 196);
+    ctx.lineTo(cx + Math.cos(a) * 232, cy + Math.sin(a) * 232);
+    ctx.stroke();
+  }
 
-  ctx.strokeStyle = '#EF4444';
+  // Outer electric cyan broadcast ring
+  ctx.strokeStyle = '#38BDF8';
   ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.arc(256, 256, 140, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 214, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+  // Segmented arc highlight accents
+  ctx.strokeStyle = '#E0F2FE';
   ctx.lineWidth = 4;
+  for (let i = 0; i < 4; i++) {
+    const a = i * (Math.PI / 2) + 0.18;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 186, a, a + 0.72);
+    ctx.stroke();
+  }
+
+  // Bold crimson debate arena ring
+  ctx.strokeStyle = '#EF4444';
+  ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.arc(256, 256, 75, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 142, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Dashed golden inner ring
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([22, 14]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 88, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Crisp center broadcast reticle crosshair
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, cy);
+  ctx.lineTo(cx + 56, cy);
+  ctx.moveTo(cx, cy - 56);
+  ctx.lineTo(cx, cy + 56);
   ctx.stroke();
 
   return finalizeCanvasTexture(c, 1, 1, anisotropy);
@@ -339,14 +563,14 @@ export function createShaadiCarpetTexture(anisotropy = 4): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#991B1B';
+  ctx.fillStyle = '#8b1518';
   ctx.fillRect(0, 0, 512, 512);
 
   ctx.strokeStyle = '#FACC15';
   ctx.lineWidth = 18;
   ctx.strokeRect(18, 18, 476, 476);
 
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.36)';
   ctx.lineWidth = 4;
   for (let y = 64; y < 480; y += 96) {
     for (let x = 64; x < 480; x += 96) {
@@ -363,25 +587,117 @@ export function createShaadiCarpetTexture(anisotropy = 4): THREE.CanvasTexture {
   return finalizeCanvasTexture(c, 6, 2, anisotropy);
 }
 
+export function createShaadiMandalaTexture(anisotropy = 4): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  const cx = 256;
+  const cy = 256;
+
+  // Deep velvet backing disc for sharp carpet contrast
+  ctx.fillStyle = 'rgba(69, 10, 10, 0.72)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 236, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer marigold-gold halo border
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 228, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Outer ring of 16 royal marigold & saffron petals
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI * 2) / 16;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 2 === 0 ? '#F59E0B' : '#EA580C';
+    ctx.beginPath();
+    ctx.moveTo(0, -138);
+    ctx.quadraticCurveTo(30, -182, 0, -218);
+    ctx.quadraticCurveTo(-30, -182, 0, -138);
+    ctx.fill();
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Pearl-ivory dot ring
+  ctx.fillStyle = '#FEF9C3';
+  for (let i = 0; i < 32; i++) {
+    const a = (i * Math.PI * 2) / 32;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * 140, cy + Math.sin(a) * 140, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Inner magenta & gold lotus ring
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 2) / 12;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 2 === 0 ? '#FDE047' : '#DB2777';
+    ctx.beginPath();
+    ctx.moveTo(0, -54);
+    ctx.quadraticCurveTo(24, -96, 0, -128);
+    ctx.quadraticCurveTo(-24, -96, 0, -54);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#F59E0B';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FEF08A';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  return finalizeCanvasTexture(c, 1, 1, anisotropy);
+}
+
 export function createRailwayPlatformTexture(anisotropy = 4): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#64748b';
+  ctx.fillStyle = '#6b7788';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 800; i++) {
+  // Alternating warm concrete tile shade for crisp depth perception
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      ctx.fillStyle = (row + col) % 2 === 0 ? '#738092' : '#5f6c7d';
+      ctx.fillRect(col * 64, row * 64, 64, 64);
+    }
+  }
+
+  for (let i = 0; i < 900; i++) {
     const x = (i * 67) % 512;
     const y = (i * 123) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.12)';
     ctx.fillRect(x, y, 4, 4);
   }
 
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.34)';
   ctx.lineWidth = 3;
-  for (let i = 0; i < 512; i += 64) {
+  for (let i = 0; i <= 512; i += 64) {
     ctx.beginPath();
     ctx.moveTo(i, 0);
     ctx.lineTo(i, 512);
@@ -392,14 +708,120 @@ export function createRailwayPlatformTexture(anisotropy = 4): THREE.CanvasTextur
     ctx.stroke();
   }
 
+  // Bold yellow tactile safety edge with black hazard bars along track side
   ctx.fillStyle = '#FACC15';
-  ctx.fillRect(0, 24, 512, 42);
-  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(0, 12, 512, 54);
+  ctx.fillStyle = '#0F172A';
   for (let x = 0; x < 512; x += 48) {
-    ctx.fillRect(x, 24, 16, 42);
+    ctx.fillRect(x, 12, 18, 18);
   }
+  // Tactile bump dot row
+  ctx.fillStyle = '#CA8A04';
+  for (let x = 14; x < 512; x += 28) {
+    ctx.fillRect(x, 38, 12, 12);
+  }
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(0, 64, 512, 6);
 
   return finalizeCanvasTexture(c, 6, 1, anisotropy);
+}
+
+export function createAssemblyCompassTexture(anisotropy = 4): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  const cx = 256;
+  const cy = 256;
+
+  // Crisp slate-navy courtyard medallion backing
+  ctx.fillStyle = 'rgba(15, 41, 74, 0.28)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 228, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer terracotta + cream double ring
+  ctx.strokeStyle = '#9A3412';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 222, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#FEF3C7';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 200, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 8-point geometric school compass star
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 2 === 0 ? '#0F294A' : '#FACC15';
+    ctx.beginPath();
+    ctx.moveTo(0, -188);
+    ctx.lineTo(i % 2 === 0 ? 28 : 20, -48);
+    ctx.lineTo(0, -34);
+    ctx.lineTo(i % 2 === 0 ? -28 : -20, -48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#FEF3C7';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = '#0F294A';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#FEF08A';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  return finalizeCanvasTexture(c, 1, 1, anisotropy);
+}
+
+export function createSkyBackdropTexture(
+  topHex: string,
+  midHex: string,
+  bottomHex: string,
+  glowHex?: string,
+  anisotropy = 4,
+): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, topHex);
+  grad.addColorStop(0.55, midHex);
+  grad.addColorStop(1, bottomHex);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  if (glowHex) {
+    const sunGrad = ctx.createRadialGradient(128, 188, 6, 128, 188, 118);
+    sunGrad.addColorStop(0, glowHex);
+    sunGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+
+  return finalizeCanvasTexture(c, 1, 1, anisotropy);
 }
 
 export function createStationBoardTexture(anisotropy = 4): THREE.CanvasTexture {
