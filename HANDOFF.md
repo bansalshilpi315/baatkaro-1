@@ -4,7 +4,8 @@
 - **Repository:** `bansalshilpi315/baatkaro-1` (`https://github.com/bansalshilpi315/baatkaro-1.git`)
 - **Branch:** `main` (tracking `origin/main`)
 - **Previous baseline commit:** `3a13155` — *Add Privacy Policy & Terms modal and queue SDK v3 lifecycle events until init completes*
-- **Current commit:** Upgrade character movement/animation smoothness (no character visual changes) and redesign UI in a warm espresso/saffron/sky-blue broadcast showdown style, keeping CrazyGames SDK v3 & original-IP compliance intact, plus `HANDOFF.md` and `AGENTS.md`.
+- **Feature commit:** `f579ec9` — *Smooth fighter movement kinematics, redesign broadcast showdown UI, and add HANDOFF.md & AGENTS.md*
+- **Current commit:** Reverted accidental Google AI Studio commit `c253c81` (which re-added unused/broken `src/components/CrazyGamesAdPlaceholderModal.tsx` referencing missing `PlaceholderAdState`) so the repo matches `f579ec9` cleanly without force-pushing.
 
 ## What Is Completed and Working
 - **Movement-only smoothness upgrades (zero changes to character meshes, outfits, colors, textures, GLBs, `builders.ts`, or `faceCanvas.ts`):**
