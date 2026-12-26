@@ -601,16 +601,16 @@
   text-shadow: 0 2px 3px rgba(0, 0, 0, 0.96);
 }
 
-/* Ergonomic 5-button arcade thumb arc (Tablet / tall mobile touch default, +18% enlarged, zero overlap) */
+/* Ergonomic 5-button arcade thumb arc (FightKaro-matched sizing, zero overlap) */
 .hud-thumb-arc {
   position: relative;
-  width: 16.8rem;
-  height: 10.9rem;
+  width: 17.2rem;
+  height: 11.2rem;
 }
 
 .hud-thumb-arc.hud-thumb-arc-hints {
-  width: 17.6rem;
-  height: 12.8rem;
+  width: 18rem;
+  height: 13.1rem;
 }
 
 .hud-arc-slot {
@@ -679,12 +679,12 @@
 
 .hud-arc-slot-grab {
   left: 0;
-  bottom: 6.1rem;
+  bottom: 6.2rem;
 }
 
 .hud-arc-grab {
-  width: 4.2rem;
-  height: 4.2rem;
+  width: 4.5rem;
+  height: 4.5rem;
 }
 
 .hud-arc-slot-signature {
@@ -1033,7 +1033,6 @@
 
   .safe-pad-hud-controls {
     padding-right: max(0.55rem, var(--safe-area-inset-right, env(safe-area-inset-right)));
-    padding-bottom: max(0.35rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
     padding-left: max(0.55rem, var(--safe-area-inset-left, env(safe-area-inset-left)));
   }
 
@@ -1109,25 +1108,25 @@
   }
 
   .hud-stick-base {
-    width: clamp(5.5rem, 24vmin, 6.75rem);
-    height: clamp(5.5rem, 24vmin, 6.75rem);
+    width: clamp(6.6rem, 30.2vmin, 7.5rem);
+    height: clamp(6.6rem, 30.2vmin, 7.5rem);
   }
 
   .hud-stick-knob {
-    width: clamp(2.1rem, 9.5vmin, 2.6rem);
-    height: clamp(2.1rem, 9.5vmin, 2.6rem);
+    width: clamp(2.65rem, 12.8vmin, 3.2rem);
+    height: clamp(2.65rem, 12.8vmin, 3.2rem);
   }
 
-  /* Responsive 5-button ergonomic arc (+18% enlarged for accurate mobile thumb taps, zero overlap) */
+  /* Responsive 5-button ergonomic arc matching FightKaro sizing (58-66.5px buttons at 844x390, zero overlap) */
   .hud-thumb-arc {
-    --arc-unit: clamp(0.96rem, 4.35vmin, 1.18rem);
-    width: calc(var(--arc-unit) * 11.4);
+    --arc-unit: clamp(1.08rem, 4.9vmin, 1.32rem);
+    width: calc(var(--arc-unit) * 11.45);
     height: calc(var(--arc-unit) * 7.45);
   }
 
   .hud-thumb-arc.hud-thumb-arc-hints {
-    width: calc(var(--arc-unit) * 12.2);
-    height: calc(var(--arc-unit) * 9.0);
+    width: calc(var(--arc-unit) * 12.25);
+    height: calc(var(--arc-unit) * 9.05);
   }
 
   .hud-arc-slot-punch {
@@ -1156,8 +1155,8 @@
   }
 
   .hud-arc-grab {
-    width: calc(var(--arc-unit) * 2.85);
-    height: calc(var(--arc-unit) * 2.85);
+    width: calc(var(--arc-unit) * 3.05);
+    height: calc(var(--arc-unit) * 3.05);
   }
 
   .hud-arc-slot-signature {
@@ -1166,18 +1165,18 @@
   }
 
   .hud-arc-signature {
-    width: calc(var(--arc-unit) * 3.45);
-    height: calc(var(--arc-unit) * 3.45);
+    width: calc(var(--arc-unit) * 3.48);
+    height: calc(var(--arc-unit) * 3.48);
   }
 
   .hud-arc-slot-super {
-    left: calc(var(--arc-unit) * 7.8);
+    left: calc(var(--arc-unit) * 7.85);
     bottom: calc(var(--arc-unit) * 3.2);
   }
 
   .hud-arc-super {
-    width: calc(var(--arc-unit) * 3.5);
-    height: calc(var(--arc-unit) * 3.5);
+    width: calc(var(--arc-unit) * 3.48);
+    height: calc(var(--arc-unit) * 3.48);
   }
 
   .hud-thumb-arc-hints .hud-arc-slot-punch {
@@ -1206,16 +1205,16 @@
   }
 
   .hud-arc-label {
-    font-size: clamp(0.68rem, 3vmin, 0.84rem);
+    font-size: clamp(0.84rem, 3.8vmin, 0.96rem);
   }
 
   .hud-arc-sig-label {
-    font-size: clamp(0.56rem, 2.5vmin, 0.7rem);
+    font-size: clamp(0.64rem, 2.8vmin, 0.76rem);
     line-height: 0.96;
   }
 
   .hud-arc-sig-cd {
-    font-size: clamp(0.5rem, 2.1vmin, 0.6rem);
+    font-size: clamp(0.54rem, 2.2vmin, 0.65rem);
   }
 
   .hud-arcade-banner {

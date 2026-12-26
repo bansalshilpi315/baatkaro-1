@@ -884,7 +884,7 @@ export function FightHud({
             data-testid="virtual-joystick"
             data-active={stickActive ? 'true' : 'false'}
             data-tutorial-highlight={tutorialHighlight === 'joystick' ? 'true' : 'false'}
-            className={`hud-stick-base pointer-events-none fixed z-20 flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/30 bg-black/45 shadow-[inset_0_0_24px_rgba(0,0,0,0.65),0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-sm sm:h-32 sm:w-32 ${
+            className={`hud-stick-base pointer-events-none fixed z-20 flex h-32 w-32 items-center justify-center rounded-full border-2 border-white/30 bg-black/45 shadow-[inset_0_0_24px_rgba(0,0,0,0.65),0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-sm sm:h-[132px] sm:w-[132px] ${
               tutorialHighlight === 'joystick' ? 'tutorial-pulse-ring' : ''
             }`}
             style={{
@@ -910,7 +910,7 @@ export function FightHud({
             {/* Glowing Golden-Orange Thumbstick Orb */}
             <div
               data-testid="virtual-joystick-knob"
-              className="hud-stick-knob pointer-events-none h-11 w-11 rounded-full border-2 border-[#fef3c7]/90 bg-gradient-to-br from-[#fef08a] via-[#f59e0b] to-[#ea580c] shadow-[0_0_20px_rgba(245,158,11,0.85),inset_0_2px_4px_rgba(255,255,255,0.65)] sm:h-12 sm:w-12"
+              className="hud-stick-knob pointer-events-none h-12 w-12 rounded-full border-2 border-[#fef3c7]/90 bg-gradient-to-br from-[#fef08a] via-[#f59e0b] to-[#ea580c] shadow-[0_0_20px_rgba(245,158,11,0.85),inset_0_2px_4px_rgba(255,255,255,0.65)] sm:h-[58px] sm:w-[58px]"
               style={{
                 transform: `translate(${knobPos.x}px, ${knobPos.y}px)`,
               }}
@@ -943,8 +943,6 @@ export function FightHud({
         <div
           data-testid="touch-action-arc"
           className={`hud-thumb-arc ${actionHints ? 'hud-thumb-arc-hints' : ''} ${
-            !showTouchControls ? 'origin-bottom-right scale-[0.82]' : ''
-          } ${
             controlsHidden ? 'pointer-events-none' : 'pointer-events-auto'
           }`}
         >

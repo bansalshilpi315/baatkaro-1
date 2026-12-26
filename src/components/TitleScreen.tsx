@@ -12,7 +12,6 @@ interface TitleScreenProps {
   musicMuted: boolean;
   modalOpen?: boolean;
   endlessBestStreak?: number;
-  onQuickFight: () => void;
   onStart: () => void;
   onStartEndless: () => void;
   onOpenSettings: () => void;
@@ -31,7 +30,6 @@ export function TitleScreen({
   musicMuted,
   modalOpen = false,
   endlessBestStreak = 0,
-  onQuickFight,
   onStart,
   onStartEndless,
   onOpenSettings,
@@ -46,6 +44,7 @@ export function TitleScreen({
   useEffect(() => {
     if (modalOpen) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
       if (e.code === 'Enter' || e.code === 'Space') {
         const active = document.activeElement as HTMLElement | null;
         if (
@@ -56,12 +55,13 @@ export function TitleScreen({
           return;
         }
         e.preventDefault();
-        onQuickFight();
+        e.stopPropagation();
+        onStart();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onQuickFight, modalOpen]);
+  }, [onStart, modalOpen]);
 
   const effectiveMusicMuted = globalMuted || musicMuted;
 
@@ -172,10 +172,10 @@ export function TitleScreen({
             type="button"
             data-start="true"
             data-tv-autofocus="true"
-            onClick={onQuickFight}
+            onClick={onStart}
             className="title-cta-btn theme-cta-primary cta-pulse pointer-events-auto cursor-pointer whitespace-nowrap shrink-0 rounded-xl px-8 py-3 font-display text-xl font-extrabold uppercase italic tracking-[0.08em] transition-transform hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] sm:px-10 sm:py-3.5 sm:text-3xl"
           >
-            PLAY NOW · FIGHT!
+            PLAY NOW
           </button>
 
           <button

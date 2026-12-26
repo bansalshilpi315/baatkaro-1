@@ -230,6 +230,7 @@ export function useTvSpatialNav({
       }
 
       if (isTvOkKey(e) || e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (e.defaultPrevented || e.repeat) return;
         const root = getActiveFocusRoot();
         const focusables = getFocusableElements(root);
         if (focusables.length === 0) return;
@@ -237,6 +238,7 @@ export function useTvSpatialNav({
 
         if (isTvOkKey(e)) {
           e.preventDefault();
+          e.stopPropagation();
           const btn = active && focusables.includes(active) ? active : focusables[0];
           btn?.focus({ preventScroll: true });
           btn?.click();
@@ -248,6 +250,7 @@ export function useTvSpatialNav({
             focusables[0];
           if (preferred) {
             e.preventDefault();
+            e.stopPropagation();
             preferred.focus({ preventScroll: true });
             preferred.click();
           }

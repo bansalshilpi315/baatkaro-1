@@ -2498,7 +2498,6 @@ export default function App() {
           musicMuted={musicMuted}
           modalOpen={howToPlayOpen || aboutOpen || Boolean(legalTab) || satireNoticeOpen || settingsOpen || endlessGateOpen}
           endlessBestStreak={endgameState.endlessBestStreak}
-          onQuickFight={handlePlayNormalFromEndlessGate}
           onStart={handleOpenSelectNormal}
           onStartEndless={handleTitleStartEndless}
           onOpenSettings={() => {
