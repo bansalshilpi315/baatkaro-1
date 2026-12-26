@@ -141,7 +141,7 @@ test('Startup preloads ./logo.png + 5 compressed GLB heads in parallel while def
     'Loading Fighters... 50%',
   );
   assert.equal(LAZY_GLB_URLS.length, 5);
-  assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);
+  assert.equal(LAZY_GLB_URLS.some((u) => u.includes('sheru')), false);
   assert.ok(LAZY_GLB_URLS.includes('./models/utkarsh_head.glb'));
 });
 

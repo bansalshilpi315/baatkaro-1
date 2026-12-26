@@ -69,12 +69,12 @@ function getMeshHexColor(root: THREE.Object3D, name: string): number {
   return mat.color.getHex();
 }
 
-test('Sheru does NOT load sheru_head.glb and builds high-contrast 3-piece suit with distinct blazer, cream vest, dark belt, and light-grey pants', () => {
+test('Sheru uses a 100% procedural head (no GLB) and builds high-contrast 3-piece suit with distinct blazer, cream vest, dark belt, and light-grey pants', () => {
   assert.equal(
     PRELOAD_GLB_URLS.some((u) => u.includes('sheru')) ||
       LAZY_GLB_URLS.some((u) => u.includes('sheru')),
     false,
-    'sheru_head.glb must never be preloaded or lazy-loaded',
+    'No Sheru GLB must ever be preloaded or lazy-loaded',
   );
 
   const rig = buildFighterRig('sheru');

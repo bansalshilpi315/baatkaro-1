@@ -1921,7 +1921,7 @@ function paintSamyakFace(ctx: CanvasRenderingContext2D, expression: FaceExpressi
   const h = ctx.canvas.height;
   const cx = w * 0.5;
   const cy = h * 0.52;
-  const uvX = 0.52;
+  const uvX = 0.92;
 
   // Natural warm-tan South Asian young adult male skin tone (#BC8866)
   ctx.fillStyle = '#BC8866';
@@ -1998,7 +1998,7 @@ function paintSamyakFace(ctx: CanvasRenderingContext2D, expression: FaceExpressi
   ctx.ellipse(cx + 8.5, noseY + 4, 4.4, 2.8, 0.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Neatly trimmed full black beard wrapping jawline & chin (matches reference photo!)
+  // Neatly trimmed full black beard wrapping jawline & chin (stylized gym-bro archetype)
   ctx.fillStyle = '#161416';
   ctx.beginPath();
   ctx.moveTo(cx - w * 0.145, cy + h * 0.01);
@@ -2080,7 +2080,7 @@ function paintPrincipalFace(ctx: CanvasRenderingContext2D, expression: FaceExpre
   const h = ctx.canvas.height;
   const cx = w * 0.5;
   const cy = h * 0.52;
-  const uvX = 0.52;
+  const uvX = 0.92;
 
   // Warm medium-brown skin base (#B57853)
   ctx.fillStyle = '#B57853';
@@ -2398,7 +2398,7 @@ function paintUtkarshFace(ctx: CanvasRenderingContext2D, expression: FaceExpress
   const h = ctx.canvas.height;
   const cx = w * 0.5;
 
-  // Warm youthful tan Indian skin tone matching Utkarsh reference photo
+  // Warm youthful tan Indian skin tone (stylized arcade student archetype)
   const skinGrad = ctx.createRadialGradient(cx, h * 0.45, w * 0.06, cx, h * 0.5, w * 0.52);
   skinGrad.addColorStop(0, '#D4A17A');
   skinGrad.addColorStop(0.62, '#C5906A');
@@ -4210,59 +4210,93 @@ function paintPrincipalPortrait(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
   ctx.stroke();
 
-  // Hair with silver-gray temples
+  // Stylized side-parted dark hair wave with silver-gray temples
   ctx.fillStyle = '#18181B';
+  ctx.strokeStyle = '#09090B';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(50, 56);
-  ctx.quadraticCurveTo(50, 22, 80, 20);
-  ctx.quadraticCurveTo(110, 22, 110, 56);
-  ctx.quadraticCurveTo(104, 38, 80, 38);
-  ctx.quadraticCurveTo(56, 38, 50, 56);
+  ctx.moveTo(49, 58);
+  ctx.quadraticCurveTo(46, 26, 72, 19);
+  ctx.quadraticCurveTo(92, 16, 108, 28);
+  ctx.quadraticCurveTo(114, 42, 111, 58);
+  ctx.quadraticCurveTo(106, 44, 100, 39);
+  ctx.quadraticCurveTo(84, 34, 67, 42);
+  ctx.quadraticCurveTo(56, 46, 52, 58);
   ctx.closePath();
   ctx.fill();
-
-  ctx.strokeStyle = '#CBD5E1';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(54, 44);
-  ctx.lineTo(54, 58);
-  ctx.moveTo(106, 44);
-  ctx.lineTo(106, 58);
   ctx.stroke();
 
-  // Expressive caricature brows & eyes
-  ctx.strokeStyle = '#141111';
-  ctx.lineWidth = 3.2;
+  // Swept sheen highlight & side-part crease
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(64, 28);
+  ctx.quadraticCurveTo(82, 22, 99, 30);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 3.0;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(59, 52);
-  ctx.quadraticCurveTo(67, 46, 75, 51);
-  ctx.moveTo(85, 51);
-  ctx.quadraticCurveTo(93, 46, 101, 52);
+  ctx.moveTo(52, 43);
+  ctx.lineTo(52, 58);
+  ctx.moveTo(108, 43);
+  ctx.lineTo(108, 58);
+  ctx.stroke();
+
+  // Subtle stylized forehead & brow ridge lines
+  ctx.strokeStyle = 'rgba(92, 46, 24, 0.45)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(69, 43);
+  ctx.quadraticCurveTo(80, 41, 91, 43);
+  ctx.stroke();
+
+  // Stern thick angled eyebrows
+  ctx.strokeStyle = '#141111';
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(57, 51);
+  ctx.quadraticCurveTo(67, 46, 75.5, 52.5);
+  ctx.moveTo(103, 51);
+  ctx.quadraticCurveTo(93, 46, 84.5, 52.5);
   ctx.stroke();
 
   [-1, 1].forEach((side) => {
     const ex = 80 + side * 12;
     ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#18110E';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(ex, 60, 6, 4.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, 61, 6.6, 4.6, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#24140E';
     ctx.beginPath();
-    ctx.arc(ex, 60, 2.8, 0, Math.PI * 2);
+    ctx.arc(ex, 61, 3.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(ex - 0.8, 59, 1.0, 0, Math.PI * 2);
+    ctx.arc(ex - 1.0, 59.8, 1.1, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  // Confident cheeky smirk
-  ctx.strokeStyle = '#441E16';
-  ctx.lineWidth = 2.5;
+  // Crisp comic nose contour
+  ctx.strokeStyle = '#6B341E';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(68, 80);
-  ctx.quadraticCurveTo(81, 86, 92, 76);
+  ctx.moveTo(80, 62);
+  ctx.lineTo(78.5, 72);
+  ctx.quadraticCurveTo(81.5, 75, 84.5, 72);
+  ctx.stroke();
+
+  // Confident authoritative arcade smirk
+  ctx.strokeStyle = '#441E16';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(67, 80);
+  ctx.quadraticCurveTo(80, 86, 94, 76);
   ctx.stroke();
 }
 
@@ -4362,58 +4396,91 @@ function paintAdiPortrait(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
   ctx.stroke();
 
-  // Stylish dark textured hair with side-swept top volume
+  // Stylized medium-length wavy center-parted curtain hair
   ctx.fillStyle = '#141316';
+  ctx.strokeStyle = '#09090B';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(51, 60);
-  ctx.quadraticCurveTo(48, 22, 80, 18);
-  ctx.quadraticCurveTo(112, 22, 109, 60);
-  ctx.quadraticCurveTo(102, 41, 86, 40);
-  ctx.quadraticCurveTo(72, 34, 57, 45);
+  ctx.moveTo(49, 66);
+  ctx.quadraticCurveTo(43, 30, 66, 20);
+  ctx.quadraticCurveTo(78, 17, 80, 26);
+  ctx.quadraticCurveTo(83, 17, 96, 20);
+  ctx.quadraticCurveTo(117, 30, 111, 66);
+  ctx.quadraticCurveTo(108, 48, 99, 41);
+  ctx.quadraticCurveTo(88, 36, 80, 44);
+  ctx.quadraticCurveTo(72, 36, 61, 41);
+  ctx.quadraticCurveTo(52, 48, 49, 66);
   ctx.closePath();
   ctx.fill();
-
-  // Subtle hair highlight streak
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(64, 27);
-  ctx.quadraticCurveTo(80, 22, 95, 29);
   ctx.stroke();
 
-  // Sharp brows & confident eyes
+  // Flowing wave highlight streaks on both curtain sides
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(59, 32);
+  ctx.quadraticCurveTo(68, 25, 76, 33);
+  ctx.moveTo(101, 32);
+  ctx.quadraticCurveTo(92, 25, 84, 33);
+  ctx.stroke();
+
+  // Sharp brows & confident deadpan eyes
   ctx.strokeStyle = '#181415';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.6;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(59, 53);
-  ctx.lineTo(74, 55);
-  ctx.moveTo(101, 53);
-  ctx.lineTo(86, 55);
+  ctx.moveTo(58, 53.5);
+  ctx.lineTo(74, 55.5);
+  ctx.moveTo(102, 53.5);
+  ctx.lineTo(86, 55.5);
   ctx.stroke();
 
   [-1, 1].forEach((side) => {
     const ex = 80 + side * 12;
     ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#1E1512';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(ex, 62, 5.8, 3.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, 63, 6.0, 3.9, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#231712';
     ctx.beginPath();
-    ctx.arc(ex, 62, 2.7, 0, Math.PI * 2);
+    ctx.arc(ex, 63, 2.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(ex - 0.8, 61, 1, 0, Math.PI * 2);
+    ctx.arc(ex - 0.8, 62, 1.0, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  // Cool smirk
-  ctx.strokeStyle = '#4a1f18';
-  ctx.lineWidth = 2.4;
+  // Crisp comic nose contour
+  ctx.strokeStyle = '#6B3820';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(69, 81);
-  ctx.quadraticCurveTo(81, 86, 92, 77);
+  ctx.moveTo(80, 64);
+  ctx.lineTo(78.8, 73);
+  ctx.quadraticCurveTo(81, 76, 84, 73);
+  ctx.stroke();
+
+  // Light stylized mustache & jawline stubble dots
+  ctx.fillStyle = 'rgba(24, 20, 22, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(80, 77.8, 9.5, 1.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(24, 20, 22, 0.28)';
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.arc(80 + i * 3.8, 92 - Math.abs(i) * 1.1, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Cool composed smirk
+  ctx.strokeStyle = '#4a1f18';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(69, 82);
+  ctx.quadraticCurveTo(80, 86, 92, 79);
   ctx.stroke();
 }
 
@@ -4485,47 +4552,83 @@ function paintKrishPortrait(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
   ctx.stroke();
 
-  // Neat short dark hair
+  // Tousled side-swept dark bangs hair matching friendly brawler archetype
   ctx.fillStyle = '#151417';
+  ctx.strokeStyle = '#09090B';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(49, 58);
-  ctx.quadraticCurveTo(48, 22, 80, 20);
-  ctx.quadraticCurveTo(112, 22, 111, 58);
-  ctx.quadraticCurveTo(102, 41, 80, 39);
-  ctx.quadraticCurveTo(58, 41, 49, 58);
+  ctx.moveTo(47, 62);
+  ctx.quadraticCurveTo(44, 24, 78, 18);
+  ctx.quadraticCurveTo(114, 22, 113, 62);
+  ctx.lineTo(108, 49);
+  ctx.lineTo(101, 52);
+  ctx.lineTo(95, 43);
+  ctx.lineTo(86, 48);
+  ctx.lineTo(78, 42);
+  ctx.lineTo(68, 49);
+  ctx.lineTo(59, 43);
+  ctx.quadraticCurveTo(51, 49, 47, 62);
   ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Hair sheen accent
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(64, 28);
+  ctx.quadraticCurveTo(80, 22, 97, 29);
+  ctx.stroke();
+
+  // Subtle rounded cheek warmth
+  ctx.fillStyle = 'rgba(194, 92, 68, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(61, 74, 7, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(99, 74, 7, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Thick brows & expressive eyes
   ctx.strokeStyle = '#181415';
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 3.6;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(58, 53);
-  ctx.lineTo(74, 55);
-  ctx.moveTo(102, 53);
-  ctx.lineTo(86, 55);
+  ctx.moveTo(57, 54);
+  ctx.lineTo(74, 56);
+  ctx.moveTo(103, 54);
+  ctx.lineTo(86, 56);
   ctx.stroke();
 
   [-1, 1].forEach((side) => {
     const ex = 80 + side * 12.5;
     ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#1E1512';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(ex, 62, 5.8, 3.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, 63, 6.0, 4.0, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#231712';
     ctx.beginPath();
-    ctx.arc(ex, 62, 2.7, 0, Math.PI * 2);
+    ctx.arc(ex, 63, 2.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(ex - 0.8, 61, 1, 0, Math.PI * 2);
+    ctx.arc(ex - 0.8, 62, 1.0, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  // Confident brawler grin
+  // Crisp comic nose contour
+  ctx.strokeStyle = '#6B3820';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(80, 64);
+  ctx.lineTo(78.5, 72.5);
+  ctx.quadraticCurveTo(81.5, 75, 84.5, 72.5);
+  ctx.stroke();
+
+  // Friendly confident brawler grin
   ctx.strokeStyle = '#4a1f18';
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.moveTo(67, 81);
   ctx.quadraticCurveTo(80, 88, 93, 79);
@@ -4611,47 +4714,71 @@ function paintUtkarshPortrait(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
   ctx.stroke();
 
-  // Short neatly tapered dark hair
+  // Short spiky textured dark hair with forward bangs
   ctx.fillStyle = '#181617';
+  ctx.strokeStyle = '#09090B';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(54, 57);
-  ctx.quadraticCurveTo(53, 24, 80, 21);
-  ctx.quadraticCurveTo(107, 24, 106, 57);
-  ctx.quadraticCurveTo(99, 41, 80, 39);
-  ctx.quadraticCurveTo(61, 41, 54, 57);
+  ctx.moveTo(52, 60);
+  ctx.quadraticCurveTo(49, 28, 68, 21);
+  ctx.lineTo(74, 17);
+  ctx.lineTo(82, 20);
+  ctx.lineTo(90, 18);
+  ctx.quadraticCurveTo(110, 26, 108, 60);
+  ctx.lineTo(103, 46);
+  ctx.lineTo(96, 48);
+  ctx.lineTo(91, 41);
+  ctx.lineTo(84, 47);
+  ctx.lineTo(78, 41);
+  ctx.lineTo(70, 48);
+  ctx.lineTo(64, 42);
+  ctx.quadraticCurveTo(56, 48, 52, 60);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
-  // Sharp brows & alert eyes
+  // Sharp brows & bright alert eyes
   ctx.strokeStyle = '#181415';
-  ctx.lineWidth = 2.8;
+  ctx.lineWidth = 3.2;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(60, 53);
-  ctx.lineTo(74, 54.5);
-  ctx.moveTo(100, 53);
-  ctx.lineTo(86, 54.5);
+  ctx.moveTo(59, 53.5);
+  ctx.lineTo(74, 55);
+  ctx.moveTo(101, 53.5);
+  ctx.lineTo(86, 55);
   ctx.stroke();
 
   [-1, 1].forEach((side) => {
     const ex = 80 + side * 11;
     ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#1E1512';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(ex, 62, 5.4, 3.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, 63, 5.8, 3.9, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#231712';
     ctx.beginPath();
-    ctx.arc(ex, 62, 2.5, 0, Math.PI * 2);
+    ctx.arc(ex, 63, 2.7, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(ex - 0.8, 61, 1, 0, Math.PI * 2);
+    ctx.arc(ex - 0.8, 62, 1.0, 0, Math.PI * 2);
     ctx.fill();
   });
 
+  // Crisp comic nose contour
+  ctx.strokeStyle = '#6B3820';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(80, 64);
+  ctx.lineTo(78.8, 72.5);
+  ctx.quadraticCurveTo(81, 75, 83.8, 72.5);
+  ctx.stroke();
+
   // Confident calm smile
   ctx.strokeStyle = '#5b2b24';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(70, 81);
   ctx.quadraticCurveTo(80, 86, 90, 80);

@@ -3,14 +3,6 @@ import type { FighterId } from '../types';
 
 export type PhotoFaceFighterId = 'father' | 'samyak' | 'adi' | 'krish' | 'utkarsh';
 
-export const REAL_FACE_PHOTO_URLS: Record<PhotoFaceFighterId, string> = {
-  father: './textures/faces/principal_man.png',
-  samyak: './textures/faces/samyak.png',
-  adi: './textures/faces/adi.png',
-  krish: './textures/faces/krish.png',
-  utkarsh: './textures/faces/utkarsh.png',
-};
-
 /** Natural oval head proportions for the D-shaped hemisphere + flat front face plate */
 export const PHOTO_HEAD_OVAL_SCALE = {
   x: 1.0,
@@ -38,9 +30,8 @@ export interface PhotoFaceCropSpec {
 }
 
 /**
- * Tight, well-centered face crops (~1.30x+ zoom on face/eyes) removing light-grey studio margins,
- * empty borders, and lower collar/shirt regions so each PNG fills the flat oval CircleGeometry
- * edge-to-edge cleanly with just the character's face and hair.
+ * Normalized oval framing specs retained for D-head sizing and skin grounding.
+ * All faces and portraits are 100% code-generated via Canvas (`faceCanvas.ts`) with zero photo files.
  */
 export const PHOTO_FACE_CROP_SPECS: Record<PhotoFaceFighterId, PhotoFaceCropSpec> = {
   father: {
@@ -115,7 +106,7 @@ export function createFlatOvalFacePlateGeometry(radius: number): THREE.CircleGeo
 }
 
 /**
- * Computes local `head.rotation.y` for photo-mapped fighters so their flat front face stays
+ * Computes local `head.rotation.y` for GLB / D-head fighters so their front face stays
  * angled ~25°–35° toward the front camera (`+Z`) during Character Select and 2.5D combat
  * (classic 3/4 arcade readability) without overriding front-facing flex/victory poses.
  */
@@ -153,66 +144,18 @@ export function computePhotoHeadLocalYaw(
   return desiredWorld - parentYaw;
 }
 
-interface CroppedFaceResult {
-  texture: THREE.CanvasTexture;
-}
-
-interface CachedPhotoEntry {
-  status: 'idle' | 'loading' | 'loaded' | 'missing';
-  rawTexture: THREE.Texture | null;
-  croppedTexture: THREE.CanvasTexture | null;
-  listeners: Set<(result: CroppedFaceResult) => void>;
-  waiters: Set<() => void>;
-}
-
-const cache: Record<PhotoFaceFighterId, CachedPhotoEntry> = {
-  father: {
-    status: 'idle',
-    rawTexture: null,
-    croppedTexture: null,
-    listeners: new Set(),
-    waiters: new Set(),
-  },
-  samyak: {
-    status: 'idle',
-    rawTexture: null,
-    croppedTexture: null,
-    listeners: new Set(),
-    waiters: new Set(),
-  },
-  adi: {
-    status: 'idle',
-    rawTexture: null,
-    croppedTexture: null,
-    listeners: new Set(),
-    waiters: new Set(),
-  },
-  krish: {
-    status: 'idle',
-    rawTexture: null,
-    croppedTexture: null,
-    listeners: new Set(),
-    waiters: new Set(),
-  },
-  utkarsh: {
-    status: 'idle',
-    rawTexture: null,
-    croppedTexture: null,
-    listeners: new Set(),
-    waiters: new Set(),
-  },
-};
-
 const failedPortraitUrls = new Set<string>();
-let sharedTextureLoader: THREE.TextureLoader | null = null;
 
 export function isPhotoFaceFighter(id: FighterId): id is PhotoFaceFighterId {
   return id === 'father' || id === 'samyak' || id === 'adi' || id === 'krish' || id === 'utkarsh';
 }
 
-export function getRealFacePhotoUrl(id: FighterId): string | null {
-  if (!isPhotoFaceFighter(id)) return null;
-  return REAL_FACE_PHOTO_URLS[id];
+/**
+ * Returns `null` for all fighters: real-human face photos have been retired in favor of
+ * 100% code-generated stylized cartoon arcade portraits via `getFighterPortraitDataUrl()`.
+ */
+export function getRealFacePhotoUrl(_id: FighterId): string | null {
+  return null;
 }
 
 export function hasPortraitPhotoFailed(url: string): boolean {
@@ -224,200 +167,38 @@ export function markPortraitPhotoFailed(url: string): void {
 }
 
 /**
- * Draws the loaded real face PNG onto a cached 512x512 offscreen Canvas with:
- * 1. Tight, centered face crop (~1.30x+ zoom on face/eyes) trimming away grey margins & collars.
- * 2. Subtle 2–3px soft alpha edge blend along the outermost circular perimeter so the flat face
- *    plate joins seamlessly with the dark-hair 3D hemisphere behind it.
- */
-function buildCroppedFacePlateTexture(
-  id: PhotoFaceFighterId,
-  img: CanvasImageSource & { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number },
-): CroppedFaceResult | null {
-  if (typeof document === 'undefined') return null;
-
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  const srcW = Number(img.naturalWidth || img.width || size);
-  const srcH = Number(img.naturalHeight || img.height || size);
-  if (srcW <= 0 || srcH <= 0) return null;
-
-  const crop = getPhotoFaceCropRect(id, srcW, srcH);
-
-  ctx.clearRect(0, 0, size, size);
-  ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, size, size);
-
-  // Subtle ~2-3px soft outer rim blend at the perimeter of the flat CircleGeometry
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-in';
-  const half = size * 0.5;
-  const rimGrad = ctx.createRadialGradient(half, half, half * 0.945, half, half, half);
-  rimGrad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
-  rimGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.82)');
-  rimGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0.35)');
-  rimGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
-  ctx.fillStyle = rimGrad;
-  ctx.beginPath();
-  ctx.arc(half, half, half, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-  return { texture };
-}
-
-function resolvePhotoWaiters(entry: CachedPhotoEntry): void {
-  for (const waiter of entry.waiters) {
-    waiter();
-  }
-  entry.waiters.clear();
-}
-
-function loadSinglePhotoFace(
-  id: PhotoFaceFighterId,
-  loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,
-): Promise<void> {
-  const entry = cache[id];
-  if (entry.status === 'loaded' || entry.status === 'missing') {
-    return Promise.resolve();
-  }
-  if ((typeof window === 'undefined' || typeof document === 'undefined') && !loaderFactory) {
-    return Promise.resolve();
-  }
-
-  const completion = new Promise<void>((resolve) => {
-    entry.waiters.add(resolve);
-  });
-
-  if (entry.status !== 'idle') return completion;
-
-  entry.status = 'loading';
-  const url = REAL_FACE_PHOTO_URLS[id];
-
-  const loader = loaderFactory
-    ? loaderFactory()
-    : (sharedTextureLoader ?? (sharedTextureLoader = new THREE.TextureLoader()));
-
-  try {
-    loader.load(
-      url,
-      (loadedTex) => {
-        loadedTex.colorSpace = THREE.SRGBColorSpace;
-        entry.rawTexture = loadedTex;
-        const built = buildCroppedFacePlateTexture(id, loadedTex.image);
-        if (!built) {
-          entry.status = 'missing';
-          failedPortraitUrls.add(url);
-          resolvePhotoWaiters(entry);
-          return;
-        }
-        entry.croppedTexture = built.texture;
-        entry.status = 'loaded';
-        for (const listener of entry.listeners) {
-          listener(built);
-        }
-        entry.listeners.clear();
-        resolvePhotoWaiters(entry);
-      },
-      undefined,
-      () => {
-        // Missing photo file -> silent graceful fallback to procedural Canvas face & portrait
-        entry.status = 'missing';
-        failedPortraitUrls.add(url);
-        entry.listeners.clear();
-        resolvePhotoWaiters(entry);
-      },
-    );
-  } catch {
-    entry.status = 'missing';
-    failedPortraitUrls.add(url);
-    entry.listeners.clear();
-    resolvePhotoWaiters(entry);
-  }
-
-  return completion;
-}
-
-/**
- * Lazily loads and caches a single fighter's 512x512 flat-face CanvasTexture on demand.
+ * No-op: procedural cartoon Canvas faces (`faceCanvas.ts`) require zero network downloads.
  */
 export function preloadSingleRealFaceTexture(
-  id: FighterId,
-  loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,
+  _id: FighterId,
+  _loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,
 ): Promise<void> {
-  if (!isPhotoFaceFighter(id)) {
-    return Promise.resolve();
-  }
-  return loadSinglePhotoFace(id, loaderFactory);
+  return Promise.resolve();
 }
 
 /**
- * Disposes off-screen/unused GPU face textures for fighters not in `activeIds`
- * to keep mobile GPU RAM low when switching matches.
+ * No-op: procedural Canvas face textures are disposed directly with each `FighterRig`.
  */
-export function disposeUnusedRealFaceTextures(activeIds: readonly FighterId[]): void {
-  const keep = new Set<FighterId>(activeIds);
-  const photoIds: PhotoFaceFighterId[] = ['father', 'samyak', 'adi', 'krish', 'utkarsh'];
-  for (const id of photoIds) {
-    if (keep.has(id)) continue;
-    const entry = cache[id];
-    if (entry.status === 'loaded') {
-      entry.rawTexture?.dispose();
-      entry.rawTexture = null;
-      entry.croppedTexture?.dispose();
-      entry.croppedTexture = null;
-      entry.status = 'idle';
-    }
-  }
+export function disposeUnusedRealFaceTextures(_activeIds: readonly FighterId[]): void {
+  // Nothing to dispose from a photo texture cache; zero external face photos are loaded.
 }
 
 /**
- * Preloads and caches cropped 512x512 flat-face CanvasTextures on demand.
+ * No-op: zero external face photos are loaded at runtime.
  */
 export function preloadRealFaceTextures(
-  loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,
+  _loaderFactory?: () => Pick<THREE.TextureLoader, 'load'>,
 ): Promise<void> {
-  return Promise.all([
-    loadSinglePhotoFace('father', loaderFactory),
-    loadSinglePhotoFace('samyak', loaderFactory),
-    loadSinglePhotoFace('adi', loaderFactory),
-    loadSinglePhotoFace('krish', loaderFactory),
-    loadSinglePhotoFace('utkarsh', loaderFactory),
-  ]).then(() => undefined);
+  return Promise.resolve();
 }
 
 /**
- * Subscribes a flat oval front-face plate material to receive the tightly cropped
- * 512x512 CanvasTexture (cached once on load) with SRGBColorSpace and emissiveMap readability.
+ * Leaves `facePlateMat` bound directly to `rig.face.texture` (the dynamic, expression-reactive
+ * code-generated cartoon arcade Canvas texture from `faceCanvas.ts`).
  */
 export function bindRealPhotoFacePlate(
-  id: PhotoFaceFighterId,
-  facePlateMat: THREE.MeshStandardMaterial,
+  _id: PhotoFaceFighterId,
+  _facePlateMat: THREE.MeshStandardMaterial,
 ): void {
-  loadSinglePhotoFace(id);
-  const entry = cache[id];
-
-  const applyResult = (res: CroppedFaceResult) => {
-    facePlateMat.map = res.texture;
-    facePlateMat.emissiveMap = res.texture;
-    facePlateMat.needsUpdate = true;
-  };
-
-  if (entry.status === 'loaded' && entry.croppedTexture) {
-    applyResult({ texture: entry.croppedTexture });
-    return;
-  }
-
-  if (entry.status === 'missing') {
-    return;
-  }
-
-  entry.listeners.add(applyResult);
+  // Intentionally no-op: flat face plate uses procedural Canvas artwork directly.
 }

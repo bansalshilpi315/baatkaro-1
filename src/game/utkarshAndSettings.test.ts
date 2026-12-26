@@ -17,8 +17,8 @@ import {
   UTKARSH_TARGET_HEAD_HEIGHT,
 } from './characters/fatherGlbHead';
 import {
+  getRealFacePhotoUrl,
   isPhotoFaceFighter,
-  REAL_FACE_PHOTO_URLS,
 } from './characters/photoFaceLoader';
 import { getSuperAudioUrl, UTKARSH_SUPER_AUDIO_URL } from './audio';
 import {
@@ -140,11 +140,11 @@ test('PART 1: Utkarsh is active playable Slot #3 (125 HP, Unlocked starter, SKY-
   assert.equal(UTKARSH_SUPER_AUDIO_URL, './audio/supers/utkarsh.mp3');
   assert.equal(getSuperAudioUrl('utkarsh'), './audio/supers/utkarsh.mp3');
   assert.equal(isPhotoFaceFighter('utkarsh'), true);
-  assert.equal(REAL_FACE_PHOTO_URLS.utkarsh, './textures/faces/utkarsh.png');
+  assert.equal(getRealFacePhotoUrl('utkarsh'), null);
 
   assert.equal(TOTAL_STARTUP_PRELOAD_ASSETS, 6);
   assert.equal(PRELOAD_GLB_URLS.length, 5);
-  assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);
+  assert.equal(LAZY_GLB_URLS.some((u) => u.includes('sheru')), false);
   assert.ok(LAZY_GLB_URLS.includes('./models/utkarsh_head.glb'));
 });
 

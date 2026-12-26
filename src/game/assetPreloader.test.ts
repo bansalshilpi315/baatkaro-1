@@ -34,7 +34,7 @@ test('startup preloader loads ./logo.png + 5 compressed GLB heads in parallel wi
 
   // All 5 GLB head models are included in PRELOAD_GLB_URLS & LAZY_GLB_URLS (excluding procedural Sheru)
   assert.equal(LAZY_GLB_URLS.length, 5);
-  assert.equal(LAZY_GLB_URLS.includes('./models/sheru_head.glb'), false);
+  assert.equal(LAZY_GLB_URLS.some((u) => u.includes('sheru')), false);
   assert.ok(LAZY_GLB_URLS.includes('./models/father_head.glb'));
   assert.ok(LAZY_GLB_URLS.includes('./models/samyak_head.glb'));
   assert.ok(LAZY_GLB_URLS.includes('./models/adi_head.glb'));

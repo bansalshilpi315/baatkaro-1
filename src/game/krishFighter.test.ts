@@ -13,7 +13,7 @@ import {
   clearKrishGlbHeadCacheForTests,
   getKrishGlbHeadStatus,
 } from './characters/fatherGlbHead';
-import { REAL_FACE_PHOTO_URLS, isPhotoFaceFighter } from './characters/photoFaceLoader';
+import { getRealFacePhotoUrl, isPhotoFaceFighter } from './characters/photoFaceLoader';
 import {
   computeSignatureDamage,
   computeTotalSuperDamage,
@@ -42,11 +42,11 @@ test('Krish is registered in the 10-playable roster with 140 HP, DROP-BARRAGE, a
   assert.equal(KRISH_SUPER_AUDIO_URL, './audio/supers/krish.mp3');
   assert.equal(KRISH_GLB_HEAD_URL, './models/krish_head.glb');
 
-  // Both Adi and Krish are wired to their 2D PNG portraits across UI
+  // Both Adi and Krish use 100% code-generated cartoon Canvas portraits (zero face photo PNGs)
   assert.equal(isPhotoFaceFighter('adi'), true);
   assert.equal(isPhotoFaceFighter('krish'), true);
-  assert.equal(REAL_FACE_PHOTO_URLS.adi, './textures/faces/adi.png');
-  assert.equal(REAL_FACE_PHOTO_URLS.krish, './textures/faces/krish.png');
+  assert.equal(getRealFacePhotoUrl('adi'), null);
+  assert.equal(getRealFacePhotoUrl('krish'), null);
 });
 
 test('buildFittedKrishGlbHead applies exact THREE.Box3 normalization, neck seating, and PBR material/sRGB fixes', () => {

@@ -5,22 +5,18 @@ import {
   createBackHeadHemisphereGeometry,
   createFlatOvalFacePlateGeometry,
   getPhotoFaceCropRect,
+  getRealFacePhotoUrl,
   isPhotoFaceFighter,
   PHOTO_BACK_DOME_COLOR,
   PHOTO_FACE_CROP_SPECS,
   PHOTO_FACE_PLATE_Z,
   PHOTO_HEAD_OVAL_SCALE,
-  REAL_FACE_PHOTO_URLS,
 } from './characters/photoFaceLoader';
 
-test('Principal Man, Samyak, Adi, and Krish map to their real 2D portrait PNGs with tight face crop rects', () => {
-  assert.equal(REAL_FACE_PHOTO_URLS.father, './textures/faces/principal_man.png');
-  assert.equal(REAL_FACE_PHOTO_URLS.samyak, './textures/faces/samyak.png');
-  assert.equal(REAL_FACE_PHOTO_URLS.adi, './textures/faces/adi.png');
-  assert.equal(REAL_FACE_PHOTO_URLS.krish, './textures/faces/krish.png');
-  for (const id of ['father', 'samyak', 'adi', 'krish'] as const) {
+test('Principal Man, Samyak, Adi, Krish, and Utkarsh use 100% procedural cartoon Canvas faces (zero real photo URLs) with crisp D-head framing', () => {
+  for (const id of ['father', 'samyak', 'adi', 'krish', 'utkarsh'] as const) {
     assert.equal(isPhotoFaceFighter(id), true);
-    assert.ok(REAL_FACE_PHOTO_URLS[id].endsWith('.png'));
+    assert.equal(getRealFacePhotoUrl(id), null, `${id} must not reference an external face photo`);
     const spec = PHOTO_FACE_CROP_SPECS[id];
     const rect = getPhotoFaceCropRect(id, 1024, 1024);
 
@@ -33,6 +29,7 @@ test('Principal Man, Samyak, Adi, and Krish map to their real 2D portrait PNGs w
     assert.equal(rect.sh, Math.round(1024 * spec.sh));
   }
   assert.equal(isPhotoFaceFighter('sheru'), false);
+  assert.equal(getRealFacePhotoUrl('sheru'), null);
   assert.equal(PHOTO_BACK_DOME_COLOR, 0x1e1e22);
   assert.equal(PHOTO_FACE_PLATE_Z, 0.008);
   assert.deepEqual(PHOTO_HEAD_OVAL_SCALE, { x: 1.0, y: 1.12, z: 0.92 });

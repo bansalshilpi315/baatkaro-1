@@ -43,12 +43,10 @@ jobs:
           echo "=== Initial dist/ size ==="
           du -sh dist/
 
-          # 1. Strip unused reference uploads, retired Sheru GLBs, unused textures, sourcemaps, unused draco & unbundled src copies
+          # 1. Strip unused reference uploads, unused textures, sourcemaps, unused draco & unbundled src copies
           rm -rf dist/assets/aistudio
           rm -rf dist/draco
           rm -rf dist/src/assets
-          rm -f dist/models/sheru.glb dist/models/sheru_head.glb
-          rm -f dist/textures/faces/father.png
           find dist -type f \( -name '*.map' -o -name '.gitkeep' -o -name '.DS_Store' \) -delete
 
           # 2. Compress remaining 3D GLB head models (NO Draco compression so standard Three.js GLTFLoader works natively)

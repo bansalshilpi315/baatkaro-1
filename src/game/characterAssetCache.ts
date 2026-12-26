@@ -213,8 +213,8 @@ async function defaultLoadGlbForFighter(
 }
 
 /**
- * Loads ONLY character-specific audio (custom Super MP3) and optional face textures
- * on demand (since 3D `.glb` head models are already preloaded at startup).
+ * Loads ONLY character-specific audio (custom Super MP3) on demand (since 3D `.glb`
+ * head models are preloaded at startup and cartoon faces/portraits are code-generated).
  * Respects `AbortSignal` so cancelled requests stop updating state safely.
  */
 export async function loadCharacterAssets(
